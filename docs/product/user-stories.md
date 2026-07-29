@@ -2241,3 +2241,126 @@ As a system owner, I want only the operator frontend exposed through Cloudflare 
 - [x] The outcome is visible and understandable to the intended user (operators use the Cloudflare UI URL + Google sign-in). — Demonstrated: Google path via proxied `/auth/google/*`; front-only overlay examples.
 - [x] Failures or blocked states are clearly communicated. — Demonstrated: US-097/US-098 vocabulary retained on same-origin hop; config fail-closed messaging.
 - [x] Existing completed work is not duplicated or unintentionally changed (ADR-0001 n8n→worker on private API retained; no LinkedIn publication-flag mutation; BL-026 least-privilege intent preserved; BL-034 UI/API split retained). — Demonstrated: n8n still private `:8010`; no publication-flag mutation; UI/API split + private hop.
+
+## BL-036 — Polish Operator Console Shell for Daily Use
+
+**Priority:** P8 — immediate / next (operator 2026-07-28). Follow-up after BL-035 UI polish note.
+
+**Business context:** Authenticated console chrome wastes space (full-width session lecture banner), crowds the header with peer-level actions, and on mobile pushes the calendar below a long metric strip. Operators want calm, app-like shell UX without losing auth honesty or dry-run safety.
+
+**Apply order:** US-100 → US-101 → US-102.
+
+### US-100 — Compact Authenticated Session Chrome
+
+**Status:** **In progress** — implemented in OpenSpec change `compact-operator-console-session-chrome-us-100` (Vitest `us100.session-chrome.test.tsx`). **Not** Story accepted — pending operator walkthrough / deploy validation. Productized 2026-07-28 from operator review (session strip vs consumer-app account menu).
+
+**Description**
+
+As a content operator, I want authenticated session identity to appear as compact account chrome (not a full-width permanent banner), so that after Google sign-in the calendar remains the primary surface.
+
+**Acceptance criteria**
+
+- [ ] When session state is `authenticated`, the UI MUST NOT keep a full-width educational session strip as permanent primary chrome (current long ADR/disclaimer copy is not acceptable as always-on layout).
+- [ ] Authenticated identity is reachable via compact control (avatar, initials, or equivalent account menu) including clear session / sign-out.
+- [ ] Brief post-login success feedback MAY use toast or short-lived notice; it MUST dismiss without operator hunting for a close control on a permanent banner.
+- [ ] Non-happy session states that require action (`anonymous`, `expired`, `forbidden`, `service_unavailable`) remain unmistakable and operator-visible — MUST NOT look like a successful idle session.
+- [ ] ADR-0001 / “pending ≠ LinkedIn API published” honesty remains available on demand or in diagnostics; it MUST NOT dominate the first viewport after login.
+- [ ] The outcome is visible and understandable to the intended user.
+- [ ] Failures or blocked states are clearly communicated.
+- [ ] Existing completed work is not duplicated or unintentionally changed (Google allowlist + operator JWT path, US-040D session vocabulary meanings, n8n API-key path, LinkedIn enablement unchanged).
+
+### US-101 — Collapse Secondary Header Actions Into Menus
+
+**Status:** **Open** — not started. Productized 2026-07-28 from operator review (header button row chaos).
+
+**Description**
+
+As a content operator, I want secondary console actions grouped into menus, so that the header stays scannable and Week/Month supervision stays primary.
+
+**Acceptance criteria**
+
+- [ ] Primary header affordances remain immediately visible: Week/Month, Filters, Refresh, and dry-run vs commit (or an equally clear primary safety control).
+- [ ] Secondary actions (at minimum Gap settings, Content backlog, Flow B drafts) are reached from an overflow / More / Tools menu (or equivalent), not as a permanent peer row of full-width buttons on mobile.
+- [ ] Long enablement / publish-guard prose is quiet or on-demand (chip, menu detail, or tooltip) — MUST NOT permanently occupy a large header chunk after login.
+- [ ] Env badge (UAT/prod pairing) remains visible without requiring the educational session banner from US-100.
+- [ ] The outcome is visible and understandable to the intended user.
+- [ ] Failures or blocked states are clearly communicated.
+- [ ] Existing completed work is not duplicated or unintentionally changed (modal capabilities remain reachable; no n8n Execute Command; publication enablement semantics unchanged).
+
+### US-102 — Responsive Operational Metrics for Mobile
+
+**Status:** **Open** — not started. Productized 2026-07-28 from operator review (metric cards force mobile scroll before calendar).
+
+**Description**
+
+As a content operator on a phone, I want the operational count strip to reflow so I can reach the Week/Month calendar without excessive scrolling, so that mobile supervision matches desktop usefulness.
+
+**Acceptance criteria**
+
+- [ ] On a narrow viewport, the seven operational count cards MUST NOT force a long vertical gauntlet before Week/Month content (reflow, denser strip, collapsible summary, or equivalent — desktop may keep the current strip).
+- [ ] Metric focus navigation (tap a count to focus/filter) remains available after the mobile reflow.
+- [ ] Counts remain honest to US-083 vocabulary (Scheduled ≠ Live on LinkedIn; Live recently ≠ blog Published on blog).
+- [ ] The outcome is visible and understandable to the intended user.
+- [ ] Failures or blocked states are clearly communicated.
+- [ ] Existing completed work is not duplicated or unintentionally changed (count meanings and filter wiring preserved; no publish pipeline changes).
+
+## BL-037 — Make Missed LinkedIn Sends Diagnosable and Current in the Console
+
+**Priority:** P8 — immediate / next (operator 2026-07-28). Driven by due variant skipped for sequence while calendar still showed Scheduled.
+
+**Business context:** Cadence blockers are projected in-console (US-087) with repair paths (US-088/US-089). Sequence / due-but-not-sent skips are enforced by the worker (US-020) but not projected like cadence, so operators cannot diagnose or correct from the console alone. Manual Refresh is the only freshness path today.
+
+**Apply order:** US-103 → US-104 → US-105.
+
+### US-103 — Show Sequence and Due-but-Not-Sent Blockers in the Console
+
+**Status:** **Open** — not started. Productized 2026-07-28 from live miss (`linkedin_publish_auto_queue_skipped_sequence` on a due `short-provocative` while earlier `technical-architect` remained pending).
+
+**Description**
+
+As a content operator, I want sequence and due-but-not-sent blockers shown proactively on the calendar and event detail (like cadence conflicts), so that I can see why a scheduled LinkedIn item did not send without reading server logs.
+
+**Acceptance criteria**
+
+- [ ] Schedule visibility (or an additive projection consumed by the console) surfaces sequence-related send blockers for not-yet-Live LinkedIn items in operator language — analogous to US-087 `cadence_conflict` (distinct code/label from cadence).
+- [ ] When an earlier same-campaign variant is still awaiting publication (`pending` including ineligible/deferred, or `queued`), later due items MUST show that they would be / are blocked by sequence — MUST NOT look indistinguishable from a healthy Scheduled item that will auto-send.
+- [ ] EventModal explains the blocker in plain language and names the blocking earlier variant when known (or a stable reason when not).
+- [ ] Projection MUST NOT claim LinkedIn API published; MUST NOT bypass US-020 guards; MUST NOT invent a second publish pipeline.
+- [ ] The outcome is visible and understandable to the intended user.
+- [ ] Failures or blocked states are clearly communicated.
+- [ ] Existing completed work is not duplicated or unintentionally changed (US-087 cadence projection retained; blog vs LinkedIn labels retained; enablement flag not mutated).
+
+### US-104 — Resolve Sequence Blockers From the Console
+
+**Status:** **Open** — not started. Depends on US-103 projection for operator-visible next steps.
+
+**Description**
+
+As a content operator, I want clear next actions from the console when sequence blocks a send, so that I can free or publish the blocking variant without SSH or ad-hoc metadata edits.
+
+**Acceptance criteria**
+
+- [ ] From a sequence-blocked item (US-103), the operator can navigate to or act on the blocking earlier variant using existing control-center capabilities where eligible (open item, postpone/reschedule, cancel not-yet-Live, publish now) with US-083 dry-run vs real honesty.
+- [ ] Plain next-step copy states what releases the chain (publish, fail, or cancel the earlier awaiting variant per US-020) and what does not (`publish_now` on the follower alone while the earlier variant still awaits).
+- [ ] Successful real correction that releases sequence makes the follower eligible again under existing publish-due / auto-queue rules without requiring a remote file edit as the happy path.
+- [ ] The outcome is visible and understandable to the intended user.
+- [ ] Failures or blocked states are clearly communicated (including when enablement, OAuth, or cadence still blocks after sequence release).
+- [ ] Existing completed work is not duplicated or unintentionally changed (reuse cancel/defer/publish-due endpoints; no n8n Execute Command; no silent guard bypass).
+
+### US-105 — Periodically Refresh Console Schedule Data
+
+**Status:** **Open** — not started. Productized 2026-07-28 from operator request that the console stay current without only-manual Refresh.
+
+**Description**
+
+As a content operator, I want the console to refresh schedule and supervision data periodically while I am signed in, so that due, blocked, deferred, and Live statuses stay current without constant manual Refresh.
+
+**Acceptance criteria**
+
+- [ ] While authenticated and the console is open, schedule visibility and pending-supervision (or equivalent store sources) refresh on a documented periodic interval without requiring the operator to press Refresh.
+- [ ] Refresh MUST pause, skip, or otherwise avoid clobbering an open editor/modal with unsaved operator edits (fail closed toward preserving drafts).
+- [ ] Auth expiry / forbidden during background refresh surfaces the existing session failure vocabulary; MUST NOT silently keep a mutable-looking UI.
+- [ ] Manual Refresh remains available; periodic refresh MUST NOT invent a second data SoT or bypass worker auth.
+- [ ] The outcome is visible and understandable to the intended user (stale vs fresh is not mysterious — e.g. last-updated or quiet refresh indicator acceptable).
+- [ ] Failures or blocked states are clearly communicated.
+- [ ] Existing completed work is not duplicated or unintentionally changed (ADR-0001; no publish-due cron owned by the browser; LinkedIn enablement unchanged).

@@ -137,6 +137,10 @@ interface SupervisionStoreValue {
   actionBanner: BannerState;
   sessionBanner: BannerState;
   sessionState: SessionState;
+  /** Operator email when AuthProvider exposes one (US-100). */
+  operatorEmail: string | null;
+  /** When true, session honesty copy uses Google OIDC phrasing (US-097 / US-100). */
+  googleAuthEnabled: boolean;
   canRead: boolean;
   canMutate: boolean;
   setStatusBanner: (banner: BannerState) => void;
@@ -279,6 +283,9 @@ export function SupervisionStoreProvider({
       (client.hasCredential() ? "authenticated" : "anonymous"),
   );
   const [authEpoch, setAuthEpoch] = useState(0);
+  const [operatorEmail, setOperatorEmail] = useState<string | null>(() =>
+    client.getEmail(),
+  );
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -313,9 +320,22 @@ export function SupervisionStoreProvider({
     };
   }, []);
 
+  // US-100: brief post-login toast after Google `?auth=ok` restore (once).
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      return;
+    }
+    if (!client.consumePostLoginSuccess()) {
+      return;
+    }
+    setOperatorEmail(client.getEmail());
+    pushToast({ kind: "ok", text: "Signed in" });
+  }, [client, sessionState, pushToast]);
+
   const bumpAuth = useCallback(() => {
     setAuthEpoch((n) => n + 1);
-  }, []);
+    setOperatorEmail(client.getEmail());
+  }, [client]);
 
   const applySessionFromError = useCallback((err: ApiError) => {
     const next = sessionStateFromApiError(err);
@@ -328,6 +348,7 @@ export function SupervisionStoreProvider({
     client.clearAuth();
     bumpAuth();
     setSessionState("anonymous");
+    setOperatorEmail(null);
     setStatusBanner({
       kind: "info",
       text: "Credential cleared for this browser session. Sign in again to load or mutate. Visible context and unsaved drafts are kept until you discard them.",
@@ -340,6 +361,8 @@ export function SupervisionStoreProvider({
     const identity = client.getIdentityState();
     if (ok || identity === "authenticated") {
       setSessionState("authenticated");
+      setOperatorEmail(client.getEmail());
+      pushToast({ kind: "ok", text: "Signed in" });
       setStatusBanner({
         kind: "ok",
         text: googleAuthEnabled
@@ -350,6 +373,7 @@ export function SupervisionStoreProvider({
     }
     if (identity === "forbidden") {
       setSessionState("forbidden");
+      setOperatorEmail(client.getEmail());
       setStatusBanner({
         kind: "warn",
         text:
@@ -359,6 +383,7 @@ export function SupervisionStoreProvider({
       return false;
     }
     setSessionState("anonymous");
+    setOperatorEmail(null);
     setStatusBanner({
       kind: "warn",
       text: googleAuthEnabled
@@ -366,7 +391,7 @@ export function SupervisionStoreProvider({
         : "Sign-in cancelled or empty credential. Still not authenticated.",
     });
     return false;
-  }, [client, bumpAuth, googleAuthEnabled]);
+  }, [client, bumpAuth, googleAuthEnabled, pushToast]);
 
   const setActiveView = useCallback((view: ConsoleView) => {
     setActiveViewState(view);
@@ -793,6 +818,8 @@ export function SupervisionStoreProvider({
       actionBanner,
       sessionBanner,
       sessionState,
+      operatorEmail,
+      googleAuthEnabled,
       canRead: caps.canRead,
       canMutate: caps.canMutate,
       setStatusBanner,
@@ -843,6 +870,8 @@ export function SupervisionStoreProvider({
       actionBanner,
       sessionBanner,
       sessionState,
+      operatorEmail,
+      googleAuthEnabled,
       caps.canRead,
       caps.canMutate,
       toasts,

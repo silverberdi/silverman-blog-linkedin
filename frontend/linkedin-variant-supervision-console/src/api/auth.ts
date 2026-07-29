@@ -35,6 +35,16 @@ export interface AuthProvider {
    * forbidden = Google identity present at IdP but not allowlisted.
    */
   getIdentityState(): "anonymous" | "authenticated" | "forbidden";
+  /**
+   * Operator email when known (Google OIDC). API-key sessions return null
+   * (US-100 compact chrome falls back to neutral initials).
+   */
+  getEmail(): string | null;
+  /**
+   * US-100: consume one-shot post-login success after `?auth=ok` restore.
+   * Default providers return false.
+   */
+  consumePostLoginSuccess(): boolean;
 }
 
 export type PromptFn = (message: string) => string | null;
@@ -66,6 +76,14 @@ export class MemoryBearerAuthProvider implements AuthProvider {
 
   getIdentityState(): "anonymous" | "authenticated" | "forbidden" {
     return this.hasCredential() ? "authenticated" : "anonymous";
+  }
+
+  getEmail(): string | null {
+    return null;
+  }
+
+  consumePostLoginSuccess(): boolean {
+    return false;
   }
 
   clear(): void {
@@ -126,6 +144,14 @@ export class ReadOnlyBearerAuthProvider implements AuthProvider {
 
   getIdentityState(): "anonymous" | "authenticated" | "forbidden" {
     return this.hasCredential() ? "authenticated" : "anonymous";
+  }
+
+  getEmail(): string | null {
+    return null;
+  }
+
+  consumePostLoginSuccess(): boolean {
+    return false;
   }
 
   clear(): void {
@@ -191,6 +217,14 @@ export class CookieSessionAuthProvider implements AuthProvider {
     return this.signedIn ? "authenticated" : "anonymous";
   }
 
+  getEmail(): string | null {
+    return null;
+  }
+
+  consumePostLoginSuccess(): boolean {
+    return false;
+  }
+
   clear(): void {
     this.signedIn = false;
     this.forbidden = false;
@@ -240,6 +274,7 @@ export class GoogleOidcAuthProvider implements AuthProvider {
   private identity: "anonymous" | "authenticated" | "forbidden" = "anonymous";
   private email: string | null = null;
   private configError: string | null = null;
+  private pendingPostLoginSuccess = false;
 
   constructor(
     private readonly apiBaseUrl: string,
@@ -277,9 +312,18 @@ export class GoogleOidcAuthProvider implements AuthProvider {
     return this.email;
   }
 
+  consumePostLoginSuccess(): boolean {
+    if (!this.pendingPostLoginSuccess) {
+      return false;
+    }
+    this.pendingPostLoginSuccess = false;
+    return this.identity === "authenticated";
+  }
+
   clear(): void {
     this.identity = "anonymous";
     this.email = null;
+    this.pendingPostLoginSuccess = false;
     void this.fetchFn(joinAuthUrl(this.apiBaseUrl, "/auth/logout"), {
       method: "POST",
       credentials: "include",
@@ -313,6 +357,7 @@ export class GoogleOidcAuthProvider implements AuthProvider {
       return "anonymous";
     }
     if (authOutcome === "ok") {
+      this.pendingPostLoginSuccess = true;
       this.stripAuthQuery();
     }
 
@@ -331,6 +376,7 @@ export class GoogleOidcAuthProvider implements AuthProvider {
             "Google operator authentication is enabled but not fully configured " +
             "on the worker. Required env vars are missing or invalid (fail closed).";
           this.identity = "anonymous";
+          this.pendingPostLoginSuccess = false;
           return "anonymous";
         }
       }
@@ -347,6 +393,7 @@ export class GoogleOidcAuthProvider implements AuthProvider {
       if (!meRes.ok) {
         this.identity = "anonymous";
         this.email = null;
+        this.pendingPostLoginSuccess = false;
         return "anonymous";
       }
       const me = (await meRes.json()) as {
@@ -361,11 +408,13 @@ export class GoogleOidcAuthProvider implements AuthProvider {
     } catch {
       this.identity = "anonymous";
       this.email = null;
+      this.pendingPostLoginSuccess = false;
       return "anonymous";
     }
 
     this.identity = "anonymous";
     this.email = null;
+    this.pendingPostLoginSuccess = false;
     return "anonymous";
   }
 

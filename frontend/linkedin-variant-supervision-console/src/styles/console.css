@@ -248,10 +248,117 @@ h3,
   backdrop-filter: blur(16px);
 }
 
+.session-strip-anonymous,
+.session-strip-expired,
+.session-strip-forbidden,
+.session-strip-service_unavailable {
+  border-color: rgba(242, 184, 75, 0.4);
+}
+
+.session-strip-expired,
+.session-strip-forbidden {
+  border-color: rgba(255, 107, 122, 0.48);
+  background: rgba(61, 18, 28, 0.55);
+}
+
+.session-strip-service_unavailable {
+  border-color: rgba(255, 107, 122, 0.55);
+  background: rgba(61, 18, 28, 0.65);
+}
+
 .session-strip > div:first-child {
   display: flex;
   gap: 0.55rem;
   align-items: center;
+}
+
+.account-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.account-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(17, 24, 35, 0.85);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger:focus-visible {
+  border-color: rgba(110, 168, 254, 0.55);
+  outline: none;
+}
+
+.account-avatar {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.account-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 40;
+  min-width: 16rem;
+  max-width: min(22rem, 90vw);
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(17, 24, 35, 0.96);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.account-menu-identity {
+  margin: 0;
+  padding: 0.35rem 0.45rem 0.2rem;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+  word-break: break-word;
+}
+
+.account-menu-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.45rem 0.55rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.account-menu-item:hover,
+.account-menu-item:focus-visible {
+  background: rgba(110, 168, 254, 0.12);
+  border-color: rgba(110, 168, 254, 0.28);
+  color: var(--ink);
+  outline: none;
+}
+
+.account-menu-sign-out {
+  color: #ffc4cb;
+}
+
+.account-menu-honesty {
+  margin: 0;
+  padding: 0.35rem 0.55rem 0.55rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
 }
 
 .session-dot {
@@ -1932,6 +2039,15 @@ footer {
   .session-strip,
   .app-controls {
     flex-direction: column;
+  }
+
+  .account-menu {
+    align-self: flex-end;
+  }
+
+  .account-menu-panel {
+    right: 0;
+    left: auto;
   }
 
   .view-switcher {

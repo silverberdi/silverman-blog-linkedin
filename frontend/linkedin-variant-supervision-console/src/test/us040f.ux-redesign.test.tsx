@@ -107,7 +107,8 @@ describe("US-040F modern operational UX redesign", () => {
 
     expect(screen.getByTestId("app-shell")).toHaveClass("console-shell");
     expect(document.querySelector(".app-bar")).not.toBeNull();
-    expect(document.querySelector(".session-strip")).not.toBeNull();
+    expect(document.querySelector(".session-strip")).toBeNull();
+    expect(screen.getByTestId("account-menu")).toBeInTheDocument();
     expect(document.querySelector(".filter-dock")).toBeNull();
     expect(screen.getByTestId("header-filters-btn")).toBeInTheDocument();
     expect(screen.queryByText(/POST \//)).toBeNull();

@@ -19,6 +19,40 @@ export interface SessionCapabilities {
   canMutate: boolean;
 }
 
+/**
+ * On-demand ADR / pending-≠-LinkedIn-API-published honesty (US-100).
+ * Not rendered as permanent authenticated chrome — account menu / diagnostics.
+ */
+export function sessionHonestyDetailText(options?: {
+  googleAuthEnabled?: boolean;
+}): string {
+  return sessionBannerText("authenticated", options);
+}
+
+/** Initials for compact account chrome (US-100). */
+export function accountInitials(email: string | null | undefined): string {
+  if (!email || !email.trim()) {
+    return "OP";
+  }
+  const local = email.trim().split("@")[0] ?? "";
+  const parts = local.split(/[._+\-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const a = parts[0]![0];
+    const b = parts[1]![0];
+    if (a && b) {
+      return `${a}${b}`.toUpperCase();
+    }
+  }
+  const alnum = local.replace(/[^a-zA-Z0-9]/g, "");
+  if (alnum.length >= 2) {
+    return alnum.slice(0, 2).toUpperCase();
+  }
+  if (alnum.length === 1) {
+    return alnum.toUpperCase();
+  }
+  return "OP";
+}
+
 /** Operator copy for each session state (qualified language; no LinkedIn API published claim). */
 export function sessionBannerText(
   state: SessionState,

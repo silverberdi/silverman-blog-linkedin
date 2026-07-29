@@ -975,7 +975,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [x] **BL-035 — Authenticate the Operator Console With Google**
   - Business outcome: Allowlisted operators sign in with Google on a Cloudflare-exposed UI; worker API stays private; browser no longer uses the worker API key (operator JWT/session instead); n8n keeps API-key HTTP auth.
-  - Status: **Closed** — US-097 / US-098 / US-099 Story accepted 2026-07-23 (operator). Live public UI `https://authority.silverman.pro`; private API + private hop. UI polish (esp. mobile) deferred as follow-up outside this BL.
+  - Status: **Closed** — US-097 / US-098 / US-099 Story accepted 2026-07-23 (operator). Live public UI `https://authority.silverman.pro`; private API + private hop. UI polish follow-up: **BL-036** / **BL-037** (open).
   - [x] **US-097**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
@@ -1000,3 +1000,59 @@ Use this checklist to track business progress. Mark items only when the stated b
   - [x] All user stories completed
   - [x] Backlog item business outcome validated
   - [x] Backlog item closed — 2026-07-23
+
+- [ ] **BL-036 — Polish Operator Console Shell for Daily Use**
+  - Business outcome: Authenticated operators get compact session chrome, a scannable header with secondary actions in menus, and mobile metrics that do not bury Week/Month behind a long card strip.
+  - Status: **Open** — productized 2026-07-28 from operator review (post-login banner, header clutter, mobile metrics). Follow-up named after BL-035 close. US-100 chrome implemented locally (not Story accepted); US-101 / US-102 still open.
+  - [ ] **US-100**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-101**
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-102**
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] All user stories completed
+  - [ ] Backlog item business outcome validated
+  - [ ] Backlog item closed
+
+- [ ] **BL-037 — Make Missed LinkedIn Sends Diagnosable and Current in the Console**
+  - Business outcome: Operators see sequence / due-but-not-sent blockers in-console (like cadence), can apply control-center corrections, and schedule data stays current via periodic refresh.
+  - Status: **Open** — productized 2026-07-28 from due-variant sequence miss + operator request (no ad-hoc fix; needs US + auto-refresh).
+  - [ ] **US-103**
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-104**
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-105**
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] All user stories completed
+  - [ ] Backlog item business outcome validated
+  - [ ] Backlog item closed

@@ -13,7 +13,7 @@ This backlog describes the outstanding business and operational capabilities req
 | P5 | Editorial Strategy and Measurement |
 | P6 | Security and Administration |
 | P7 | Technical Debt and Maintenance |
-| P8 | Platform evolution (UI/API split, Google operator auth, …) |
+| P8 | Platform evolution (UI/API split, Google operator auth, console UX polish, send-block diagnosis) |
 
 ## P1 — Complete Flow A Operationally
 
@@ -701,7 +701,7 @@ US-074 → US-075 → US-076 → US-077 → US-078 → US-079 → US-080 → US-
 
 **Completion outcome:** Approved operators open the public console URL, sign in with Google, and supervise via the private API path without pasting a worker API key; unapproved Google accounts and unauthenticated callers are blocked; the worker API is not publicly reachable.
 
-**Status:** **Closed** — US-097 / US-098 / US-099 **Story accepted** 2026-07-23 (operator). Live public UI `https://authority.silverman.pro` with Google allowlist + operator JWT; worker API private; same-origin private hop. UI polish (especially mobile) is an explicit follow-up outside this backlog item.
+**Status:** **Closed** — US-097 / US-098 / US-099 **Story accepted** 2026-07-23 (operator). Live public UI `https://authority.silverman.pro` with Google allowlist + operator JWT; worker API private; same-origin private hop. UI polish follow-up productized as **BL-036** / **BL-037** (open).
 
 **Depends on / aligns with:** BL-034 separated UI (US-093–US-096). Extends US-040D readiness into activation. Aligns with BL-026 least-privilege exposure (API stays private). Does **not** establish full BL-029 CI/UAT. Does **not** mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. Does **not** introduce n8n Execute Command.
 
@@ -709,4 +709,61 @@ US-074 → US-075 → US-076 → US-077 → US-078 → US-079 → US-080 → US-
 
 ```text
 US-097 → US-098 → US-099
+```
+
+### BL-036 — Polish Operator Console Shell for Daily Use
+
+**Priority:** **Immediate / next** (operator 2026-07-28) — explicit follow-up after BL-035 (UI polish, especially mobile).
+
+**Business need:** After Google sign-in on the public console, daily operators still face chrome that wastes viewport: a full-width authenticated session banner that restates ADR/disclaimer copy, a crowded header of peer-level buttons, and an operational metric strip that works on desktop but forces long scroll on mobile before the calendar. The console should feel like other modern apps — compact identity, menus for secondary actions, calendar-first on small screens — without weakening auth honesty or dry-run safety.
+
+**Expected outcomes:**
+
+- Replace the persistent full-width authenticated session strip with compact account/session chrome (avatar or equivalent + menu), similar to common consumer apps; post-login success feedback is brief/transient (toast or short-lived), not a permanent educational banner.
+- Keep sign-in / expired / forbidden / service-unavailable states unmistakable when action is required; do not hide auth failures inside a menu that looks “fine.”
+- Collapse secondary header actions (Gap settings, Content backlog, Flow B drafts, and similar) into a clear overflow/menu pattern so Week/Month, Filters, Refresh, and dry-run stay primary.
+- Quiet or relocate long enablement/disclaimer prose so it does not compete with the calendar (details remain available on demand / in diagnostics).
+- Reflow the operational count cards on mobile so operators reach Week/Month without excessive vertical scroll through seven large boxes (desktop strip behavior may remain).
+- Preserve ADR-0001 (n8n → worker HTTP only), Google allowlist + operator JWT path, US-083 honest LinkedIn vs blog labels, and dry-run vs commit clarity.
+
+**Completion outcome:** An authenticated operator opens the console on desktop and mobile, sees a calm header with calendar first, manages session from a compact account control, and reaches schedule work without a permanent post-login lecture banner or a mobile metric gauntlet.
+
+**Stories:** US-100, US-101, US-102.
+
+**Status:** **Open** — productized from operator review 2026-07-28 (session banner, header clutter, mobile metrics). **US-100** compact session chrome implemented (OpenSpec `compact-operator-console-session-chrome-us-100`); **not** Story accepted. US-101 / US-102 not started.
+
+**Depends on / aligns with:** BL-035 closed (Google + front-only UI). Extends BL-015/BL-032 chrome without reopening those items. Does **not** implement sequence-block projection (BL-037). Does **not** mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. Does **not** introduce n8n Execute Command.
+
+**Apply order (OpenSpec):**
+
+```text
+US-100 → US-101 → US-102
+```
+
+### BL-037 — Make Missed LinkedIn Sends Diagnosable and Current in the Console
+
+**Priority:** **Immediate / next** (operator 2026-07-28) — after the 2026-07-28 due-variant miss (sequence skip while calendar still showed Scheduled).
+
+**Business need:** When a scheduled LinkedIn variant does not send (e.g. auto-queue `linkedin_publish_auto_queue_skipped_sequence` because an earlier campaign variant is still awaiting publication), the operator must see why from Silverman Authority Manager and apply corrections there — not by SSH, cron logs, or ad-hoc metadata edits. Cadence already has proactive console projection (US-087) and repair paths (US-088/US-089); sequence and “due but not sent” do not. The console also only refreshes on manual Refresh / after mutations, so live schedule truth drifts until the operator remembers to reload.
+
+**Expected outcomes:**
+
+- Project sequence (and related due-but-not-sent / auto-queue skip) blockers onto schedule visibility and EventModal in plain language, analogous to US-087 cadence conflict — without claiming LinkedIn API published.
+- Name the blocking earlier variant (or stable reason) and offer operator next steps already owned by the control center where applicable (open earlier item, postpone, cancel, publish now, replan) — no silent SSH fixes as the happy path.
+- Do not invent a second publish pipeline; reuse existing worker publish-due / cancel / defer / supervision contracts.
+- Keep schedule and pending-supervision data reasonably current via periodic authenticated refresh while the console is open (pause or defer when an edit modal has unsaved work; fail closed on auth expiry).
+- Preserve sequence/cadence guards (US-020); `publish_now` still does not bypass sequence; failed/cancelled earlier variants continue to release the chain per existing specs.
+
+**Completion outcome:** When a due LinkedIn item does not go live, the operator can see the blocker in the console, understand the next step, apply an approved correction, and trust that the calendar updates without relying on remote logs for routine diagnosis.
+
+**Stories:** US-103, US-104, US-105.
+
+**Status:** **Open** — productized from operator incident + review 2026-07-28. No OpenSpec apply yet.
+
+**Depends on / aligns with:** BL-032 control center (US-083–US-086), BL-021 cadence console (US-087–US-089), US-020 sequence/cadence guards. Complements BL-036 shell polish (does not replace it). Does **not** activate undocumented server cron as product SoT. Does **not** mutate LinkedIn enablement. Does **not** introduce n8n Execute Command.
+
+**Apply order (OpenSpec):**
+
+```text
+US-103 → US-104 → US-105
 ```

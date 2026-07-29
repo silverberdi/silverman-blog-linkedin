@@ -93,6 +93,14 @@ export class SupervisionApiClient {
     return this.auth.getIdentityState();
   }
 
+  getEmail(): string | null {
+    return this.auth.getEmail();
+  }
+
+  consumePostLoginSuccess(): boolean {
+    return this.auth.consumePostLoginSuccess();
+  }
+
   async signIn(): Promise<boolean> {
     return this.auth.signIn();
   }

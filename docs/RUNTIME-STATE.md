@@ -35,5 +35,5 @@ Update after deploys, activation changes, smoke tests, external-integration vali
 ## Operator notes
 
 - Prefer CURRENT-STATE for Story accepted / BL closed narrative.
-- Follow-up after BL-035: operator console **UI polish** (especially mobile) — not claimed complete.
+- Follow-up after BL-035 productized as **BL-036** (US-100–US-102 shell polish) and **BL-037** (US-103–US-105 sequence diagnosis + periodic refresh) — open; not implemented.
 - Repo n8n exports stay `active: false`; server workflows may be active.

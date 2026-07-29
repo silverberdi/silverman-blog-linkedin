@@ -345,7 +345,8 @@ describe("US-095 R8 — operator-visible paired empty outcomes", () => {
     expect(
       screen.getByTestId("deployment-environment-badge"),
     ).toHaveTextContent("Prod");
-    expect(screen.getByTestId("session-banner")).toBeInTheDocument();
+    expect(screen.queryByTestId("session-banner")).not.toBeInTheDocument();
+    expect(screen.getByTestId("account-menu")).toBeInTheDocument();
 
     // Default view is week; empty state must be understandable.
     await waitFor(() => {

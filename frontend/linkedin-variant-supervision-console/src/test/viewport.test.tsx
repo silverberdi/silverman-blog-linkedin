@@ -139,7 +139,8 @@ describe("viewport validation", () => {
     expect(getByTestId("app-shell")).toBeInTheDocument();
     expect(getByTestId("week-view")).toBeInTheDocument();
     expect(getByTestId("load-btn")).toBeInTheDocument();
-    expect(getByTestId("session-banner")).toBeInTheDocument();
+    expect(getByTestId("account-menu")).toBeInTheDocument();
+    expect(screen.queryByTestId("session-banner")).not.toBeInTheDocument();
     expect(getByTestId("week-today")).toBeInTheDocument();
     expect(getByTestId("header-filters-btn")).toBeInTheDocument();
     expect(document.querySelector(".filter-dock")).toBeNull();

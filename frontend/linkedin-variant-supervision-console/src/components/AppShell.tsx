@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useState } from "react";
+import { AccountMenu } from "./AccountMenu";
 import { Banner } from "./Banner";
 import { ContentBacklogModal } from "./ContentBacklogModal";
 import { FiltersModal } from "./FiltersModal";
@@ -18,6 +19,7 @@ import {
  * App shell: quiet session + enablement chip (US-040H), dry-run default,
  * Week | Month views, operational count strip. Filters live in a header
  * modal (US-040L) — no permanent FOCUS/Filters dock.
+ * US-100: authenticated → compact account chrome; action-required → strip.
  */
 export function AppShell({
   children,
@@ -69,6 +71,8 @@ export function AppShell({
     sessionState === "anonymous" ||
     sessionState === "expired" ||
     sessionState === "forbidden";
+
+  const actionRequiredSession = sessionState !== "authenticated";
 
   // Structural warn/error only — happy-path ok stays off the primary scan path.
   const showStatusBanner =
@@ -191,39 +195,45 @@ export function AppShell({
               {enablementText}
             </span>
           )}
+          {sessionState === "authenticated" ? <AccountMenu /> : null}
         </section>
       </header>
 
-      <section
-        className="session-strip"
-        data-testid="affordance-session"
-        aria-label="Session"
-      >
-        <div>
-          <span className={`session-dot session-${sessionState}`} aria-hidden="true" />
-          <span data-testid="session-banner">{sessionBanner.text}</span>
-        </div>
-        <div className="toolbar toolbar-session">
-          {needsReauth && (
+      {actionRequiredSession ? (
+        <section
+          className={`session-strip session-strip-${sessionState}`}
+          data-testid="affordance-session"
+          aria-label="Session"
+        >
+          <div>
+            <span
+              className={`session-dot session-${sessionState}`}
+              aria-hidden="true"
+            />
+            <span data-testid="session-banner">{sessionBanner.text}</span>
+          </div>
+          <div className="toolbar toolbar-session">
+            {needsReauth && (
+              <button
+                type="button"
+                data-testid="sign-in-btn"
+                disabled={loading}
+                onClick={() => void signIn()}
+              >
+                Sign in
+              </button>
+            )}
             <button
               type="button"
-              data-testid="sign-in-btn"
-              disabled={loading}
-              onClick={() => void signIn()}
+              className="secondary"
+              data-testid="clear-key-btn"
+              onClick={clearAuth}
             >
-              Sign in
+              Clear session credential
             </button>
-          )}
-          <button
-            type="button"
-            className="secondary"
-            data-testid="clear-key-btn"
-            onClick={clearAuth}
-          >
-            Clear session credential
-          </button>
-        </div>
-      </section>
+          </div>
+        </section>
+      ) : null}
 
       {showStatusBanner && (
         <div className="alert-stack">
