@@ -35,7 +35,10 @@ from silverman_blog_linkedin.editorial_calendar_schedule_update import (
 from silverman_blog_linkedin.linkedin_config import load_linkedin_publication_settings
 from silverman_blog_linkedin.linkedin_publication_flow import (
     LINKEDIN_PUBLISH_BLOCKED_CADENCE,
+    LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+    SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
     project_cadence_conflict_at,
+    project_sequence_conflict,
 )
 from silverman_blog_linkedin.linkedin_supervision_flow import (
     cancellation_phase_for_entry,
@@ -106,6 +109,9 @@ SCHEDULE_EDIT_BLOCK_NOT_PENDING = "linkedin_supervision_variant_not_pending"
 # US-087: not-yet-Live LinkedIn states eligible for cadence-conflict projection.
 _CADENCE_CONFLICT_ELIGIBLE_PUBLISH_STATES = frozenset({"pending", "queued"})
 
+# US-103: not-yet-Live LinkedIn states eligible for sequence-conflict projection.
+_SEQUENCE_CONFLICT_ELIGIBLE_PUBLISH_STATES = frozenset({"pending", "queued"})
+
 
 @dataclass(frozen=True)
 class ScheduleVisibilityItem:
@@ -135,6 +141,11 @@ class ScheduleVisibilityItem:
     cadence_conflict: bool = False
     cadence_conflict_code: str | None = None
     cadence_earliest_feasible_at_utc: str | None = None
+    # US-103 sequence-conflict projection (read-only; awaiting earlier sibling).
+    sequence_conflict: bool = False
+    sequence_conflict_code: str | None = None
+    sequence_blocking_variant_id: str | None = None
+    sequence_block_reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -328,6 +339,29 @@ def _cadence_conflict_fields(
         return False, None, None
     code = projection.cadence_conflict_code or LINKEDIN_PUBLISH_BLOCKED_CADENCE
     return True, code, projection.cadence_earliest_feasible_at_utc
+
+
+def _sequence_conflict_fields(
+    campaign: dict[str, Any],
+    *,
+    variant_id: str,
+    publish_state: str,
+    linkedin_api_published: bool,
+) -> tuple[bool, str | None, str | None, str | None]:
+    """US-103 additive sequence projection for schedule-visibility LinkedIn rows.
+
+    Returns (sequence_conflict, sequence_conflict_code,
+    sequence_blocking_variant_id, sequence_block_reason).
+    Live / cancelled / failed → false/null. Sequence-only (not cadence).
+    """
+    if linkedin_api_published or publish_state not in _SEQUENCE_CONFLICT_ELIGIBLE_PUBLISH_STATES:
+        return False, None, None, None
+    projection = project_sequence_conflict(campaign, variant_id)
+    if not projection.sequence_conflict:
+        return False, None, None, None
+    code = projection.sequence_conflict_code or LINKEDIN_PUBLISH_BLOCKED_SEQUENCE
+    reason = projection.sequence_block_reason or SEQUENCE_BLOCK_REASON_EARLIER_AWAITING
+    return True, code, projection.sequence_blocking_variant_id, reason
 
 
 def _map_blog_display_state(status: str | None) -> tuple[str, bool, bool]:
@@ -531,6 +565,17 @@ def _linkedin_rows_from_campaign(
             scheduled_at_utc=scheduled_at,
             linkedin_api_published=linkedin_api_published,
         )
+        (
+            sequence_conflict,
+            sequence_conflict_code,
+            sequence_blocking_variant_id,
+            sequence_block_reason,
+        ) = _sequence_conflict_fields(
+            campaign,
+            variant_id=variant_id,
+            publish_state=publish_state,
+            linkedin_api_published=linkedin_api_published,
+        )
         rows.append(
             ScheduleVisibilityItem(
                 item_id=f"linkedin:{campaign_id}:{variant_id}",
@@ -556,6 +601,10 @@ def _linkedin_rows_from_campaign(
                 cadence_conflict=cadence_conflict,
                 cadence_conflict_code=cadence_conflict_code,
                 cadence_earliest_feasible_at_utc=cadence_earliest_feasible_at_utc,
+                sequence_conflict=sequence_conflict,
+                sequence_conflict_code=sequence_conflict_code,
+                sequence_blocking_variant_id=sequence_blocking_variant_id,
+                sequence_block_reason=sequence_block_reason,
             )
         )
     return rows

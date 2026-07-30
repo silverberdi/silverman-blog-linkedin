@@ -320,6 +320,16 @@ export function WeekView() {
                             !
                           </span>
                         ) : null}
+                        {item.sequenceConflict ? (
+                          <span
+                            className="sequence-conflict-indicator"
+                            data-testid="sequence-conflict-indicator"
+                            title="Sequence block — earlier variant still awaiting publication"
+                            aria-label="Sequence block"
+                          >
+                            S
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })

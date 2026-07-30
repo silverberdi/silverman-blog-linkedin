@@ -366,6 +366,16 @@ export function MonthCalendarView() {
                             !
                           </span>
                         ) : null}{" "}
+                        {item.sequenceConflict ? (
+                          <span
+                            className="sequence-conflict-indicator"
+                            data-testid="sequence-conflict-indicator"
+                            title="Sequence block — earlier variant still awaiting publication"
+                            aria-label="Sequence block"
+                          >
+                            S
+                          </span>
+                        ) : null}{" "}
                         <span className="mono">{item.channel}</span>{" "}
                         <span className="title-cell">
                           {item.title || item.variantId || item.campaignId}

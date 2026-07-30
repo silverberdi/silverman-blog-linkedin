@@ -737,6 +737,37 @@ export function EventModal() {
             {statusHelper}
           </p>
         ) : null}
+        {item.sequenceConflict ? (
+          <div
+            className="sequence-conflict-banner"
+            data-testid="event-modal-sequence-conflict"
+            role="status"
+          >
+            <p className="sequence-conflict-title">
+              Sequence block — send / auto-queue blocked for campaign sequence
+            </p>
+            <p className="meta">
+              An earlier same-campaign LinkedIn variant is still awaiting
+              publication, so this item will not auto-send and Publish now on
+              this follower alone does not bypass sequence. This is not
+              cadence-alone, not density-full, and not Live on LinkedIn.
+            </p>
+            {item.sequenceBlockingVariantId ? (
+              <p className="meta" data-testid="event-modal-sequence-blocker">
+                Blocking earlier variant:{" "}
+                <span className="mono">{item.sequenceBlockingVariantId}</span>
+              </p>
+            ) : (
+              <p className="meta" data-testid="event-modal-sequence-reason">
+                Reason:{" "}
+                <span className="mono">
+                  {item.sequenceBlockReason ||
+                    "earlier_variant_awaiting_publication"}
+                </span>
+              </p>
+            )}
+          </div>
+        ) : null}
         {item.cadenceConflict ? (
           <div
             className="cadence-conflict-banner"

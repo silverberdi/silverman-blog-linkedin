@@ -1605,6 +1605,50 @@ td {
   margin: 0.25rem 0 0;
 }
 
+/* US-103 sequence-conflict warning — distinct from cadence / Failed / density */
+.sequence-conflict-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  padding: 0 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #1a1208;
+  background: #e6a817;
+  border: 1px solid #ffd54f;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.calendar-day-item-btn .sequence-conflict-indicator {
+  margin-top: 0;
+  margin-right: 0.15rem;
+}
+
+.sequence-conflict-banner {
+  margin: 0.55rem 0 0.35rem;
+  padding: 0.65rem 0.75rem;
+  background: #241a08;
+  border: 1px solid #c9a227;
+  border-left: 4px solid #e6a817;
+  border-radius: 8px;
+}
+
+.sequence-conflict-title {
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+  color: #ffd54f;
+  font-size: 0.92rem;
+}
+
+.sequence-conflict-banner .meta {
+  margin: 0.25rem 0 0;
+}
+
 .week-chip-title {
   font-weight: 800;
   font-size: 0.82rem;

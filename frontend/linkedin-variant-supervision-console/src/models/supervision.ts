@@ -86,6 +86,11 @@ export interface ScheduleItem {
   cadenceConflict: boolean;
   cadenceConflictCode: string | null;
   cadenceEarliestFeasibleAtUtc: string | null;
+  /** US-103 sequence-conflict projection from schedule-visibility. */
+  sequenceConflict: boolean;
+  sequenceConflictCode: string | null;
+  sequenceBlockingVariantId: string | null;
+  sequenceBlockReason: string | null;
   /** Actions only for pending LinkedIn supervision rows. */
   actions: ReadonlyArray<"edit" | "defer" | "cancel">;
   statusColor: string;
@@ -426,6 +431,22 @@ export function normalizeScheduleItem(
       row.cadence_earliest_feasible_at_utc.trim()
         ? row.cadence_earliest_feasible_at_utc.trim()
         : null,
+    sequenceConflict: row.sequence_conflict === true,
+    sequenceConflictCode:
+      typeof row.sequence_conflict_code === "string" &&
+      row.sequence_conflict_code.trim()
+        ? row.sequence_conflict_code.trim()
+        : null,
+    sequenceBlockingVariantId:
+      typeof row.sequence_blocking_variant_id === "string" &&
+      row.sequence_blocking_variant_id.trim()
+        ? row.sequence_blocking_variant_id.trim()
+        : null,
+    sequenceBlockReason:
+      typeof row.sequence_block_reason === "string" &&
+      row.sequence_block_reason.trim()
+        ? row.sequence_block_reason.trim()
+        : null,
     actions: pendingLinkedIn ? ["edit", "defer", "cancel"] : [],
     statusColor: STATUS_COLOR[publicationState],
   };
@@ -532,6 +553,10 @@ export function supervisionToFilterable(item: SupervisionItem): ScheduleItem {
     cadenceConflict: false,
     cadenceConflictCode: null,
     cadenceEarliestFeasibleAtUtc: null,
+    sequenceConflict: false,
+    sequenceConflictCode: null,
+    sequenceBlockingVariantId: null,
+    sequenceBlockReason: null,
     actions: item.actions,
     statusColor: item.statusColor,
   };

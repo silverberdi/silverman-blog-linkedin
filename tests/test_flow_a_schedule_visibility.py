@@ -712,3 +712,344 @@ def test_schedule_visibility_http_exposes_cadence_fields(
     assert conflicted["cadence_conflict"] is True
     assert conflicted["cadence_conflict_code"] == LINKEDIN_PUBLISH_BLOCKED_CADENCE
     assert conflicted["cadence_earliest_feasible_at_utc"] == "2026-07-23T12:00:00Z"
+
+
+def test_schedule_visibility_projects_sequence_conflict_true_and_false(
+    schedule_base: Path,
+):
+    """US-103: sequence_conflict when earlier sibling awaits publication."""
+    from silverman_blog_linkedin.linkedin_publication_flow import (
+        LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+        SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
+    )
+
+    _write_calendar(schedule_base, [])
+    # Canonical order: technical-architect before short-provocative.
+    due_later = "2026-07-21T12:00:00Z"
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "technical-architect",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-20T12:00:00Z",
+            ),
+            _variant(
+                "short-provocative",
+                publish_state="pending",
+                scheduled_at_utc=due_later,
+            ),
+            _variant(
+                "engineering-leadership",
+                publish_state="published",
+                scheduled_at_utc="2026-07-18T12:00:00Z",
+                published_at="2026-07-10T12:00:00Z",
+                linkedin_post_urn="urn:li:share:seq-clear-earlier",
+            ),
+        ],
+    )
+
+    before = _snapshot_tree(schedule_base)
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+    after = _snapshot_tree(schedule_base)
+    assert before == after
+
+    by_id = {item.item_id: item for item in result.items}
+    blocked = by_id[f"linkedin:{CAMPAIGN_ID}:short-provocative"]
+    assert blocked.sequence_conflict is True
+    assert blocked.sequence_conflict_code == LINKEDIN_PUBLISH_BLOCKED_SEQUENCE
+    assert blocked.sequence_blocking_variant_id == "technical-architect"
+    assert blocked.sequence_block_reason == SEQUENCE_BLOCK_REASON_EARLIER_AWAITING
+    assert blocked.publication_state == DISPLAY_PENDING
+    # Cadence fields remain independently false (no recent published sibling within 72h).
+    assert blocked.cadence_conflict is False
+
+    earlier = by_id[f"linkedin:{CAMPAIGN_ID}:technical-architect"]
+    assert earlier.sequence_conflict is False
+    assert earlier.sequence_conflict_code is None
+    assert earlier.sequence_blocking_variant_id is None
+    assert earlier.sequence_block_reason is None
+
+    clear = by_id[f"linkedin:{CAMPAIGN_ID}:engineering-leadership"]
+    assert clear.linkedin_api_published is True
+    assert clear.sequence_conflict is False
+
+
+def test_schedule_visibility_sequence_conflict_queued_blocker_and_due_follower(
+    schedule_base: Path,
+):
+    """US-103: queued earlier sibling blocks later due pending; id named."""
+    from silverman_blog_linkedin.linkedin_publication_flow import (
+        LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+        SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
+    )
+
+    _write_calendar(schedule_base, [])
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "technical-architect",
+                publish_state="queued",
+                scheduled_at_utc="2026-07-20T12:00:00Z",
+            ),
+            _variant(
+                "short-provocative",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-15T12:00:00Z",  # due / past
+            ),
+        ],
+    )
+    before = _snapshot_tree(schedule_base)
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+    assert before == _snapshot_tree(schedule_base)
+
+    blocked = next(i for i in result.items if i.variant_id == "short-provocative")
+    assert blocked.sequence_conflict is True
+    assert blocked.sequence_conflict_code == LINKEDIN_PUBLISH_BLOCKED_SEQUENCE
+    assert blocked.sequence_blocking_variant_id == "technical-architect"
+    assert blocked.sequence_block_reason == SEQUENCE_BLOCK_REASON_EARLIER_AWAITING
+
+
+def test_schedule_visibility_sequence_clear_when_earlier_published_failed_cancelled(
+    schedule_base: Path,
+):
+    """US-103: published/failed/cancelled earlier siblings do not sequence-block."""
+    _write_calendar(schedule_base, [])
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "executive-recruiter",
+                publish_state="published",
+                scheduled_at_utc="2026-07-10T12:00:00Z",
+                published_at="2026-07-10T12:00:00Z",
+                linkedin_post_urn="urn:li:share:seq-pub",
+            ),
+            _variant(
+                "engineering-leadership",
+                publish_state="failed",
+                scheduled_at_utc="2026-07-12T12:00:00Z",
+            ),
+            _variant(
+                "technical-architect",
+                publish_state="cancelled",
+                scheduled_at_utc="2026-07-14T12:00:00Z",
+            ),
+            _variant(
+                "short-provocative",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-21T12:00:00Z",
+            ),
+        ],
+    )
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+    follower = next(i for i in result.items if i.variant_id == "short-provocative")
+    assert follower.sequence_conflict is False
+    assert follower.sequence_conflict_code is None
+    assert follower.sequence_blocking_variant_id is None
+    assert follower.sequence_block_reason is None
+
+
+def test_schedule_visibility_sequence_conflict_negatives_live_cancelled_failed_blog(
+    schedule_base: Path,
+):
+    """US-103: Live / cancelled / failed / blog never get sequence_conflict true."""
+    _write_calendar(
+        schedule_base,
+        [
+            _calendar_item(
+                "blog-planned",
+                due_at_utc="2026-07-21T14:00:00Z",
+                status="planned",
+                title="Blog item",
+            ),
+        ],
+    )
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "technical-architect",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-20T12:00:00Z",
+            ),
+            _variant(
+                "cancelled-near",
+                publish_state="cancelled",
+                scheduled_at_utc="2026-07-21T12:00:00Z",
+            ),
+            _variant(
+                "failed-near",
+                publish_state="failed",
+                scheduled_at_utc="2026-07-21T13:00:00Z",
+            ),
+            _variant(
+                "live-item",
+                publish_state="published",
+                scheduled_at_utc="2026-07-21T14:00:00Z",
+                published_at="2026-07-21T14:00:00Z",
+                linkedin_post_urn="urn:li:share:seq-live",
+            ),
+        ],
+    )
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+    by_id = {item.item_id: item for item in result.items}
+    for item_id in (
+        f"linkedin:{CAMPAIGN_ID}:cancelled-near",
+        f"linkedin:{CAMPAIGN_ID}:failed-near",
+        f"linkedin:{CAMPAIGN_ID}:live-item",
+        "blog:blog-planned",
+    ):
+        item = by_id[item_id]
+        assert item.sequence_conflict is False, item_id
+        assert item.sequence_conflict_code is None, item_id
+        assert item.sequence_blocking_variant_id is None, item_id
+        assert item.sequence_block_reason is None, item_id
+
+
+def test_schedule_visibility_cadence_alone_is_not_sequence_conflict(
+    schedule_base: Path,
+):
+    """US-103: cadence-infeasible alone must not set sequence_conflict."""
+    from silverman_blog_linkedin.linkedin_publication_flow import (
+        LINKEDIN_PUBLISH_BLOCKED_CADENCE,
+    )
+
+    _write_calendar(schedule_base, [])
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "already-live",
+                publish_state="published",
+                scheduled_at_utc="2026-07-20T12:00:00Z",
+                published_at="2026-07-20T12:00:00Z",
+                linkedin_post_urn="urn:li:share:cadence-only",
+            ),
+            _variant(
+                "conflicted-pending",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-21T12:00:00Z",
+            ),
+        ],
+    )
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+    pending = next(i for i in result.items if i.variant_id == "conflicted-pending")
+    assert pending.cadence_conflict is True
+    assert pending.cadence_conflict_code == LINKEDIN_PUBLISH_BLOCKED_CADENCE
+    assert pending.sequence_conflict is False
+    assert pending.sequence_conflict_code is None
+
+
+def test_schedule_visibility_sequence_and_cadence_may_both_be_true(
+    schedule_base: Path,
+):
+    """US-103: sequence and cadence projections are independent."""
+    from silverman_blog_linkedin.linkedin_publication_flow import (
+        LINKEDIN_PUBLISH_BLOCKED_CADENCE,
+        LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+    )
+
+    _write_calendar(schedule_base, [])
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "engineering-leadership",
+                publish_state="published",
+                scheduled_at_utc="2026-07-20T12:00:00Z",
+                published_at="2026-07-20T12:00:00Z",
+                linkedin_post_urn="urn:li:share:both",
+            ),
+            _variant(
+                "technical-architect",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-21T10:00:00Z",
+            ),
+            _variant(
+                "short-provocative",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-21T12:00:00Z",
+            ),
+        ],
+    )
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+    follower = next(i for i in result.items if i.variant_id == "short-provocative")
+    assert follower.sequence_conflict is True
+    assert follower.sequence_conflict_code == LINKEDIN_PUBLISH_BLOCKED_SEQUENCE
+    assert follower.sequence_blocking_variant_id == "technical-architect"
+    assert follower.cadence_conflict is True
+    assert follower.cadence_conflict_code == LINKEDIN_PUBLISH_BLOCKED_CADENCE
+
+
+def test_schedule_visibility_http_exposes_sequence_fields(
+    schedule_base: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """US-103: authenticated schedule-visibility JSON includes additive fields."""
+    from silverman_blog_linkedin.linkedin_publication_flow import (
+        LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+        SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
+    )
+
+    monkeypatch.setenv("SILVERMAN_LINKEDIN_PUBLICATION_ENABLED", "true")
+    _write_calendar(schedule_base, [])
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "technical-architect",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-20T12:00:00Z",
+            ),
+            _variant(
+                "short-provocative",
+                publish_state="pending",
+                scheduled_at_utc="2026-07-21T12:00:00Z",
+            ),
+        ],
+    )
+    client = TestClient(create_app(make_settings(schedule_base)))
+    response = client.get(
+        SCHEDULE_API,
+        params={"year": 2026, "month": 7},
+        headers=auth_header(),
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["read_only"] is True
+    blocked = next(i for i in body["items"] if i["variant_id"] == "short-provocative")
+    assert blocked["sequence_conflict"] is True
+    assert blocked["sequence_conflict_code"] == LINKEDIN_PUBLISH_BLOCKED_SEQUENCE
+    assert blocked["sequence_blocking_variant_id"] == "technical-architect"
+    assert blocked["sequence_block_reason"] == SEQUENCE_BLOCK_REASON_EARLIER_AWAITING

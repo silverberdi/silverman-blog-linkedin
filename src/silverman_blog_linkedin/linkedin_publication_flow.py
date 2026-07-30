@@ -673,6 +673,66 @@ def _earlier_variant_awaiting_publication(
     return False
 
 
+# US-103: stable schedule-visibility reason when sequence blocks a later variant.
+SEQUENCE_BLOCK_REASON_EARLIER_AWAITING = "earlier_variant_awaiting_publication"
+
+
+def _first_earlier_awaiting_variant_id(
+    campaign: dict[str, Any], variant: str
+) -> str | None:
+    """Return the first earlier awaiting variant id in canonical sequence order.
+
+    Reuses the same walk as ``_earlier_variant_awaiting_publication`` (US-020).
+    """
+    for entry in _campaign_variants_in_sequence(campaign):
+        if entry.get("variant") == variant:
+            return None
+        if entry.get("publish_state") in AWAITING_PUBLICATION_STATES:
+            blocking = entry.get("variant")
+            if isinstance(blocking, str) and blocking.strip():
+                return blocking.strip()
+            return None
+    return None
+
+
+@dataclass(frozen=True)
+class SequenceConflictProjection:
+    """US-103 read-only sequence conflict projection (not a publish-time block)."""
+
+    sequence_conflict: bool
+    sequence_conflict_code: str | None
+    sequence_blocking_variant_id: str | None
+    sequence_block_reason: str | None
+
+
+def project_sequence_conflict(
+    campaign: dict[str, Any],
+    variant: str,
+) -> SequenceConflictProjection:
+    """Project US-020 sequence refuse/skip for console visibility (read-only).
+
+    Uses the same awaiting-publication states and canonical audience sequence as
+    the publish-time / auto-queue gate. Sequence-only: does not fold cadence,
+    density, OAuth, enablement, or evidence-invalid alone into
+    ``sequence_conflict``. Does not mutate campaign metadata or call LinkedIn.
+    """
+    if not _earlier_variant_awaiting_publication(campaign, variant):
+        return SequenceConflictProjection(
+            sequence_conflict=False,
+            sequence_conflict_code=None,
+            sequence_blocking_variant_id=None,
+            sequence_block_reason=None,
+        )
+    return SequenceConflictProjection(
+        sequence_conflict=True,
+        sequence_conflict_code=LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+        sequence_blocking_variant_id=_first_earlier_awaiting_variant_id(
+            campaign, variant
+        ),
+        sequence_block_reason=SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
+    )
+
+
 def _publish_guard_block_reason(
     campaign: dict[str, Any],
     variant: str,

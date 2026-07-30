@@ -49,6 +49,10 @@ function scheduleItem(
     cadenceConflict: partial.cadenceConflict ?? false,
     cadenceConflictCode: partial.cadenceConflictCode ?? null,
     cadenceEarliestFeasibleAtUtc: partial.cadenceEarliestFeasibleAtUtc ?? null,
+    sequenceConflict: partial.sequenceConflict ?? false,
+    sequenceConflictCode: partial.sequenceConflictCode ?? null,
+    sequenceBlockingVariantId: partial.sequenceBlockingVariantId ?? null,
+    sequenceBlockReason: partial.sequenceBlockReason ?? null,
     actions: partial.actions ?? [],
     statusColor: partial.statusColor ?? STATUS_COLOR[partial.publicationState],
   };

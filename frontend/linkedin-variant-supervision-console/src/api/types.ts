@@ -97,6 +97,11 @@ export interface ScheduleVisibilityItemDto {
   cadence_conflict?: boolean;
   cadence_conflict_code?: string | null;
   cadence_earliest_feasible_at_utc?: string | null;
+  /** US-103 sequence-conflict projection (schedule-visibility SoT). */
+  sequence_conflict?: boolean;
+  sequence_conflict_code?: string | null;
+  sequence_blocking_variant_id?: string | null;
+  sequence_block_reason?: string | null;
 }
 
 export interface ScheduleVisibilityResponse {
