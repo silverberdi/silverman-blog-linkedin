@@ -2706,7 +2706,7 @@ Failures and blocked states MUST be communicated via error toasts and/or in-moda
 
 ### Requirement: Quiet app-bar context instead of green success banners
 
-The primary scan path MUST NOT show persistent full-width green “everything is fine” success or enablement banners for happy-path status. LinkedIn publish-guard MAY remain visible as a compact chip or quiet status in the app bar.
+The primary scan path MUST NOT show persistent full-width green “everything is fine” success or enablement banners for happy-path status. LinkedIn publish-guard MAY remain visible as a compact chip or quiet status in the app bar, but long enablement / publish-guard prose MUST NOT permanently occupy a large header chunk after login (US-101 — chip, menu detail, or tooltip is acceptable).
 
 When the session state is `authenticated`, session context MUST appear as compact account chrome (avatar, initials, or equivalent account menu per US-100) and MUST NOT appear as a permanent full-width educational session strip. When the session requires action (`anonymous`, `expired`, `forbidden`, `service_unavailable`), prominent session messaging remains required and MUST stay unmistakable.
 
@@ -2716,6 +2716,11 @@ Structural warn/error context that is not happy-path success (for example filter
 
 - **WHEN** LinkedIn publication enablement context is shown on the primary scan path
 - **THEN** it appears as a compact chip or quiet status and not as a persistent full-width green success banner
+
+#### Scenario: Long enablement prose does not dominate header (US-101)
+
+- **WHEN** LinkedIn publication enablement / publish-guard context is shown after login
+- **THEN** long enablement prose does not permanently occupy a large header chunk (quiet chip, menu detail, or tooltip is acceptable)
 
 #### Scenario: Happy-path green success banners absent
 
@@ -2739,7 +2744,7 @@ Non-happy session states that require action (`anonymous`, `expired`, `forbidden
 
 ADR-0001 / “pending ≠ LinkedIn API published” (and related glossary-qualified honesty) MUST remain available on demand or in diagnostics and MUST NOT dominate the first viewport after login when the session is authenticated.
 
-This requirement MUST NOT change Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary meanings, n8n→worker API-key auth (ADR-0001), or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST NOT implement US-101 header secondary-action menus or US-102 mobile operational-metrics reflow.
+This requirement MUST NOT change Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary meanings, n8n→worker API-key auth (ADR-0001), or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST NOT implement US-102 mobile operational-metrics reflow. Header secondary-action menus are owned by US-101 and MUST NOT restore a permanent educational authenticated session strip when that work lands.
 
 #### Scenario: Authenticated session has no permanent educational strip
 
@@ -2769,7 +2774,49 @@ This requirement MUST NOT change Google allowlist semantics, operator JWT consol
 #### Scenario: US-100 preserves auth and enablement baselines
 
 - **WHEN** US-100 compact session chrome is implemented
-- **THEN** Google allowlist + operator JWT path, US-040D session vocabulary meanings, n8n API-key machine auth, and LinkedIn publication enablement semantics remain unchanged, and US-101 / US-102 products are not claimed delivered
+- **THEN** Google allowlist + operator JWT path, US-040D session vocabulary meanings, n8n API-key machine auth, and LinkedIn publication enablement semantics remain unchanged, and US-102 product is not claimed delivered by US-100 alone
+
+### Requirement: Primary vs secondary header affordances (US-101)
+
+The supervision console header MUST keep primary operator affordances immediately visible on the primary scan path: Week/Month view switching, Filters, Refresh, and dry-run vs commit (or an equally clear primary safety control).
+
+Secondary actions (at minimum Gap settings, Content backlog, and Flow B drafts) MUST be reached from an overflow / More / Tools menu (or equivalent) and MUST NOT appear as a permanent peer row of full-width buttons competing with primary controls on mobile.
+
+Long LinkedIn enablement / publish-guard prose MUST be quiet or on-demand (compact chip, menu detail, or tooltip) and MUST NOT permanently occupy a large header chunk after login.
+
+The UAT/prod pairing env badge MUST remain visible without requiring a permanent educational authenticated session banner (US-100 compact account chrome remains the authenticated identity surface).
+
+Gap settings, Content backlog, and Flow B drafts modal capabilities MUST remain reachable from the overflow path. This requirement MUST NOT change Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary meanings, n8n→worker API-key auth (ADR-0001), or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST NOT restore a permanent educational authenticated session strip, and MUST NOT implement US-102 mobile operational-metrics reflow.
+
+#### Scenario: Primary affordances stay immediately visible
+
+- **WHEN** the operator views the authenticated console header
+- **THEN** Week/Month, Filters, Refresh, and dry-run vs commit (or an equally clear primary safety control) remain immediately visible without opening an overflow menu
+
+#### Scenario: Secondary actions live behind overflow menu
+
+- **WHEN** the operator needs Gap settings, Content backlog, or Flow B drafts
+- **THEN** those actions are reached from an overflow / More / Tools menu (or equivalent) and are not presented as a permanent peer row of full-width header buttons on mobile
+
+#### Scenario: Secondary modals remain reachable
+
+- **WHEN** the operator chooses Gap settings, Content backlog, or Flow B drafts from the overflow path
+- **THEN** the corresponding modal still opens with existing capability preserved
+
+#### Scenario: Enablement prose is quiet or on-demand
+
+- **WHEN** LinkedIn publication enablement / publish-guard context is shown after login
+- **THEN** long enablement prose does not permanently occupy a large header chunk and is quiet or on-demand (compact chip, menu detail, or tooltip)
+
+#### Scenario: Env badge remains without educational session banner
+
+- **WHEN** environment pairing succeeds and the session is authenticated
+- **THEN** the UAT/prod env badge remains visible and the UI does not require a permanent educational authenticated session strip to show pairing
+
+#### Scenario: US-101 preserves auth, enablement, and US-100 chrome
+
+- **WHEN** US-101 header menu collapse is implemented
+- **THEN** Google allowlist + operator JWT path, US-040D session vocabulary meanings, n8n API-key machine auth, and LinkedIn publication enablement semantics remain unchanged, US-100 compact account chrome remains (no restored educational session strip), and US-102 mobile metrics reflow is not claimed delivered
 
 ### Requirement: Event modal keyboard and accessibility (US-040H)
 
