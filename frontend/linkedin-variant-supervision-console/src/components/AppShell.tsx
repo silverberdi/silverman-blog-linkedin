@@ -37,6 +37,8 @@ export function AppShell({
     activeView,
     requestViewChange,
     loading,
+    lastScheduleRefreshAt,
+    quietRefreshInFlight,
     statusBanner,
     sessionBanner,
     sessionState,
@@ -47,6 +49,8 @@ export function AppShell({
     setDryRunDefault,
     canMutate,
     filters,
+    unsavedEditDraft,
+    unsavedScheduleDraft,
   } = useSupervisionStore();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -85,6 +89,18 @@ export function AppShell({
     sessionState === "forbidden";
 
   const actionRequiredSession = sessionState !== "authenticated";
+
+  const pausedForDraft = unsavedEditDraft || unsavedScheduleDraft;
+  const freshnessLabel = quietRefreshInFlight
+    ? "Updating…"
+    : pausedForDraft
+      ? "Refresh paused while editing"
+      : lastScheduleRefreshAt != null
+        ? `Updated ${new Date(lastScheduleRefreshAt).toLocaleTimeString(undefined, {
+            hour: "numeric",
+            minute: "2-digit",
+          })}`
+        : null;
 
   // Structural warn/error only — happy-path ok stays off the primary scan path.
   const showStatusBanner =
@@ -144,11 +160,21 @@ export function AppShell({
             className="icon-button"
             aria-label="Refresh pending and schedule data"
             data-testid="load-btn"
-            disabled={loading}
+            disabled={loading || quietRefreshInFlight}
             onClick={() => void refreshAll()}
           >
             Refresh
           </button>
+          {freshnessLabel ? (
+            <span
+              className="schedule-refresh-freshness"
+              data-testid="schedule-refresh-freshness"
+              aria-live="polite"
+              title="Schedule and pending data freshness (not LinkedIn API published)"
+            >
+              {freshnessLabel}
+            </span>
+          ) : null}
           <div className="mode-toggle toolbar-dry-run">
             <input
               type="checkbox"

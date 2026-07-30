@@ -74,6 +74,12 @@ export interface PushToastInput {
 const TOAST_AUTO_DISMISS_MS = 5000;
 const TOAST_MAX_VISIBLE = 3;
 
+/**
+ * US-105 — documented default interval for authenticated periodic
+ * schedule-visibility + pending-supervision refresh (reads only).
+ */
+export const SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS = 60_000;
+
 function newToastId(): string {
   if (
     typeof crypto !== "undefined" &&
@@ -133,6 +139,10 @@ interface SupervisionStoreValue {
   openScheduleEditor: (target: ScheduleEditorTarget) => void;
   closeScheduleEditor: () => void;
   loading: boolean;
+  /** Epoch ms of last successful coordinated refresh (manual or quiet). US-105. */
+  lastScheduleRefreshAt: number | null;
+  /** True while a quiet periodic refresh is in flight (no full-page loading). US-105. */
+  quietRefreshInFlight: boolean;
   statusBanner: BannerState;
   actionBanner: BannerState;
   sessionBanner: BannerState;
@@ -158,7 +168,11 @@ interface SupervisionStoreValue {
     months: MonthCursor[],
     options?: { preserveActionBanner?: boolean },
   ) => Promise<boolean>;
-  refreshAll: (options?: { preserveActionBanner?: boolean }) => Promise<boolean>;
+  refreshAll: (options?: {
+    preserveActionBanner?: boolean;
+    /** Quiet periodic tick — no full-page loading / no celebratory ok banner. US-105. */
+    quiet?: boolean;
+  }) => Promise<boolean>;
   navigateMetricFocus: (metric: MetricFocusKey) => void;
   filteredListItems: SupervisionItem[];
   filteredScheduleItems: ScheduleItem[];
@@ -271,12 +285,19 @@ export function SupervisionStoreProvider({
   const [scheduleEditorTarget, setScheduleEditorTarget] =
     useState<ScheduleEditorTarget | null>(null);
   const [loading, setLoading] = useState(false);
+  const [lastScheduleRefreshAt, setLastScheduleRefreshAt] = useState<
+    number | null
+  >(null);
+  const [quietRefreshInFlight, setQuietRefreshInFlight] = useState(false);
   const [statusBanner, setStatusBanner] = useState<BannerState>(emptyBanner);
   const [actionBanner, setActionBanner] = useState<BannerState>(emptyBanner);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map(),
   );
+  const refreshInFlightRef = useRef(false);
+  const unsavedEditDraftRef = useRef(false);
+  const unsavedScheduleDraftRef = useRef(false);
   const [sessionState, setSessionState] = useState<SessionState>(
     () =>
       initialSessionState ??
@@ -319,6 +340,14 @@ export function SupervisionStoreProvider({
       toastTimersRef.current.clear();
     };
   }, []);
+
+  useEffect(() => {
+    unsavedEditDraftRef.current = unsavedEditDraft;
+  }, [unsavedEditDraft]);
+
+  useEffect(() => {
+    unsavedScheduleDraftRef.current = unsavedScheduleDraft;
+  }, [unsavedScheduleDraft]);
 
   // US-100: brief post-login toast after Google `?auth=ok` restore (once).
   useEffect(() => {
@@ -575,8 +604,17 @@ export function SupervisionStoreProvider({
   );
 
   const refreshAll = useCallback(
-    async (options?: { preserveActionBanner?: boolean }) => {
-      setLoading(true);
+    async (options?: { preserveActionBanner?: boolean; quiet?: boolean }) => {
+      const quiet = Boolean(options?.quiet);
+      if (refreshInFlightRef.current) {
+        return false;
+      }
+      refreshInFlightRef.current = true;
+      if (quiet) {
+        setQuietRefreshInFlight(true);
+      } else {
+        setLoading(true);
+      }
       try {
         const months =
           activeView === "week"
@@ -596,6 +634,7 @@ export function SupervisionStoreProvider({
             : mergeScheduleSnapshots(normalized[0], normalized.slice(1));
         setSnapshot(nextPending);
         setScheduleSnapshot(nextSchedule);
+        setLastScheduleRefreshAt(Date.now());
         bumpAuth();
         setSessionState("authenticated");
         const partial =
@@ -608,7 +647,7 @@ export function SupervisionStoreProvider({
             kind: "warn",
             text: "Partial coordinated refresh: some pending or schedule data could not be fully aligned.",
           });
-        } else {
+        } else if (!quiet) {
           setStatusBanner({
             kind: "ok",
             text: "Pending and schedule visibility refreshed.",
@@ -628,7 +667,12 @@ export function SupervisionStoreProvider({
         });
         return false;
       } finally {
-        setLoading(false);
+        refreshInFlightRef.current = false;
+        if (quiet) {
+          setQuietRefreshInFlight(false);
+        } else {
+          setLoading(false);
+        }
       }
     },
     [
@@ -640,6 +684,30 @@ export function SupervisionStoreProvider({
       bumpAuth,
     ],
   );
+
+  // US-105: periodic authenticated quiet refresh (reads only — not publish-due cron).
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      return;
+    }
+    const tick = () => {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+      if (unsavedEditDraftRef.current || unsavedScheduleDraftRef.current) {
+        return;
+      }
+      if (refreshInFlightRef.current) {
+        return;
+      }
+      void refreshAll({ quiet: true, preserveActionBanner: true });
+    };
+    const id = setInterval(tick, SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [sessionState, refreshAll]);
 
   const filteredListItems = useMemo(() => {
     const items = snapshot?.items ?? [];
@@ -814,6 +882,8 @@ export function SupervisionStoreProvider({
       openScheduleEditor,
       closeScheduleEditor,
       loading,
+      lastScheduleRefreshAt,
+      quietRefreshInFlight,
       statusBanner,
       actionBanner,
       sessionBanner,
@@ -866,6 +936,8 @@ export function SupervisionStoreProvider({
       openScheduleEditor,
       closeScheduleEditor,
       loading,
+      lastScheduleRefreshAt,
+      quietRefreshInFlight,
       statusBanner,
       actionBanner,
       sessionBanner,
