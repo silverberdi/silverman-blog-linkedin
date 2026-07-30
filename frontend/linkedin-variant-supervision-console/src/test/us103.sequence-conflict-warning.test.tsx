@@ -208,9 +208,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     expect(banner.textContent).not.toMatch(
       /is Live on LinkedIn|already live on LinkedIn|LinkedIn API published/i,
     );
-    expect(banner.textContent).not.toMatch(
-      /resolve sequence|open the blocker|US-104|releases the chain/i,
-    );
+    expect(screen.getByTestId("event-modal-sequence-next-steps")).toBeInTheDocument();
     expect(screen.getByTestId("event-modal-sequence-blocker")).toHaveTextContent(
       "technical-architect",
     );
@@ -429,9 +427,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     const banner = screen.getByTestId("event-modal-sequence-conflict");
     expect(banner).toBeVisible();
     expect(banner).toHaveTextContent(/does not bypass sequence/i);
-    expect(banner.textContent).not.toMatch(
-      /resolve sequence|open the blocker|US-104|releases the chain/i,
-    );
+    expect(screen.getByTestId("event-modal-sequence-next-steps")).toBeInTheDocument();
   });
 });
 

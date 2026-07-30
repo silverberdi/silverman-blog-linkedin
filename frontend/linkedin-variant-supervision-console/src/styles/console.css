@@ -1649,6 +1649,16 @@ td {
   margin: 0.25rem 0 0;
 }
 
+.sequence-resolve-next-steps {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(230, 168, 23, 0.35);
+}
+
+.sequence-resolve-next-steps .row-action {
+  margin-top: 0.45rem;
+}
+
 .week-chip-title {
   font-weight: 800;
   font-size: 0.82rem;

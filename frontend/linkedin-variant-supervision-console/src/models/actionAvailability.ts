@@ -132,6 +132,13 @@ export function publishNowEligibility(
         "Blocked — this session cannot mutate. Sign in with mutation permission, then publish now.",
     };
   }
+  if (item.sequenceConflict) {
+    return {
+      eligible: false,
+      reason:
+        "Blocked by sequence — an earlier same-campaign variant still awaits publication. Open that earlier variant and publish, fail, or cancel it first. Publish now on this follower alone does not release the chain or bypass US-020.",
+    };
+  }
   if (isDeferredFutureNotDue(item, nowMs)) {
     return {
       eligible: false,

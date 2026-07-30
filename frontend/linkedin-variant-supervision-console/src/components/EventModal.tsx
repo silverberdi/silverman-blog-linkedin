@@ -39,6 +39,14 @@ import {
   publishDryRunModeBanner,
   publishOutcomeToast,
 } from "../models/mutationMode";
+import {
+  SEQUENCE_RESOLVE_DOES_NOT_RELEASE_COPY,
+  SEQUENCE_RESOLVE_NEXT_STEP_TITLE,
+  SEQUENCE_RESOLVE_RELEASES_COPY,
+  SEQUENCE_RESOLVE_RESIDUAL_GUARDS_COPY,
+  SEQUENCE_RESOLVE_UNRESOLVED_COPY,
+  resolveSequenceBlockingSibling,
+} from "../models/sequenceResolveGuidance";
 import { useSupervisionStore } from "../models/store";
 import type { PublishDueVariantResult } from "../api/types";
 
@@ -68,6 +76,7 @@ export function EventModal() {
     snapshot,
     scheduleSnapshot,
     eventModalItemId,
+    openEventModal,
     closeEventModal,
     client,
     refreshAll,
@@ -766,6 +775,79 @@ export function EventModal() {
                 </span>
               </p>
             )}
+            <div
+              className="sequence-resolve-next-steps"
+              data-testid="event-modal-sequence-next-steps"
+            >
+              <p className="sequence-conflict-title">
+                {SEQUENCE_RESOLVE_NEXT_STEP_TITLE}
+              </p>
+              <p
+                className="meta"
+                data-testid="event-modal-sequence-releases"
+              >
+                {SEQUENCE_RESOLVE_RELEASES_COPY}
+              </p>
+              <p
+                className="meta"
+                data-testid="event-modal-sequence-does-not-release"
+              >
+                {SEQUENCE_RESOLVE_DOES_NOT_RELEASE_COPY}
+              </p>
+              <p
+                className="meta"
+                data-testid="event-modal-sequence-residual-guards"
+              >
+                {SEQUENCE_RESOLVE_RESIDUAL_GUARDS_COPY}
+              </p>
+              {(() => {
+                const resolve = resolveSequenceBlockingSibling(
+                  scheduleSnapshot?.items,
+                  item.campaignId,
+                  item.sequenceBlockingVariantId,
+                );
+                if (resolve.kind === "resolvable") {
+                  return (
+                    <button
+                      type="button"
+                      className="row-action"
+                      data-testid="event-modal-open-sequence-blocker"
+                      onClick={() => {
+                        if (hasUnsavedDraft()) {
+                          const ok = window.confirm(
+                            "You have unsaved edits or a schedule draft. Open the blocking earlier variant and discard them?",
+                          );
+                          if (!ok) {
+                            return;
+                          }
+                          setUnsavedEditDraft(false);
+                          setUnsavedScheduleDraft(false);
+                          closeScheduleEditor();
+                          setPanel("view");
+                        }
+                        openEventModal(
+                          resolve.blocker.itemId,
+                          eventModalEntry ?? "week",
+                        );
+                      }}
+                    >
+                      Open blocking earlier variant
+                    </button>
+                  );
+                }
+                return (
+                  <p
+                    className="meta"
+                    data-testid="event-modal-sequence-blocker-unresolved"
+                  >
+                    {item.sequenceBlockReason
+                      ? `Stable reason: ${item.sequenceBlockReason}. `
+                      : ""}
+                    {SEQUENCE_RESOLVE_UNRESOLVED_COPY}
+                  </p>
+                );
+              })()}
+            </div>
           </div>
         ) : null}
         {item.cadenceConflict ? (
