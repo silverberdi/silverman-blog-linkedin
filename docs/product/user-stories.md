@@ -2289,7 +2289,7 @@ As a content operator, I want secondary console actions grouped into menus, so t
 
 ### US-102 — Responsive Operational Metrics for Mobile
 
-**Status:** **Open** — not started. Productized 2026-07-28 from operator review (metric cards force mobile scroll before calendar).
+**Status:** **In progress** — implemented in OpenSpec change `responsive-operator-console-mobile-metrics-us-102` (Vitest `us102.mobile-metrics.test.tsx`). **Not** Story accepted — pending operator walkthrough / deploy validation. Productized 2026-07-28 from operator review (metric cards force mobile scroll before calendar).
 
 **Description**
 

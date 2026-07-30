@@ -1003,7 +1003,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [ ] **BL-036 — Polish Operator Console Shell for Daily Use**
   - Business outcome: Authenticated operators get compact session chrome, a scannable header with secondary actions in menus, and mobile metrics that do not bury Week/Month behind a long card strip.
-  - Status: **Open** — productized 2026-07-28 from operator review (post-login banner, header clutter, mobile metrics). Follow-up named after BL-035 close. US-100 + US-101 chrome implemented locally (not Story accepted); US-102 still open.
+  - Status: **Open** — productized 2026-07-28 from operator review (post-login banner, header clutter, mobile metrics). Follow-up named after BL-035 close. US-100 + US-101 + US-102 chrome implemented locally (not Story accepted); BL-036 not closed.
   - [ ] **US-100**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
@@ -1019,10 +1019,10 @@ Use this checklist to track business progress. Mark items only when the stated b
     - [ ] Acceptance criteria validated
     - [ ] Story accepted
   - [ ] **US-102**
-    - [ ] Story reviewed
-    - [ ] Acceptance criteria agreed
-    - [ ] Work started
-    - [ ] Business outcome demonstrated
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated
     - [ ] Acceptance criteria validated
     - [ ] Story accepted
   - [ ] All user stories completed
