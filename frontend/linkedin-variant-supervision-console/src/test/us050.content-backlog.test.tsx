@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
+import { clickHeaderSecondary } from "./headerTools";
 import type { EditorialContentBacklogItem } from "../api/types";
 
 const DEFAULT_SETTINGS = {
@@ -199,7 +200,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     });
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("content-backlog-item-item-b")).toBeInTheDocument();
@@ -235,7 +236,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     });
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("content-backlog-item-item-a")).toBeInTheDocument();
@@ -299,7 +300,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     });
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     await user.click(within(modal).getByTestId("content-backlog-item-item-a"));
     await user.click(within(modal).getByTestId("content-backlog-dep-item-b"));

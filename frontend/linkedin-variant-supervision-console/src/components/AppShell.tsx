@@ -1,3 +1,10 @@
+/**
+ * App shell: quiet session + enablement chip (US-040H), dry-run default,
+ * Week | Month views, operational count strip. Filters live in a header
+ * modal (US-040L) — no permanent FOCUS/Filters dock.
+ * US-100: authenticated → compact account chrome; action-required → strip.
+ * US-101: secondary actions (Gap / backlog / Flow B drafts) behind Tools.
+ */
 import { type ReactNode, useCallback, useState } from "react";
 import { AccountMenu } from "./AccountMenu";
 import { Banner } from "./Banner";
@@ -7,6 +14,7 @@ import { FlowBPendingDraftsModal } from "./FlowBPendingDraftsModal";
 import { GapSettingsModal } from "./GapSettingsModal";
 import { StatusSummary } from "./StatusSummary";
 import { ToastHost } from "./ToastHost";
+import { ToolsMenu } from "./ToolsMenu";
 import { ViewSwitcher } from "./ViewSwitcher";
 import { countActiveFilters } from "../models/supervision";
 import { useSupervisionStore } from "../models/store";
@@ -15,12 +23,6 @@ import {
   type DeploymentEnvironment,
 } from "../config/operatorUiConfig";
 
-/**
- * App shell: quiet session + enablement chip (US-040H), dry-run default,
- * Week | Month views, operational count strip. Filters live in a header
- * modal (US-040L) — no permanent FOCUS/Filters dock.
- * US-100: authenticated → compact account chrome; action-required → strip.
- */
 export function AppShell({
   children,
   deploymentEnvironment,
@@ -61,11 +63,21 @@ export function AppShell({
 
   const enablementSource = snapshot ?? scheduleSnapshot;
   const publishGuardOn = Boolean(enablementSource?.linkedinPublicationEnabled);
-  const enablementText = enablementSource
+  const enablementChipLabel = enablementSource
     ? publishGuardOn
-      ? "Publish guard on — console supervises only"
-      : "Publish guard off — supervision still available"
+      ? "Guard on"
+      : "Guard off"
     : "";
+  const enablementDetail = enablementSource
+    ? publishGuardOn
+      ? "Publish guard on — console supervises only (not LinkedIn API published)."
+      : "Publish guard off — supervision still available (not LinkedIn API published)."
+    : null;
+  const enablementTitle = enablementSource
+    ? publishGuardOn
+      ? "LinkedIn API publish guard is on. This console still only supervises."
+      : "LinkedIn API publish guard is off. Supervision stays available."
+    : undefined;
 
   const needsReauth =
     sessionState === "anonymous" ||
@@ -130,39 +142,6 @@ export function AppShell({
           <button
             type="button"
             className="icon-button"
-            aria-label="Flow B gap operator settings"
-            aria-haspopup="dialog"
-            aria-expanded={gapSettingsOpen}
-            data-testid="header-gap-settings-btn"
-            onClick={() => setGapSettingsOpen(true)}
-          >
-            Gap settings
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Editorial content backlog"
-            aria-haspopup="dialog"
-            aria-expanded={contentBacklogOpen}
-            data-testid="header-content-backlog-btn"
-            onClick={() => setContentBacklogOpen(true)}
-          >
-            Content backlog
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Flow B pending blog drafts"
-            aria-haspopup="dialog"
-            aria-expanded={flowBDraftsOpen}
-            data-testid="header-flow-b-drafts-btn"
-            onClick={() => setFlowBDraftsOpen(true)}
-          >
-            Flow B drafts
-          </button>
-          <button
-            type="button"
-            className="icon-button"
             aria-label="Refresh pending and schedule data"
             data-testid="load-btn"
             disabled={loading}
@@ -182,17 +161,22 @@ export function AppShell({
               {dryRunDefault ? "Dry-run" : "Commit"}
             </label>
           </div>
-          {enablementText && (
+          <ToolsMenu
+            gapSettingsOpen={gapSettingsOpen}
+            contentBacklogOpen={contentBacklogOpen}
+            flowBDraftsOpen={flowBDraftsOpen}
+            onOpenGapSettings={() => setGapSettingsOpen(true)}
+            onOpenContentBacklog={() => setContentBacklogOpen(true)}
+            onOpenFlowBDrafts={() => setFlowBDraftsOpen(true)}
+            enablementDetail={enablementDetail}
+          />
+          {enablementChipLabel && (
             <span
               className={`enablement-chip ${publishGuardOn ? "is-on" : "is-off"}`}
               data-testid="enablement-chip"
-              title={
-                publishGuardOn
-                  ? "LinkedIn API publish guard is on. This console still only supervises."
-                  : "LinkedIn API publish guard is off. Supervision stays available."
-              }
+              title={enablementTitle}
             >
-              {enablementText}
+              {enablementChipLabel}
             </span>
           )}
           {sessionState === "authenticated" ? <AccountMenu /> : null}

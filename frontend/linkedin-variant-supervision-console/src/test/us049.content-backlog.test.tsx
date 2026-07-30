@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider, ReadOnlyBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
+import { clickHeaderSecondary } from "./headerTools";
 import type { EditorialContentBacklogItem } from "../api/types";
 
 const DEFAULT_SETTINGS = {
@@ -183,7 +184,7 @@ describe("US-049 Content backlog modal", () => {
     const client = createAppClient();
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     expect(
       within(modal).getByTestId("content-backlog-optional-note"),
@@ -231,7 +232,7 @@ describe("US-049 Content backlog modal", () => {
     });
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     await waitFor(() => {
       expect(
@@ -273,7 +274,7 @@ describe("US-049 Content backlog modal", () => {
     });
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     await user.click(within(modal).getByTestId("content-backlog-new-btn"));
     await user.type(within(modal).getByTestId("content-backlog-topic"), "x");
@@ -293,7 +294,7 @@ describe("US-049 Content backlog modal", () => {
     const client = createAppClient({ readonly: true });
     render(<App client={client} />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("content-backlog-new-btn")).toBeDisabled();

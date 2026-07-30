@@ -2271,7 +2271,7 @@ As a content operator, I want authenticated session identity to appear as compac
 
 ### US-101 — Collapse Secondary Header Actions Into Menus
 
-**Status:** **Open** — not started. Productized 2026-07-28 from operator review (header button row chaos).
+**Status:** **In progress** — implemented in OpenSpec change `collapse-operator-console-secondary-header-menus-us-101` (Vitest `us101.header-tools.test.tsx`). **Not** Story accepted — pending operator walkthrough / deploy validation. Productized 2026-07-28 from operator review (header button row chaos).
 
 **Description**
 

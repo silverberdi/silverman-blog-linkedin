@@ -730,7 +730,7 @@ US-097 → US-098 → US-099
 
 **Stories:** US-100, US-101, US-102.
 
-**Status:** **Open** — productized from operator review 2026-07-28 (session banner, header clutter, mobile metrics). **US-100** compact session chrome implemented (OpenSpec `compact-operator-console-session-chrome-us-100`); **not** Story accepted. US-101 / US-102 not started.
+**Status:** **Open** — productized from operator review 2026-07-28 (session banner, header clutter, mobile metrics). **US-100** compact session chrome and **US-101** secondary header Tools menu implemented (OpenSpec `compact-operator-console-session-chrome-us-100`, `collapse-operator-console-secondary-header-menus-us-101`); **not** Story accepted. US-102 not started.
 
 **Depends on / aligns with:** BL-035 closed (Google + front-only UI). Extends BL-015/BL-032 chrome without reopening those items. Does **not** implement sequence-block projection (BL-037). Does **not** mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. Does **not** introduce n8n Execute Command.
 

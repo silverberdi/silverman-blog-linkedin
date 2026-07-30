@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider, ReadOnlyBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
+import { clickHeaderSecondary } from "./headerTools";
 
 const DRAFT_SUMMARY = {
   draft_id: "draft-alpha",
@@ -223,10 +224,10 @@ describe("US-080 Flow B pending drafts modal", () => {
     render(<App client={client} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("header-flow-b-drafts-btn")).toBeInTheDocument();
+      expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
 
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     expect(within(modal).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
@@ -276,7 +277,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     });
     render(<App client={client} />);
 
-    await user.click(await screen.findByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("flow-b-drafts-approve")).toBeEnabled();
@@ -315,7 +316,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     });
     render(<App client={client} />);
 
-    await user.click(await screen.findByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("flow-b-drafts-status")).toHaveTextContent(
@@ -353,7 +354,7 @@ describe("US-080 Flow B pending drafts modal", () => {
         ),
     });
     render(<App client={client} />);
-    await user.click(await screen.findByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("flow-b-drafts-promote")).toBeEnabled();
@@ -375,7 +376,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     render(<App client={client} />);
 
     await user.click(await screen.findByTestId("shell-dry-run-default"));
-    await user.click(await screen.findByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("flow-b-drafts-reject")).toBeEnabled();
@@ -400,7 +401,7 @@ describe("US-080 Flow B pending drafts modal", () => {
         new Response(JSON.stringify({ detail: "Unauthorized" }), { status: 401 }),
     });
     render(<App client={client} />);
-    await user.click(await screen.findByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("flow-b-drafts-error")).toBeInTheDocument();
@@ -411,7 +412,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
     render(<App client={client} />);
-    await user.click(await screen.findByTestId("header-flow-b-drafts-btn"));
+    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("flow-b-drafts-approve")).toBeDisabled();

@@ -272,9 +272,55 @@ h3,
   align-items: center;
 }
 
+.tools-menu,
 .account-menu {
   position: relative;
   flex: 0 0 auto;
+}
+
+.tools-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 40;
+  min-width: 14rem;
+  max-width: min(22rem, 90vw);
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(17, 24, 35, 0.96);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.tools-menu-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.45rem 0.55rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tools-menu-item:hover,
+.tools-menu-item:focus-visible {
+  background: rgba(110, 168, 254, 0.12);
+  border-color: rgba(110, 168, 254, 0.28);
+  color: var(--ink);
+  outline: none;
+}
+
+.tools-menu-enablement {
+  margin: 0.15rem 0 0;
+  padding: 0.4rem 0.55rem 0.2rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
 }
 
 .account-menu-trigger {
@@ -1882,7 +1928,7 @@ footer {
 .enablement-chip {
   display: inline-flex;
   align-items: center;
-  max-width: 16rem;
+  max-width: 7.5rem;
   min-height: 2rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
@@ -2041,10 +2087,12 @@ footer {
     flex-direction: column;
   }
 
+  .tools-menu,
   .account-menu {
     align-self: flex-end;
   }
 
+  .tools-menu-panel,
   .account-menu-panel {
     right: 0;
     left: auto;
@@ -2058,6 +2106,16 @@ footer {
   .view-switcher button,
   .app-controls > button,
   .toolbar-session button {
+    width: 100%;
+  }
+
+  /* Tools is one compact control — not three full-width secondary peers. */
+  .tools-menu {
+    width: auto;
+    align-self: stretch;
+  }
+
+  .tools-menu-trigger {
     width: 100%;
   }
 
@@ -2133,7 +2191,7 @@ footer {
 
 @media (max-width: 720px) {
   .enablement-chip {
-    max-width: 100%;
+    max-width: 7.5rem;
   }
 }
 
