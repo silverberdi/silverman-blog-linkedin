@@ -13,7 +13,7 @@ This backlog describes the outstanding business and operational capabilities req
 | P5 | Editorial Strategy and Measurement |
 | P6 | Security and Administration |
 | P7 | Technical Debt and Maintenance |
-| P8 | Platform evolution (UI/API split, Google operator auth, console UX polish, send-block diagnosis) |
+| P8 | Platform evolution (UI/API split, Google operator auth, console UX polish, send-block diagnosis, operational console modernization) |
 
 ## P1 — Complete Flow A Operationally
 
@@ -701,7 +701,7 @@ US-074 → US-075 → US-076 → US-077 → US-078 → US-079 → US-080 → US-
 
 **Completion outcome:** Approved operators open the public console URL, sign in with Google, and supervise via the private API path without pasting a worker API key; unapproved Google accounts and unauthenticated callers are blocked; the worker API is not publicly reachable.
 
-**Status:** **Closed** — US-097 / US-098 / US-099 **Story accepted** 2026-07-23 (operator). Live public UI `https://authority.silverman.pro` with Google allowlist + operator JWT; worker API private; same-origin private hop. UI polish follow-up productized as **BL-036** / **BL-037** (open).
+**Status:** **Closed** — US-097 / US-098 / US-099 **Story accepted** 2026-07-23 (operator). Live public UI `https://authority.silverman.pro` with Google allowlist + operator JWT; worker API private; same-origin private hop. UI polish follow-up **BL-036** / **BL-037** Story accepted and closed 2026-08-03.
 
 **Depends on / aligns with:** BL-034 separated UI (US-093–US-096). Extends US-040D readiness into activation. Aligns with BL-026 least-privilege exposure (API stays private). Does **not** establish full BL-029 CI/UAT. Does **not** mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. Does **not** introduce n8n Execute Command.
 
@@ -730,7 +730,7 @@ US-097 → US-098 → US-099
 
 **Stories:** US-100, US-101, US-102.
 
-**Status:** **Open** — productized from operator review 2026-07-28 (session banner, header clutter, mobile metrics). **US-100** compact session chrome, **US-101** secondary header Tools menu, and **US-102** mobile metrics reflow implemented (OpenSpec `compact-operator-console-session-chrome-us-100`, `collapse-operator-console-secondary-header-menus-us-101`, `responsive-operator-console-mobile-metrics-us-102`); **not** Story accepted. BL-036 remains open pending operator walkthrough + deploy.
+**Status:** **Closed** — US-100 / US-101 / US-102 **Story accepted** 2026-08-03 (operator). Compact AccountMenu, Tools overflow, and mobile metrics reflow live on Authority Manager. OpenSpec archives `2026-07-29-compact-operator-console-session-chrome-us-100`, `2026-07-29-collapse-operator-console-secondary-header-menus-us-101`, `2026-07-29-responsive-operator-console-mobile-metrics-us-102`.
 
 **Depends on / aligns with:** BL-035 closed (Google + front-only UI). Extends BL-015/BL-032 chrome without reopening those items. Does **not** implement sequence-block projection (BL-037). Does **not** mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. Does **not** introduce n8n Execute Command.
 
@@ -758,7 +758,7 @@ US-100 → US-101 → US-102
 
 **Stories:** US-103, US-104, US-105.
 
-**Status:** **Open** — productized from operator incident + review 2026-07-28. No OpenSpec apply yet.
+**Status:** **Closed** — US-103 / US-104 / US-105 **Story accepted** 2026-08-03 (operator). Sequence projection + resolve path + periodic schedule refresh live on Authority Manager. OpenSpec archives `2026-07-29-show-sequence-due-but-not-sent-blockers-console-us-103`, `2026-07-29-resolve-sequence-blockers-from-console-us-104`, `2026-07-29-periodically-refresh-console-schedule-data-us-105`.
 
 **Depends on / aligns with:** BL-032 control center (US-083–US-086), BL-021 cadence console (US-087–US-089), US-020 sequence/cadence guards. Complements BL-036 shell polish (does not replace it). Does **not** activate undocumented server cron as product SoT. Does **not** mutate LinkedIn enablement. Does **not** introduce n8n Execute Command.
 
@@ -767,3 +767,40 @@ US-100 → US-101 → US-102
 ```text
 US-103 → US-104 → US-105
 ```
+
+### BL-038 — Modernize Silverman Authority Manager Into a Real Operational Console
+
+**Priority:** **Immediate / next sprint** (operator 2026-08-03) — one coordinated UX/product sprint after BL-036 and BL-037 closed.
+
+**Business need:** Silverman Authority Manager is technically functional, but it still exposes too much backend language and too little operational administration. Operators should not have to understand “campaign”, `campaign_id`, `variant_id`, `publish_state`, stale execution claims, OAuth/token edge cases, or hidden Tools modals to run the content system. The console must become a modern dark operational app that helps the operator decide what needs attention, manage articles and their LinkedIn publications, recover stuck work, understand LinkedIn health, approve AI drafts, manage backlog, and operate from laptop or phone.
+
+**Sprint objective:** Transform the console from a LinkedIn-variant supervision surface into a usable administration product for the complete editorial operation, while preserving existing backend contracts and OpenSpec discipline.
+
+**Expected outcomes:**
+
+- Reframe visible operator language from technical campaign jargon to editorial/operational concepts: **Articles**, **LinkedIn publications**, **Drafts IA**, **Backlog**, **Calendar**, **System health**, and **ID técnico** only in diagnostics.
+- Introduce app-level navigation that uses screen width well on desktop and remains usable on mobile; do not overload the top header with every capability.
+- Add an operational **Inicio / Action Inbox** that prioritizes what needs attention now: blocked/failing publications, AI drafts waiting approval, calendar gaps, stale/incomplete articles, LinkedIn connection issues, and hidden critical items.
+- Add an **Artículos** administration area that treats each Flow A campaign as the technical record for one article/blog post, showing pipeline status, derived LinkedIn publications, schedule health, and next actions without forcing raw metadata inspection.
+- Add a **Recovery Center** that exposes existing incomplete-campaign/stale recovery capabilities in a safe, operator-facing way: inspect, resume, repair, clear stale execution claim when eligible, or cancel recovery.
+- Add **LinkedIn Health** so OAuth/token status, publish guard state, missing reauthorization, failed/blocked publication reasons, and last successful send are visible and actionable without confusing them with operator session expiry.
+- Improve the **Calendar** into a planning/control surface with month/week coexistence, selected-day agenda, quick action access, density/cadence/sequence warnings, and clear distinction between blog published, scheduled LinkedIn, waiting to send, and live on LinkedIn.
+- Promote **Drafts IA** and **Backlog** from hidden secondary Tools into first-class work areas with list/detail workflows and clear relationship to the calendar.
+- Keep dark theme and modern SaaS/product UX as an acceptance constraint, not a cosmetic afterthought.
+- Preserve current control-center capabilities from BL-032 / BL-036 / BL-037 and avoid backend rewrites unless a US explicitly requires a small additive endpoint.
+
+**Completion outcome:** An operator can open the public Authority Manager from phone or laptop, understand the editorial operation in less than a minute, see what needs action first, administer articles and LinkedIn publications, recover stuck work, approve AI drafts, manage backlog, and verify system health without SSH, raw JSON, or backend terminology as the primary experience.
+
+**Stories:** US-106, US-107, US-108, US-109, US-110, US-111, US-112.
+
+**Apply order (OpenSpec):**
+
+```text
+US-106 → US-107 → US-108 → US-110 → US-109 → US-111 → US-112
+```
+
+**Sprint guidance:** These stories belong to one sprint but MUST remain individually verifiable. OpenSpec changes may implement them sequentially or in a coordinated branch, but no story is accepted solely because the console “looks better.” Each story must demonstrate a specific operator decision or administrative action that became clearer, faster, or newly possible.
+
+**Status:** **Open / proposed** — product documents updated 2026-08-03. No implementation started by this documentation update.
+
+**Depends on / aligns with:** Builds on BL-035 public Google-authenticated console, BL-036 shell polish, BL-037 freshness/blocker diagnosis, BL-032 LinkedIn control center, BL-012 incomplete-campaign recovery, BL-020 backlog, and BL-016–BL-019 Flow B. Does **not** reopen closed BLs. Does **not** rename backend `campaign_id`, mutate publication enablement, change cadence/sequence rules, expose the worker API publicly, introduce n8n Execute Command, or replace React solely for aesthetics.

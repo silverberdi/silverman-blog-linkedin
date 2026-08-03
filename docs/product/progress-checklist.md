@@ -975,7 +975,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [x] **BL-035 — Authenticate the Operator Console With Google**
   - Business outcome: Allowlisted operators sign in with Google on a Cloudflare-exposed UI; worker API stays private; browser no longer uses the worker API key (operator JWT/session instead); n8n keeps API-key HTTP auth.
-  - Status: **Closed** — US-097 / US-098 / US-099 Story accepted 2026-07-23 (operator). Live public UI `https://authority.silverman.pro`; private API + private hop. UI polish follow-up: **BL-036** / **BL-037** (open).
+  - Status: **Closed** — US-097 / US-098 / US-099 Story accepted 2026-07-23 (operator). Live public UI `https://authority.silverman.pro`; private API + private hop. UI polish follow-up: **BL-036** / **BL-037** Story accepted and closed 2026-08-03.
   - [x] **US-097**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
@@ -1001,54 +1001,111 @@ Use this checklist to track business progress. Mark items only when the stated b
   - [x] Backlog item business outcome validated
   - [x] Backlog item closed — 2026-07-23
 
-- [ ] **BL-036 — Polish Operator Console Shell for Daily Use**
+- [x] **BL-036 — Polish Operator Console Shell for Daily Use**
   - Business outcome: Authenticated operators get compact session chrome, a scannable header with secondary actions in menus, and mobile metrics that do not bury Week/Month behind a long card strip.
-  - Status: **Open** — productized 2026-07-28 from operator review (post-login banner, header clutter, mobile metrics). Follow-up named after BL-035 close. US-100 + US-101 + US-102 chrome implemented locally (not Story accepted); BL-036 not closed.
-  - [ ] **US-100**
+  - Status: **Closed** — US-100 / US-101 / US-102 **Story accepted** 2026-08-03 (operator). Live console polish on Authority Manager; BL-036 closed.
+  - [x] **US-100**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] **US-101**
+    - [x] Acceptance criteria validated
+    - [x] Story accepted
+  - [x] **US-101**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] **US-102**
+    - [x] Acceptance criteria validated
+    - [x] Story accepted
+  - [x] **US-102**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] All user stories completed
-  - [ ] Backlog item business outcome validated
-  - [ ] Backlog item closed
+    - [x] Acceptance criteria validated
+    - [x] Story accepted
+  - [x] All user stories completed
+  - [x] Backlog item business outcome validated
+  - [x] Backlog item closed — 2026-08-03
 
-- [ ] **BL-037 — Make Missed LinkedIn Sends Diagnosable and Current in the Console**
+- [x] **BL-037 — Make Missed LinkedIn Sends Diagnosable and Current in the Console**
   - Business outcome: Operators see sequence / due-but-not-sent blockers in-console (like cadence), can apply control-center corrections, and schedule data stays current via periodic refresh.
-  - Status: **Open** — productized 2026-07-28 from due-variant sequence miss + operator request (no ad-hoc fix; needs US + auto-refresh).
-  - [ ] **US-103**
-    - [ ] Story reviewed
-    - [ ] Acceptance criteria agreed
+  - Status: **Closed** — US-103 / US-104 / US-105 **Story accepted** 2026-08-03 (operator). Sequence diagnosis + resolve + periodic refresh on live console; BL-037 closed.
+  - [x] **US-103**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated
+    - [x] Acceptance criteria validated
+    - [x] Story accepted
+  - [x] **US-104**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated
+    - [x] Acceptance criteria validated
+    - [x] Story accepted
+  - [x] **US-105**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated
+    - [x] Acceptance criteria validated
+    - [x] Story accepted
+  - [x] All user stories completed
+  - [x] Backlog item business outcome validated
+  - [x] Backlog item closed — 2026-08-03
+
+- [ ] **BL-038 — Modernize Silverman Authority Manager Into a Real Operational Console**
+  - Business outcome: Operators can use Authority Manager as a modern administration product for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without raw backend terminology as the primary experience.
+  - Status: **Open / proposed** — product documents updated 2026-08-03. No implementation started by this documentation update.
+  - Sprint guardrail: each US must improve a real operator decision/action and include UX evidence; “looks better” alone is not acceptance.
+  - [ ] **US-106 — Reframe Navigation and Operator Language**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
     - [ ] Work started
     - [ ] Business outcome demonstrated
     - [ ] Acceptance criteria validated
     - [ ] Story accepted
-  - [ ] **US-104**
-    - [ ] Story reviewed
-    - [ ] Acceptance criteria agreed
+  - [ ] **US-107 — Provide an Operational Inicio / Action Inbox**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
     - [ ] Work started
     - [ ] Business outcome demonstrated
     - [ ] Acceptance criteria validated
     - [ ] Story accepted
-  - [ ] **US-105**
-    - [ ] Story reviewed
-    - [ ] Acceptance criteria agreed
+  - [ ] **US-108 — Add Article Administration**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-109 — Expose Recovery Center for Stuck or Incomplete Articles**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-110 — Add LinkedIn Health and Publication Readiness**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-111 — Improve Calendar as an Operational Planning Surface**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
     - [ ] Work started
     - [ ] Business outcome demonstrated
     - [ ] Acceptance criteria validated

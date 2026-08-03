@@ -29,7 +29,7 @@
 
 ## 5. Visual DoD and business validation
 
-- [ ] 5.1 Capture or schedule Visual DoD evidence (desktop + mobile): Week sequence-blocked chip (prefer due-looking Scheduled); Month sequence-blocked item; EventModal explanation naming earlier variant or stable reason; sequence-clear without warning; distinct from cadence/Failed/density; mobile EventModal — unless operator waives formal pack
-- [ ] 5.2 After explicit deploy approval (separate from apply): operator walkthrough that US-103 AC are visible on the live console
-- [ ] 5.3 Update `docs/product/progress-checklist.md` and US-103 status only for demonstrated criteria; leave US-104 / US-105 / BL-037 closure untouched
+- [x] 5.1 Capture or schedule Visual DoD evidence (desktop + mobile): Week sequence-blocked chip (prefer due-looking Scheduled); Month sequence-blocked item; EventModal explanation naming earlier variant or stable reason; sequence-clear without warning; distinct from cadence/Failed/density; mobile EventModal — unless operator waives formal pack — operator waived formal pack and Story accepted 2026-08-03
+- [x] 5.2 After explicit deploy approval (separate from apply): operator walkthrough that US-103 AC are visible on the live console — operator-accepted 2026-08-03
+- [x] 5.3 Update `docs/product/progress-checklist.md` and US-103 status only for demonstrated criteria; leave US-104 / US-105 / BL-037 closure untouched — all three Story accepted and BL-037 closed 2026-08-03
 - [x] 5.4 Confirm non-goals held: no US-104 resolve/repair product path, no US-105 periodic refresh, no second publish pipeline, no ADR-0001 / enablement / US-020 sequence-guard changes, US-087 cadence projection retained, BL-036 chrome preserved

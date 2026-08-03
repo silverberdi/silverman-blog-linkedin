@@ -30,6 +30,6 @@
 
 ## 5. Business validation (post-apply / deploy — not propose)
 
-- [ ] 5.1 Capture Visual DoD scenes (desktop + mobile) per US-104 spec unless operator waives
-- [ ] 5.2 After explicit deploy approval (separate from apply): operator walkthrough that US-104 AC are visible on the live console (open blocker → cancel or publish → follower sequence clears; residual guards honest)
-- [ ] 5.3 Update `docs/product/progress-checklist.md` and US-104 status only for demonstrated criteria; leave US-105 / BL-037 closure untouched
+- [x] 5.1 Capture Visual DoD scenes (desktop + mobile) per US-104 spec unless operator waives — operator waived formal pack and Story accepted 2026-08-03
+- [x] 5.2 After explicit deploy approval (separate from apply): operator walkthrough that US-104 AC are visible on the live console (open blocker → cancel or publish → follower sequence clears; residual guards honest) — operator-accepted 2026-08-03
+- [x] 5.3 Update `docs/product/progress-checklist.md` and US-104 status only for demonstrated criteria; leave US-105 / BL-037 closure untouched — all three Story accepted and BL-037 closed 2026-08-03

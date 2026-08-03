@@ -38,6 +38,6 @@
 
 ## 6. Business validation (post-apply / deploy — not propose)
 
-- [ ] 6.1 Capture Visual DoD scenes (desktop + mobile) per US-105 spec unless operator waives
-- [ ] 6.2 After explicit deploy approval (separate from apply): operator walkthrough that US-105 AC are visible on the live console (auto freshness, draft pause, auth failure vocabulary, Manual Refresh)
-- [ ] 6.3 Update `docs/product/progress-checklist.md` and US-105 status only for demonstrated criteria; leave US-103/US-104 Story accepted and BL-037 closure untouched until their own acceptance
+- [x] 6.1 Capture Visual DoD scenes (desktop + mobile) per US-105 spec unless operator waives — operator waived formal screenshot pack and Story accepted 2026-08-03
+- [x] 6.2 After explicit deploy approval (separate from apply): operator walkthrough that US-105 AC are visible on the live console (auto freshness, draft pause, auth failure vocabulary, Manual Refresh) — operator-accepted 2026-08-03 (`BUILD_REVISION=a638900…`)
+- [x] 6.3 Update `docs/product/progress-checklist.md` and US-105 status only for demonstrated criteria; leave US-103/US-104 Story accepted and BL-037 closure untouched until their own acceptance — all three Story accepted and BL-037 closed 2026-08-03
