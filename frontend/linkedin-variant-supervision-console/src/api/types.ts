@@ -20,6 +20,94 @@ export const LINKEDIN_OAUTH_STATUS_PATH = "/linkedin/oauth/status";
 /** LinkedIn OAuth authorize start (US-110 Reconectar). Auth: API key or operator JWT cookie. */
 export const LINKEDIN_OAUTH_AUTHORIZE_PATH = "/linkedin/oauth/authorize";
 
+/** US-109 — Flow A incomplete-campaign recovery (BL-012). Auth: API key or operator JWT cookie. */
+export const INCOMPLETE_CAMPAIGN_RECOVERY_BASE =
+  "/flow-a/incomplete-campaign-recovery";
+export const INCOMPLETE_CAMPAIGN_RECOVERY_RESUME_PATH =
+  `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/resume`;
+export const INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH =
+  `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/repair`;
+export const INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH =
+  `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/cancel`;
+
+export type IncompleteCampaignRepairAction =
+  | "sync_location_from_filesystem"
+  | "clear_stale_execution_claim"
+  | "complete_partial_source_move";
+
+export type IncompleteCampaignRecommendedAction =
+  | "noop_already_complete"
+  | "resume"
+  | "repair"
+  | "requeue"
+  | "manual_intervention"
+  | "cancel_recovery";
+
+/** Secret-safe recovery attempt ledger entry (worker may omit fields). */
+export interface IncompleteCampaignRecoveryAttempt {
+  attempt_id?: string;
+  recorded_at?: string;
+  operation?: string;
+  executed_recovery_action?: string;
+  dry_run?: boolean;
+  outcome?: string;
+  reason_code?: string;
+  summary?: string;
+  last_valid_stage?: string | null;
+  recovery_classification?: string | null;
+  repair_action?: string | null;
+}
+
+export interface IncompleteCampaignRecoveryCancelState {
+  cancelled?: boolean;
+  cancelled_at?: string | null;
+  reason_code?: string | null;
+  summary?: string | null;
+  would_cancel?: Record<string, unknown> | null;
+}
+
+/** Inspect / resume / repair / cancel response (BL-012). */
+export interface IncompleteCampaignRecoveryResult {
+  campaign_id: string;
+  outcome: string;
+  reason_code: string;
+  summary: string;
+  recovery_classification: string;
+  last_valid_stage?: string | null;
+  next_stage?: string | null;
+  dry_run?: boolean;
+  block_reason?: string | null;
+  recommended_recovery_action?: IncompleteCampaignRecommendedAction | string | null;
+  executed_recovery_action?: string | null;
+  recovery_cancel?: IncompleteCampaignRecoveryCancelState | null;
+  recovery_attempts?: IncompleteCampaignRecoveryAttempt[] | null;
+  attempt?: IncompleteCampaignRecoveryAttempt | null;
+  stages?: Array<Record<string, unknown>>;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  repair_action?: string | null;
+  errors?: string[];
+}
+
+export interface IncompleteCampaignResumeRequest {
+  campaign_id: string;
+  dry_run?: boolean;
+  stop_after_stage?: string | null;
+}
+
+export interface IncompleteCampaignRepairRequest {
+  campaign_id: string;
+  repair_action: IncompleteCampaignRepairAction;
+  dry_run?: boolean;
+}
+
+export interface IncompleteCampaignCancelRequest {
+  campaign_id: string;
+  dry_run?: boolean;
+  reason_code?: string | null;
+  summary?: string | null;
+}
+
 /** Safe OAuth status — never includes token cleartext / client secrets. */
 export interface LinkedInOAuthStatusResponse {
   status: string;

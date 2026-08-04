@@ -20,6 +20,10 @@ import {
   CALENDAR_GAPS_PATH,
   EDITORIAL_CONTENT_BACKLOG_PATH,
   GAP_OPERATOR_SETTINGS_PATH,
+  INCOMPLETE_CAMPAIGN_RECOVERY_BASE,
+  INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH,
+  INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH,
+  INCOMPLETE_CAMPAIGN_RECOVERY_RESUME_PATH,
   LINKEDIN_OAUTH_AUTHORIZE_PATH,
   LINKEDIN_OAUTH_STATUS_PATH,
   PENDING_APPROVAL_DRAFTS_PATH,
@@ -47,6 +51,10 @@ import {
   type FlowBRejectDraftRequest,
   type GapOperatorSettingsPutRequest,
   type GapOperatorSettingsResponse,
+  type IncompleteCampaignCancelRequest,
+  type IncompleteCampaignRepairRequest,
+  type IncompleteCampaignResumeRequest,
+  type IncompleteCampaignRecoveryResult,
   type LinkedInOAuthAuthorizeResponse,
   type LinkedInOAuthStatusResponse,
   type MutationResult,
@@ -155,6 +163,54 @@ export class SupervisionApiClient {
           ...headers,
         },
       },
+    );
+  }
+
+  /** US-109 — read-only incomplete-campaign recovery inspect. */
+  async inspectIncompleteCampaignRecovery(
+    campaignId: string,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    const headers = await this.prepareHeaders("load");
+    const encoded = encodeURIComponent(campaignId);
+    return this.requestJson<IncompleteCampaignRecoveryResult>(
+      `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/${encoded}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...headers,
+        },
+      },
+    );
+  }
+
+  /** US-109 — resume unfinished Flow A worker stages (supports dry_run). */
+  async resumeIncompleteCampaignRecovery(
+    body: IncompleteCampaignResumeRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    return this.postRecoveryMutation(
+      INCOMPLETE_CAMPAIGN_RECOVERY_RESUME_PATH,
+      body,
+    );
+  }
+
+  /** US-109 — allowlisted repair (supports dry_run). */
+  async repairIncompleteCampaignRecovery(
+    body: IncompleteCampaignRepairRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    return this.postRecoveryMutation(
+      INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH,
+      body,
+    );
+  }
+
+  /** US-109 — cancel recovery eligibility (supports dry_run; no uncancel). */
+  async cancelIncompleteCampaignRecovery(
+    body: IncompleteCampaignCancelRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    return this.postRecoveryMutation(
+      INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH,
+      body,
     );
   }
 
@@ -590,6 +646,37 @@ export class SupervisionApiClient {
     if (result.status === "failed") {
       throw businessFailureError(
         Array.isArray(result.errors) ? result.errors : [],
+      );
+    }
+    return result;
+  }
+
+  /** US-109 — recovery POST helper (outcome-based; does not use MutationResult.status). */
+  private async postRecoveryMutation(
+    path: string,
+    body:
+      | IncompleteCampaignResumeRequest
+      | IncompleteCampaignRepairRequest
+      | IncompleteCampaignCancelRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<IncompleteCampaignRecoveryResult>(
+      path,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.outcome === "failed") {
+      throw businessFailureError(
+        Array.isArray(result.errors) && result.errors.length
+          ? result.errors
+          : [result.reason_code || "recovery_failed"],
       );
     }
     return result;

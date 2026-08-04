@@ -2452,7 +2452,7 @@ As a content operator, I want an Artículos area that represents each campaign a
 
 ### US-109 — Expose Recovery Center for Stuck or Incomplete Articles
 
-**Status:** Proposed / not started.
+**Status:** In progress — implemented (Vitest); Story accepted pending operator walkthrough with at least one retryable and one blocked fixture.
 
 **Description**
 

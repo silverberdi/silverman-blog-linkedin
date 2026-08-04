@@ -1,6 +1,5 @@
 /**
- * US-110 — Sistema work area with LinkedIn Health panel.
- * Recovery Center remains US-109 placeholder only (no recovery mutations).
+ * US-110 / US-109 — Sistema work area: LinkedIn Health + Recovery Center.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LinkedInOAuthStatusResponse } from "../api/types";
@@ -12,6 +11,7 @@ import {
   type LinkedInHealthViewModel,
 } from "../models/linkedinHealth";
 import { useSupervisionStore } from "../models/store";
+import { RecoveryCenterPanel } from "./RecoveryCenterPanel";
 
 export function SistemaWorkArea() {
   const {
@@ -172,8 +172,9 @@ export function SistemaWorkArea() {
       <header className="sistema-header">
         <h2>Sistema</h2>
         <p className="meta">
-          Salud LinkedIn y preparación de publicación. La sesión del operador no
-          se confunde con OAuth/token de LinkedIn.
+          Salud LinkedIn, preparación de publicación y centro de recuperación de
+          artículos. La sesión del operador no se confunde con OAuth/token de
+          LinkedIn.
         </p>
       </header>
 
@@ -195,16 +196,7 @@ export function SistemaWorkArea() {
         onOpenInbox={() => setActiveWorkArea("inicio")}
       />
 
-      <aside
-        className="sistema-recovery-placeholder"
-        data-testid="sistema-recovery-placeholder"
-      >
-        <h3>Centro de recuperación</h3>
-        <p className="meta">
-          Recuperación de artículos incompletos o detenidos llega en US-109.
-          Esta vista no ofrece resume, repair ni cancel de recuperación.
-        </p>
-      </aside>
+      <RecoveryCenterPanel />
     </section>
   );
 }

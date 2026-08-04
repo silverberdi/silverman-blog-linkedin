@@ -115,6 +115,12 @@ interface SupervisionStoreValue {
   /** US-110 — focus LinkedIn Health panel after inbox navigation. */
   sistemaHealthFocus: boolean;
   setSistemaHealthFocus: (focus: boolean) => void;
+  /** US-109 — focus Recovery Center after inbox / Artículos navigation. */
+  sistemaRecoveryFocus: boolean;
+  setSistemaRecoveryFocus: (focus: boolean) => void;
+  /** US-109 — select Recovery candidate by ID técnico when deep-linked. */
+  selectedRecoveryCampaignId: string | null;
+  setSelectedRecoveryCampaignId: (campaignId: string | null) => void;
   activeView: ConsoleView;
   setActiveView: (view: ConsoleView) => void;
   requestViewChange: (view: ConsoleView) => void;
@@ -298,6 +304,10 @@ export function SupervisionStoreProvider({
     null,
   );
   const [sistemaHealthFocus, setSistemaHealthFocus] = useState(false);
+  const [sistemaRecoveryFocus, setSistemaRecoveryFocus] = useState(false);
+  const [selectedRecoveryCampaignId, setSelectedRecoveryCampaignId] = useState<
+    string | null
+  >(null);
   const [activeView, setActiveViewState] = useState<ConsoleView>("week");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [monthCursor, setMonthCursor] = useState<MonthCursor>(currentLocalMonth);
@@ -886,6 +896,10 @@ export function SupervisionStoreProvider({
       setArticleNotFoundId,
       sistemaHealthFocus,
       setSistemaHealthFocus,
+      sistemaRecoveryFocus,
+      setSistemaRecoveryFocus,
+      selectedRecoveryCampaignId,
+      setSelectedRecoveryCampaignId,
       activeView,
       setActiveView,
       requestViewChange,
@@ -955,6 +969,8 @@ export function SupervisionStoreProvider({
       selectedArticleId,
       articleNotFoundId,
       sistemaHealthFocus,
+      sistemaRecoveryFocus,
+      selectedRecoveryCampaignId,
       activeView,
       setActiveView,
       requestViewChange,

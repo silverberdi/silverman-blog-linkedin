@@ -47,6 +47,8 @@ export function InicioActionInbox({
     setSelectedArticleId,
     setArticleNotFoundId,
     setSistemaHealthFocus,
+    setSistemaRecoveryFocus,
+    setSelectedRecoveryCampaignId,
     setSelectedDayKey,
     setWeekCursor,
     setMonthCursor,
@@ -203,6 +205,10 @@ export function InicioActionInbox({
           }
           return;
         case "sistema_recovery":
+          setSistemaRecoveryFocus(true);
+          if (dest.campaignId) {
+            setSelectedRecoveryCampaignId(dest.campaignId);
+          }
           setActiveWorkArea("sistema");
           onSelectWorkArea("sistema");
           return;
@@ -248,6 +254,8 @@ export function InicioActionInbox({
       setActiveWorkArea,
       setArticleNotFoundId,
       setSistemaHealthFocus,
+      setSistemaRecoveryFocus,
+      setSelectedRecoveryCampaignId,
       setMonthCursor,
       setSelectedArticleId,
       setSelectedDayKey,

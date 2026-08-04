@@ -32,6 +32,8 @@ export function ArticulosWorkArea() {
     setWeekCursor,
     setMonthCursor,
     setActiveView,
+    setSistemaRecoveryFocus,
+    setSelectedRecoveryCampaignId,
     refreshAll,
     sessionState,
     loading,
@@ -130,6 +132,10 @@ export function ArticulosWorkArea() {
   }
 
   function openRecovery() {
+    if (selected?.campaignId) {
+      setSelectedRecoveryCampaignId(selected.campaignId);
+    }
+    setSistemaRecoveryFocus(true);
     setActiveWorkArea("sistema");
   }
 

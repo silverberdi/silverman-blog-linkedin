@@ -317,6 +317,128 @@ main.console-shell {
   border-radius: 10px;
 }
 
+/* US-109 — Recovery Center */
+.recovery-center-panel {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+
+.recovery-center-header h3 {
+  margin: 0 0 0.35rem;
+}
+
+.recovery-dry-run-toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.92rem;
+}
+
+.recovery-candidate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.recovery-candidate {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.recovery-candidate.selected {
+  border-color: var(--accent, #6ea8fe);
+  box-shadow: 0 0 0 1px var(--accent, #6ea8fe);
+}
+
+.recovery-label {
+  font-weight: 600;
+  color: var(--warn, #e0a800);
+}
+
+.recovery-detail {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.recovery-inspect-fields {
+  display: grid;
+  gap: 0.45rem 1rem;
+  margin: 0.5rem 0 0.85rem;
+}
+
+.recovery-inspect-fields dt {
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.recovery-inspect-fields dd {
+  margin: 0;
+}
+
+.recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.recovery-actions button.danger {
+  border-color: var(--danger, #dc3545);
+}
+
+.recovery-next-safe,
+.recovery-mutation-note {
+  margin: 0.5rem 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(255, 193, 7, 0.08);
+}
+
+.recovery-attempts ol {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.recovery-tech {
+  margin-top: 0.85rem;
+  font-size: 0.88rem;
+}
+
+.recovery-tech dl {
+  margin: 0.35rem 0 0;
+}
+
+@media (max-width: 720px) {
+  .recovery-center-primary {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-raised);
+    padding-bottom: 0.5rem;
+  }
+
+  .recovery-tech {
+    order: 99;
+  }
+}
+
 @media (max-width: 720px) {
   .linkedin-health-primary {
     position: sticky;
