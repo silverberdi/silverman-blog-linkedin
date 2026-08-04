@@ -2427,7 +2427,7 @@ As a content operator, I want the first screen to show a prioritized action inbo
 
 ### US-108 — Add Article Administration
 
-**Status:** Proposed / not started.
+**Status:** In progress — implemented (Vitest); Story accepted pending operator dense/empty Artículos walkthrough on desktop/mobile.
 
 **Description**
 

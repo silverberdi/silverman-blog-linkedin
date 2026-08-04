@@ -199,6 +199,229 @@ main.console-shell {
   max-width: 42rem;
 }
 
+/* US-108 — Artículos administration */
+.articulos-work-area {
+  margin: 0.35rem 0 1.5rem;
+}
+
+.articulos-header h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.35rem;
+}
+
+.articulos-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin: 0.75rem 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+
+.articulos-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+.articulos-filter-field input,
+.articulos-filter-field select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.4rem 0.55rem;
+}
+
+.articulos-filter-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  padding-bottom: 0.35rem;
+}
+
+.articulos-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.articulos-card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.articulos-card {
+  width: 100%;
+  text-align: left;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: inherit;
+  cursor: pointer;
+}
+
+.articulos-card.selected {
+  border-color: var(--accent, #6ea8fe);
+  box-shadow: 0 0 0 1px var(--accent, #6ea8fe);
+}
+
+.articulos-card-title {
+  display: block;
+  font-size: 1.05rem;
+  margin-bottom: 0.35rem;
+}
+
+.articulos-card-statuses {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+
+.articulos-status-blog {
+  color: #7ec8bc;
+}
+
+.articulos-status-li {
+  color: #8fbaff;
+}
+
+.articulos-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.articulos-card-id {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.articulos-attention {
+  color: #f0b35a;
+  font-weight: 600;
+}
+
+.articulos-detail {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  min-height: 12rem;
+}
+
+.articulos-detail-title {
+  margin: 0.35rem 0 0.25rem;
+  font-size: 1.25rem;
+}
+
+.articulos-pipeline {
+  margin: 0.35rem 0 1rem;
+  padding-left: 1.15rem;
+}
+
+.articulos-pipeline li.pending-stage {
+  opacity: 0.55;
+}
+
+.articulos-pubs {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.articulos-pubs li {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.articulos-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.articulos-diagnostics {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.articulos-diagnostics dt {
+  font-weight: 600;
+  margin-top: 0.45rem;
+}
+
+.articulos-diagnostics dd {
+  margin: 0.15rem 0 0.35rem;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.articulos-empty,
+.articulos-not-found {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  margin-bottom: 0.75rem;
+}
+
+.articulos-empty-title {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.articulos-back {
+  display: none;
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 860px) {
+  .articulos-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .articulos-list-hidden-mobile {
+    display: none;
+  }
+
+  .articulos-detail-visible .articulos-back,
+  .articulos-back {
+    display: inline-flex;
+  }
+
+  .articulos-detail:not(.articulos-detail-visible) {
+    display: none;
+  }
+
+  .articulos-detail-placeholder {
+    display: none;
+  }
+}
+
 /* US-107 — Inicio Action Inbox */
 .inicio-action-inbox {
   margin: 0.35rem 0 1.5rem;

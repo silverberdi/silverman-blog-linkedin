@@ -9,6 +9,7 @@ import { ContentBacklogModal } from "./ContentBacklogModal";
 import { FiltersModal } from "./FiltersModal";
 import { FlowBPendingDraftsModal } from "./FlowBPendingDraftsModal";
 import { GapSettingsModal } from "./GapSettingsModal";
+import { ArticulosWorkArea } from "./ArticulosWorkArea";
 import { InicioActionInbox } from "./InicioActionInbox";
 import { PrimaryNav } from "./PrimaryNav";
 import { StatusSummary } from "./StatusSummary";
@@ -319,9 +320,7 @@ export function AppShell({
               onOpenBacklog={() => setContentBacklogOpen(true)}
             />
           ) : null}
-          {activeWorkArea === "articulos" ? (
-            <WorkAreaScaffold area="articulos" />
-          ) : null}
+          {activeWorkArea === "articulos" ? <ArticulosWorkArea /> : null}
           {activeWorkArea === "sistema" ? (
             <WorkAreaScaffold area="sistema" />
           ) : null}

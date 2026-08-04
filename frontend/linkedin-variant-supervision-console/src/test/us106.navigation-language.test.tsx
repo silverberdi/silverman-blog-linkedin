@@ -118,12 +118,13 @@ describe("US-106 navigation and operator language", () => {
     expect(screen.getByTestId("work-area-backlog")).toBeInTheDocument();
   });
 
-  it("keeps Inicio Action Inbox and scaffolds Artículos and Sistema", async () => {
+  it("keeps Inicio Action Inbox, Artículos administration, and Sistema scaffold", async () => {
     const user = userEvent.setup();
     renderAuthed();
     expect(screen.getByTestId("work-area-inicio")).toBeInTheDocument();
     await user.click(screen.getByTestId("nav-articulos"));
     expect(screen.getByTestId("work-area-articulos")).toBeInTheDocument();
+    expect(screen.getByTestId("articulos-list")).toBeInTheDocument();
     await user.click(screen.getByTestId("nav-sistema"));
     expect(screen.getByTestId("work-area-sistema")).toBeInTheDocument();
   });

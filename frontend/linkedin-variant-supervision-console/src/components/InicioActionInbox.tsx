@@ -44,6 +44,8 @@ export function InicioActionInbox({
     client,
     openEventModal,
     setActiveWorkArea,
+    setSelectedArticleId,
+    setArticleNotFoundId,
     setSelectedDayKey,
     setWeekCursor,
     setMonthCursor,
@@ -191,6 +193,13 @@ export function InicioActionInbox({
         case "articulos":
           setActiveWorkArea("articulos");
           onSelectWorkArea("articulos");
+          if (dest.campaignId) {
+            setSelectedArticleId(dest.campaignId);
+            setArticleNotFoundId(null);
+          } else {
+            setSelectedArticleId(null);
+            setArticleNotFoundId(null);
+          }
           return;
         case "sistema_recovery":
         case "sistema_linkedin_health":
@@ -232,7 +241,9 @@ export function InicioActionInbox({
       openEventModal,
       scheduleItems,
       setActiveWorkArea,
+      setArticleNotFoundId,
       setMonthCursor,
+      setSelectedArticleId,
       setSelectedDayKey,
       setWeekCursor,
       showHiddenCritical,

@@ -24,6 +24,7 @@ export default function App({
   deploymentEnvironment,
   initialSessionState,
   initialWorkArea,
+  initialArticleId,
   googleAuthEnabled = false,
 }: {
   client?: SupervisionApiClient;
@@ -32,6 +33,8 @@ export default function App({
   initialSessionState?: import("./api/session").SessionState;
   /** US-107 deep link / restore — defaults to Inicio when omitted. */
   initialWorkArea?: import("./models/workArea").WorkArea;
+  /** US-108 deep link — Artículo ID técnico when opening Artículos. */
+  initialArticleId?: string | null;
   googleAuthEnabled?: boolean;
 } = {}) {
   return (
@@ -39,6 +42,7 @@ export default function App({
       client={client}
       initialSessionState={initialSessionState}
       initialWorkArea={initialWorkArea}
+      initialArticleId={initialArticleId}
       googleAuthEnabled={googleAuthEnabled}
     >
       <AppShell deploymentEnvironment={deploymentEnvironment}>

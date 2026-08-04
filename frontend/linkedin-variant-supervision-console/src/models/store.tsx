@@ -106,6 +106,12 @@ interface SupervisionStoreValue {
   /** US-106 primary work-area destination. */
   activeWorkArea: WorkArea;
   setActiveWorkArea: (area: WorkArea) => void;
+  /** US-108 selected Artículo by ID técnico (campaign_id). */
+  selectedArticleId: string | null;
+  setSelectedArticleId: (campaignId: string | null) => void;
+  /** US-108 honest not-found when deep-linked ID técnico is missing. */
+  articleNotFoundId: string | null;
+  setArticleNotFoundId: (campaignId: string | null) => void;
   activeView: ConsoleView;
   setActiveView: (view: ConsoleView) => void;
   requestViewChange: (view: ConsoleView) => void;
@@ -263,6 +269,7 @@ export function SupervisionStoreProvider({
   client = apiClient,
   initialSessionState,
   initialWorkArea,
+  initialArticleId,
   googleAuthEnabled = false,
 }: {
   children: ReactNode;
@@ -270,6 +277,8 @@ export function SupervisionStoreProvider({
   initialSessionState?: SessionState;
   /** US-107 deep-link / restore override for default Inicio landing. */
   initialWorkArea?: WorkArea;
+  /** US-108 deep-link — select Artículo by ID técnico after landing on Artículos. */
+  initialArticleId?: string | null;
   /** When true, session banners use Google OIDC copy (US-097). */
   googleAuthEnabled?: boolean;
 }) {
@@ -278,6 +287,12 @@ export function SupervisionStoreProvider({
     useState<ScheduleSnapshot | null>(null);
   const [activeWorkArea, setActiveWorkArea] = useState<WorkArea>(
     initialWorkArea ?? "inicio",
+  );
+  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
+    initialArticleId ?? null,
+  );
+  const [articleNotFoundId, setArticleNotFoundId] = useState<string | null>(
+    null,
   );
   const [activeView, setActiveViewState] = useState<ConsoleView>("week");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
@@ -861,6 +876,10 @@ export function SupervisionStoreProvider({
       scheduleSnapshot,
       activeWorkArea,
       setActiveWorkArea,
+      selectedArticleId,
+      setSelectedArticleId,
+      articleNotFoundId,
+      setArticleNotFoundId,
       activeView,
       setActiveView,
       requestViewChange,
@@ -927,6 +946,8 @@ export function SupervisionStoreProvider({
       scheduleSnapshot,
       activeWorkArea,
       setActiveWorkArea,
+      selectedArticleId,
+      articleNotFoundId,
       activeView,
       setActiveView,
       requestViewChange,

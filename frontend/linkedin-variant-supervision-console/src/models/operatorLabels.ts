@@ -15,4 +15,6 @@ export const OPERATOR_ATTENTION_LABEL = {
   blocked: "Bloqueada",
   needsAttention: "Requiere atención",
   processingStopped: "Procesamiento detenido",
+  /** US-108 / US-109 — incomplete recoverable framing (never “expired campaign”). */
+  requiresRecovery: "Requiere recuperación",
 } as const;

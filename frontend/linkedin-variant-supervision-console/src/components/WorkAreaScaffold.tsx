@@ -1,18 +1,12 @@
 /**
  * US-106 — scaffolding panels for destinations owned by later BL-038 stories.
  */
-import { OPERATOR_ENTITY } from "../models/operatorLabels";
 import type { WorkArea } from "../models/workArea";
 import { WORK_AREA_LABEL } from "../models/workArea";
 
 const SCAFFOLD_COPY: Partial<
   Record<WorkArea, { title: string; body: string; nextStory: string }>
 > = {
-  articulos: {
-    title: "Artículos",
-    body: `Cada ${OPERATOR_ENTITY.article.toLowerCase()} agrupa el post del blog y sus ${OPERATOR_ENTITY.linkedInPublication.toLowerCase()}s asociadas, con estado operativo sin jerga de campaña.`,
-    nextStory: "US-108",
-  },
   sistema: {
     title: "Sistema",
     body: "Salud operativa, frescura de datos y (más adelante) recuperación y LinkedIn Health. La sesión del operador no se confunde con el estado de LinkedIn.",
