@@ -2477,7 +2477,7 @@ As a content operator, I want a Recovery Center for articles whose processing is
 
 ### US-110 — Add LinkedIn Health and Publication Readiness
 
-**Status:** Proposed / not started.
+**Status:** In progress — implemented (Vitest); Story accepted pending operator walkthrough for healthy, reauth-required, and guard-disabled states on desktop/mobile.
 
 **Description**
 

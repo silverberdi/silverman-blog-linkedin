@@ -62,6 +62,29 @@ function okFetch() {
         headers: { "Content-Type": "application/json" },
       });
     }
+    if (url.includes("/linkedin/oauth/status")) {
+      return new Response(
+        JSON.stringify({
+          status: "completed",
+          token_store_configured: true,
+          token_present: true,
+          access_token_expires_at: "2099-01-01T00:00:00Z",
+          refresh_token_present: true,
+          refresh_expires_at: "2099-06-01T00:00:00Z",
+          scopes: "openid profile w_member_social",
+          member_urn: "urn:li:person:test",
+          publication_enabled: false,
+          errors: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("/linkedin/oauth/authorize")) {
+      return new Response(
+        JSON.stringify({ authorization_url: "https://www.linkedin.com/oauth/v2/authorization?test=1" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
     return new Response("not found", { status: 404 });
   });
 }
@@ -118,7 +141,7 @@ describe("US-106 navigation and operator language", () => {
     expect(screen.getByTestId("work-area-backlog")).toBeInTheDocument();
   });
 
-  it("keeps Inicio Action Inbox, Artículos administration, and Sistema scaffold", async () => {
+  it("keeps Inicio Action Inbox, Artículos administration, and Sistema LinkedIn Health", async () => {
     const user = userEvent.setup();
     renderAuthed();
     expect(screen.getByTestId("work-area-inicio")).toBeInTheDocument();
@@ -127,6 +150,7 @@ describe("US-106 navigation and operator language", () => {
     expect(screen.getByTestId("articulos-list")).toBeInTheDocument();
     await user.click(screen.getByTestId("nav-sistema"));
     expect(screen.getByTestId("work-area-sistema")).toBeInTheDocument();
+    expect(await screen.findByTestId("linkedin-health-panel")).toBeInTheDocument();
   });
 
   it("bans Campaign as a primary visible label on chrome surfaces", async () => {

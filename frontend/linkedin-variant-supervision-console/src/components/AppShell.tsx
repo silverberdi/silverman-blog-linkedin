@@ -12,6 +12,7 @@ import { GapSettingsModal } from "./GapSettingsModal";
 import { ArticulosWorkArea } from "./ArticulosWorkArea";
 import { InicioActionInbox } from "./InicioActionInbox";
 import { PrimaryNav } from "./PrimaryNav";
+import { SistemaWorkArea } from "./SistemaWorkArea";
 import { StatusSummary } from "./StatusSummary";
 import { ToastHost } from "./ToastHost";
 import { ToolsMenu } from "./ToolsMenu";
@@ -297,6 +298,22 @@ export function AppShell({
 
           {showCalendarChrome ? <StatusSummary /> : null}
 
+          {activeWorkArea === "linkedin" ? (
+            <div className="linkedin-health-entry" data-testid="linkedin-health-entry">
+              <button
+                type="button"
+                data-testid="linkedin-open-health"
+                onClick={() => setActiveWorkArea("sistema")}
+              >
+                LinkedIn Health
+              </button>
+              <span className="meta">
+                {" "}
+                — preparación OAuth, guardia y bloqueos (misma vista en Sistema)
+              </span>
+            </div>
+          ) : null}
+
           {showCalendarChrome ? (
             <section
               className="affordance-group affordance-content"
@@ -321,9 +338,7 @@ export function AppShell({
             />
           ) : null}
           {activeWorkArea === "articulos" ? <ArticulosWorkArea /> : null}
-          {activeWorkArea === "sistema" ? (
-            <WorkAreaScaffold area="sistema" />
-          ) : null}
+          {activeWorkArea === "sistema" ? <SistemaWorkArea /> : null}
           {activeWorkArea === "drafts-ia" ? (
             <WorkAreaScaffold
               area="drafts-ia"

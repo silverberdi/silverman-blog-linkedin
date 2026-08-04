@@ -20,6 +20,8 @@ import {
   CALENDAR_GAPS_PATH,
   EDITORIAL_CONTENT_BACKLOG_PATH,
   GAP_OPERATOR_SETTINGS_PATH,
+  LINKEDIN_OAUTH_AUTHORIZE_PATH,
+  LINKEDIN_OAUTH_STATUS_PATH,
   PENDING_APPROVAL_DRAFTS_PATH,
   PENDING_SUPERVISION_PATH,
   PUBLISH_DUE_PATH,
@@ -45,6 +47,8 @@ import {
   type FlowBRejectDraftRequest,
   type GapOperatorSettingsPutRequest,
   type GapOperatorSettingsResponse,
+  type LinkedInOAuthAuthorizeResponse,
+  type LinkedInOAuthStatusResponse,
   type MutationResult,
   type PendingSupervisionResponse,
   type PublishDueVariantRequest,
@@ -111,6 +115,39 @@ export class SupervisionApiClient {
     const headers = await this.prepareHeaders("load");
     return this.requestJson<PendingSupervisionResponse>(
       PENDING_SUPERVISION_PATH,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...headers,
+        },
+      },
+    );
+  }
+
+  /** US-110 — safe LinkedIn OAuth diagnostics (no token cleartext). */
+  async getLinkedInOAuthStatus(): Promise<LinkedInOAuthStatusResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<LinkedInOAuthStatusResponse>(
+      LINKEDIN_OAUTH_STATUS_PATH,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...headers,
+        },
+      },
+    );
+  }
+
+  /**
+   * US-110 — start LinkedIn OAuth authorize for Reconectar.
+   * Returns authorization_url when configured; does not follow redirect.
+   */
+  async getLinkedInOAuthAuthorizeUrl(): Promise<LinkedInOAuthAuthorizeResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<LinkedInOAuthAuthorizeResponse>(
+      LINKEDIN_OAUTH_AUTHORIZE_PATH,
       {
         method: "GET",
         headers: {

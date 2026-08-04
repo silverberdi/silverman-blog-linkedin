@@ -7,11 +7,6 @@ import { WORK_AREA_LABEL } from "../models/workArea";
 const SCAFFOLD_COPY: Partial<
   Record<WorkArea, { title: string; body: string; nextStory: string }>
 > = {
-  sistema: {
-    title: "Sistema",
-    body: "Salud operativa, frescura de datos y (más adelante) recuperación y LinkedIn Health. La sesión del operador no se confunde con el estado de LinkedIn.",
-    nextStory: "US-109 / US-110",
-  },
   "drafts-ia": {
     title: "Drafts IA",
     body: "Revisa y aprueba borradores de blog generados por Flow B. Abre el panel de trabajo para continuar.",

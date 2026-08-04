@@ -15,6 +15,30 @@ export const GAP_OPERATOR_SETTINGS_PATH = "/flow-b/gap-operator-settings";
 export const CALENDAR_GAPS_PATH = "/flow-b/calendar-gaps";
 export const PENDING_APPROVAL_DRAFTS_PATH = "/flow-b/pending-approval-drafts";
 export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
+/** Safe LinkedIn OAuth diagnostics (US-110). Auth: API key or operator JWT cookie. */
+export const LINKEDIN_OAUTH_STATUS_PATH = "/linkedin/oauth/status";
+/** LinkedIn OAuth authorize start (US-110 Reconectar). Auth: API key or operator JWT cookie. */
+export const LINKEDIN_OAUTH_AUTHORIZE_PATH = "/linkedin/oauth/authorize";
+
+/** Safe OAuth status — never includes token cleartext / client secrets. */
+export interface LinkedInOAuthStatusResponse {
+  status: string;
+  token_store_configured?: boolean;
+  token_present?: boolean;
+  access_token_expires_at?: string | null;
+  refresh_token_present?: boolean;
+  refresh_expires_at?: string | null;
+  scopes?: string | null;
+  member_urn?: string | null;
+  publication_enabled?: boolean;
+  errors?: string[];
+}
+
+export interface LinkedInOAuthAuthorizeResponse {
+  status?: string;
+  authorization_url?: string;
+  errors?: string[];
+}
 
 export type PendingSupervisionStatus = "ok" | "partial";
 

@@ -46,6 +46,7 @@ export function InicioActionInbox({
     setActiveWorkArea,
     setSelectedArticleId,
     setArticleNotFoundId,
+    setSistemaHealthFocus,
     setSelectedDayKey,
     setWeekCursor,
     setMonthCursor,
@@ -202,7 +203,11 @@ export function InicioActionInbox({
           }
           return;
         case "sistema_recovery":
+          setActiveWorkArea("sistema");
+          onSelectWorkArea("sistema");
+          return;
         case "sistema_linkedin_health":
+          setSistemaHealthFocus(true);
           setActiveWorkArea("sistema");
           onSelectWorkArea("sistema");
           return;
@@ -242,6 +247,7 @@ export function InicioActionInbox({
       scheduleItems,
       setActiveWorkArea,
       setArticleNotFoundId,
+      setSistemaHealthFocus,
       setMonthCursor,
       setSelectedArticleId,
       setSelectedDayKey,
