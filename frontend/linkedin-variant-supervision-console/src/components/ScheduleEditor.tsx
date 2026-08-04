@@ -298,7 +298,7 @@ export function ScheduleEditorPanel({
       const block = active.scheduleEditBlockReason;
       feedbackError(
         block === "linkedin_supervision_variant_not_pending"
-          ? "Cannot postpone — only Scheduled or Waiting to send can be rescheduled. Live, failed, or cancelled need another path."
+          ? "Cannot postpone — only Scheduled or En espera de envío can be rescheduled. Live, failed, or cancelled need another path."
           : block
             ? `Schedule is read-only: ${block}.`
             : "This item is read-only for schedule changes (published/historical).",
@@ -481,7 +481,7 @@ export function ScheduleEditorPanel({
       {isLinkedInPostpone && (
         <p className="meta" data-testid="postpone-control-framing">
           Deliberate postpone: changes when this LinkedIn variant is eligible to
-          go out. Waiting to send stays Waiting to send (not cancel). Preview
+          go out. En espera de envío stays En espera de envío (not cancel). Preview
           does not move the calendar; a real change does.
         </p>
       )}

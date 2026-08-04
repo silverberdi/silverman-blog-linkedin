@@ -192,7 +192,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     expect(
       within(conflictChip!).getByTestId("sequence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(within(conflictChip!).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(conflictChip!).getByText("Programada")).toBeInTheDocument();
     expect(
       within(clearChip!).queryByTestId("sequence-conflict-indicator"),
     ).toBeNull();
@@ -204,9 +204,9 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     const banner = screen.getByTestId("event-modal-sequence-conflict");
     expect(banner).toHaveTextContent(/Sequence block/i);
     expect(banner).toHaveTextContent(/campaign sequence/i);
-    expect(banner).toHaveTextContent(/not Live on LinkedIn/i);
+    expect(banner).toHaveTextContent(/not Publicada en LinkedIn|not Live on LinkedIn/i);
     expect(banner.textContent).not.toMatch(
-      /is Live on LinkedIn|already live on LinkedIn|LinkedIn API published/i,
+      /is Publicada en LinkedIn|already live on LinkedIn|LinkedIn API published/i,
     );
     expect(screen.getByTestId("event-modal-sequence-next-steps")).toBeInTheDocument();
     expect(screen.getByTestId("event-modal-sequence-blocker")).toHaveTextContent(
@@ -239,7 +239,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     expect(
       within(openBtn).getByTestId("sequence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(within(openBtn).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(openBtn).getByText("Programada")).toBeInTheDocument();
   });
 
   it("sequence-clear EventModal has no sequence-block explanation", async () => {
@@ -258,7 +258,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     });
     expect(screen.queryByTestId("event-modal-sequence-conflict")).toBeNull();
     expect(screen.getByTestId("event-modal-status")).toHaveTextContent(
-      "Scheduled",
+      "Programada",
     );
   });
 

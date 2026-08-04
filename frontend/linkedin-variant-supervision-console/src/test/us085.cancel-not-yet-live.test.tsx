@@ -165,7 +165,7 @@ describe("US-085 action matrix and refusal copy", () => {
 
   it("cancel-not-allowed maps to plain language + next step", () => {
     expect(explainErrorCodes(["linkedin_publish_cancel_not_allowed"])).toMatch(
-      /Live on LinkedIn/i,
+      /Publicada en LinkedIn/i,
     );
     expect(explainErrorCodes(["linkedin_publish_cancel_not_allowed"])).toMatch(
       /cannot be cancelled|Reload/i,
@@ -185,7 +185,7 @@ describe("US-085 action matrix and refusal copy", () => {
   });
 });
 
-describe("US-085 EventModal cancel for Scheduled and Waiting to send", () => {
+describe("US-085 EventModal cancel for Scheduled and En espera de envío", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -354,7 +354,7 @@ describe("US-085 EventModal cancel for Scheduled and Waiting to send", () => {
     );
   });
 
-  it("deliberate cancel for Waiting to send (queued) without supervision join", async () => {
+  it("deliberate cancel for En espera de envío (queued) without supervision join", async () => {
     const user = userEvent.setup();
     const client = makeClient({ publicationState: "queued" });
     render(
@@ -381,7 +381,7 @@ describe("US-085 EventModal cancel for Scheduled and Waiting to send", () => {
       /Cancel waiting-to-send variant/i,
     );
     expect(screen.getByTestId("cancel-control-framing").textContent).toMatch(
-      /Waiting-to-send/i,
+      /Waiting-to-send|En espera de envío|en espera/i,
     );
   });
 
@@ -440,7 +440,7 @@ describe("US-085 EventModal cancel for Scheduled and Waiting to send", () => {
     );
     await waitFor(() => {
       expect(screen.getByTestId("event-modal-status")).toHaveTextContent(
-        /Cancelled/i,
+        /Cancelada/i,
       );
     });
     expect(screen.getByTestId("row-reopen")).toBeInTheDocument();

@@ -104,6 +104,101 @@ main.console-shell {
   padding: 1rem;
 }
 
+.console-layout {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.console-main {
+  min-width: 0;
+}
+
+.primary-nav {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 15;
+  padding: 1rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.primary-nav-heading {
+  margin: 0 0 0.85rem;
+  padding: 0 0.55rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.primary-nav-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.primary-nav-item {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: var(--touch-min);
+  color: var(--ink);
+  background: transparent;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.primary-nav-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  filter: none;
+}
+
+.primary-nav-item.is-active {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.primary-nav-mobile-bar,
+.primary-nav-drawer-header,
+.primary-nav-drawer-backdrop {
+  display: none;
+}
+
+.work-area-title {
+  margin: 0.35rem 0 0.85rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.work-area-scaffold {
+  margin: 0.5rem 0 1.25rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-raised);
+}
+
+.work-area-scaffold h2 {
+  margin: 0 0 0.55rem;
+  font-size: 1.35rem;
+}
+
+.work-area-scaffold p {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  max-width: 42rem;
+}
+
 .app-bar {
   position: sticky;
   top: 0;
@@ -2132,6 +2227,61 @@ footer {
 @media (max-width: 860px) {
   main.console-shell {
     padding: 0.75rem;
+  }
+
+  .console-layout {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .primary-nav-mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .primary-nav-mobile-current {
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .primary-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(18rem, 86vw);
+    max-width: 18rem;
+    margin: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-top: 0;
+    border-bottom: 0;
+    transform: translateX(-105%);
+    transition: transform 0.18s ease;
+    overflow: auto;
+  }
+
+  .primary-nav.is-drawer-open {
+    transform: translateX(0);
+  }
+
+  .primary-nav-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .primary-nav-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(4, 8, 14, 0.62);
   }
 
   .app-bar {

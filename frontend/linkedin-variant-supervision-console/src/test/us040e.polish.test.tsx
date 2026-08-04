@@ -128,11 +128,11 @@ describe("US-040E operational counts and labels", () => {
   });
 
   it("maps concise operator-facing labels", () => {
-    expect(publicationStateLabel("pending")).toBe("Scheduled");
-    expect(publicationStateLabel("published")).toBe("Live on LinkedIn");
-    expect(publicationStateLabel("blocked")).toBe("Blocked");
-    expect(publicationStateLabel("failed")).toBe("Failed");
-    expect(publicationStateLabel("queued", true)).toBe("Live on LinkedIn");
+    expect(publicationStateLabel("pending")).toBe("Programada");
+    expect(publicationStateLabel("published")).toBe("Publicada en LinkedIn");
+    expect(publicationStateLabel("blocked")).toBe("Bloqueada");
+    expect(publicationStateLabel("failed")).toBe("Fallida");
+    expect(publicationStateLabel("queued", true)).toBe("Publicada en LinkedIn");
   });
 });
 
@@ -279,7 +279,7 @@ describe("US-040E console polish UI", () => {
       expect.stringMatching(/\d+/),
     );
     expect(screen.getByTestId("count-failed")).toBeInTheDocument();
-    expect(screen.getAllByText("Scheduled").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Programada").length).toBeGreaterThan(0);
   });
 
   it("separates cancel from routine nav and keeps confirmation for real cancel", async () => {

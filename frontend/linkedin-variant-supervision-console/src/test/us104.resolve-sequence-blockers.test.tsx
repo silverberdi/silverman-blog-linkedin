@@ -450,7 +450,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
     const toastText = screen.getByTestId("toast-host").textContent || "";
     expect(toastText).toMatch(/Preview only|Not Cancelled for real/i);
     expect(toastText).not.toMatch(/sequence (cleared|released)/i);
-    expect(toastText).not.toMatch(/is Live on LinkedIn|already Live on LinkedIn/i);
+    expect(toastText).not.toMatch(/is Publicada en LinkedIn|already Publicada en LinkedIn/i);
     await user.click(screen.getByTestId("event-modal-close"));
     await user.click(followerChip);
     await waitFor(() => {
@@ -644,7 +644,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
       /enablement is off/i,
     );
     expect(screen.getByTestId("publish-enablement-warn").textContent).not.toMatch(
-      /Live on LinkedIn/i,
+      /Publicada en LinkedIn/i,
     );
   });
 

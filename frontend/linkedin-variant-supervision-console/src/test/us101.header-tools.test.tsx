@@ -105,7 +105,7 @@ describe("US-101 secondary header actions in Tools menu", () => {
     expect(screen.queryByTestId("header-flow-b-drafts-btn")).not.toBeInTheDocument();
   });
 
-  it("opens secondary modals from Tools and quiets enablement prose", async () => {
+  it("opens Gap settings from Tools; Drafts IA and Backlog from primary nav", async () => {
     const user = userEvent.setup();
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");

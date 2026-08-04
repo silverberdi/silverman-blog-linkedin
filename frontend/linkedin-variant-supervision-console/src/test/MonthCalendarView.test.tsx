@@ -287,7 +287,7 @@ describe("MonthCalendarView dual-view UX", () => {
 
     // Filter to planned only — hides the failed critical item.
     await user.click(screen.getByTestId("header-filters-btn"));
-    const plannedCheckbox = screen.getByLabelText("Planned");
+    const plannedCheckbox = screen.getByLabelText("Planificada");
     await user.click(plannedCheckbox);
 
     await waitFor(() => {

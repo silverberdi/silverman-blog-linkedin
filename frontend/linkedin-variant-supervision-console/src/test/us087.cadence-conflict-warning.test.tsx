@@ -176,7 +176,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(
       within(conflictChip!).getByTestId("cadence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(within(conflictChip!).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(conflictChip!).getByText("Programada")).toBeInTheDocument();
     expect(
       within(feasibleChip!).queryByTestId("cadence-conflict-indicator"),
     ).toBeNull();
@@ -190,7 +190,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(banner).toHaveTextContent(/72 hours/i);
     expect(banner).toHaveTextContent(/not density-full/i);
     expect(banner.textContent).not.toMatch(
-      /is Live on LinkedIn|already live on LinkedIn/i,
+      /is Publicada en LinkedIn|already live on LinkedIn/i,
     );
     expect(screen.getByTestId("event-modal-cadence-earliest")).toHaveTextContent(
       /Earliest feasible time/i,
@@ -224,7 +224,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(
       within(openBtn).getByTestId("cadence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(within(openBtn).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(openBtn).getByText("Programada")).toBeInTheDocument();
   });
 
   it("feasible EventModal has no cadence-conflict explanation", async () => {
@@ -243,7 +243,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     });
     expect(screen.queryByTestId("event-modal-cadence-conflict")).toBeNull();
     expect(screen.getByTestId("event-modal-status")).toHaveTextContent(
-      "Scheduled",
+      "Programada",
     );
   });
 
@@ -287,7 +287,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(
       within(failedChip).queryByTestId("cadence-conflict-indicator"),
     ).toBeNull();
-    expect(within(failedChip).getByText("Failed")).toBeInTheDocument();
+    expect(within(failedChip).getByText("Fallida")).toBeInTheDocument();
   });
 
   it("density-full day cue is distinct from cadence-conflict indicator", async () => {

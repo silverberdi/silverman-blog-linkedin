@@ -1059,13 +1059,13 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [ ] **BL-038 — Modernize Silverman Authority Manager Into a Real Operational Console**
   - Business outcome: Operators can use Authority Manager as a modern administration product for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without raw backend terminology as the primary experience.
-  - Status: **Open / proposed** — product documents updated 2026-08-03. No implementation started by this documentation update.
+  - Status: **Open** — US-106 implemented (Vitest); Story accepted pending operator desktop/mobile walkthrough. US-107–US-112 not started.
   - Sprint guardrail: each US must improve a real operator decision/action and include UX evidence; “looks better” alone is not acceptance.
   - [ ] **US-106 — Reframe Navigation and Operator Language**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
-    - [ ] Work started
-    - [ ] Business outcome demonstrated
+    - [x] Work started
+    - [x] Business outcome demonstrated
     - [ ] Acceptance criteria validated
     - [ ] Story accepted
   - [ ] **US-107 — Provide an Operational Inicio / Action Inbox**

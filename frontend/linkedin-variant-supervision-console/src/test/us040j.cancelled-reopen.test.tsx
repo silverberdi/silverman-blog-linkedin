@@ -161,7 +161,7 @@ describe("US-040J cancelled visibility + reopen", () => {
     expect(reopenable).toHaveClass("week-event-chip-cancelled");
     expect(reopenable).not.toHaveClass("week-event-chip-failed");
     expect(reopenable).toHaveAttribute("data-publication-state", "cancelled");
-    expect(within(reopenable!).getByText("Cancelled")).toBeInTheDocument();
+    expect(within(reopenable!).getByText("Cancelada")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {

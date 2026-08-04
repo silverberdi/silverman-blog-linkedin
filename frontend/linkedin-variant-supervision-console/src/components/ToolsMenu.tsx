@@ -1,27 +1,19 @@
+/**
+ * Secondary settings overflow (US-101 / US-106).
+ * Gap settings remain here; Drafts IA and Backlog are first-class nav destinations.
+ */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 type ToolsMenuProps = {
   gapSettingsOpen: boolean;
-  contentBacklogOpen: boolean;
-  flowBDraftsOpen: boolean;
   onOpenGapSettings: () => void;
-  onOpenContentBacklog: () => void;
-  onOpenFlowBDrafts: () => void;
   /** When set, show quiet publish-guard detail inside the menu. */
   enablementDetail?: string | null;
 };
 
-/**
- * Secondary header actions (US-101) — Gap settings, Content backlog, Flow B drafts.
- * Primary Week/Month, Filters, Refresh, dry-run stay outside this menu.
- */
 export function ToolsMenu({
   gapSettingsOpen,
-  contentBacklogOpen,
-  flowBDraftsOpen,
   onOpenGapSettings,
-  onOpenContentBacklog,
-  onOpenFlowBDrafts,
   enablementDetail,
 }: ToolsMenuProps) {
   const [open, setOpen] = useState(false);
@@ -87,36 +79,6 @@ export function ToolsMenu({
             }}
           >
             Gap settings
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="tools-menu-item"
-            aria-label="Editorial content backlog"
-            aria-haspopup="dialog"
-            aria-expanded={contentBacklogOpen}
-            data-testid="header-content-backlog-btn"
-            onClick={() => {
-              close();
-              onOpenContentBacklog();
-            }}
-          >
-            Content backlog
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="tools-menu-item"
-            aria-label="Flow B pending blog drafts"
-            aria-haspopup="dialog"
-            aria-expanded={flowBDraftsOpen}
-            data-testid="header-flow-b-drafts-btn"
-            onClick={() => {
-              close();
-              onOpenFlowBDrafts();
-            }}
-          >
-            Flow B drafts
           </button>
           {enablementDetail ? (
             <p

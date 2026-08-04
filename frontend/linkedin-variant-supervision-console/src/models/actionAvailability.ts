@@ -34,10 +34,10 @@ export interface ActionAvailabilityInput {
 
 function blockReasonPlain(code: string | null): string {
   if (!code) {
-    return "Schedule cannot be changed for this item. Choose a Scheduled or Waiting-to-send item, or use reopen for cancelled.";
+    return "Schedule cannot be changed for this item. Choose a Scheduled or En-espera-de-envío item, or use reopen for cancelled.";
   }
   if (code === "linkedin_supervision_variant_not_pending") {
-    return "Cannot postpone — only Scheduled (pending) or Waiting to send (queued) can be rescheduled. Live, failed, cancelled, or in-flight items need another path (reopen for cancelled).";
+    return "Cannot postpone — only Scheduled (pending) or En espera de envío (queued) can be rescheduled. Live, failed, cancelled, or in-flight items need another path (reopen for cancelled).";
   }
   if (code.startsWith("calendar_schedule")) {
     return `Schedule blocked: ${code.replace(/_/g, " ")}. Choose another editable item or fix the calendar status.`;
@@ -100,7 +100,7 @@ export function publishNowEligibility(
     return {
       eligible: false,
       reason:
-        "Unavailable — already Live on LinkedIn. Publish now is not offered for live posts (no duplicate send).",
+        "Unavailable — already Publicada en LinkedIn. Publish now is not offered for live posts (no duplicate send).",
     };
   }
   if (item.publicationState === "cancelled") {
@@ -115,7 +115,7 @@ export function publishNowEligibility(
     return {
       eligible: false,
       reason:
-        "Unavailable — Failed / critical recovery is not the primary publish-now path. Use recovery or cancel paths as applicable; do not treat this as Live on LinkedIn.",
+        "Unavailable — Failed / critical recovery is not the primary publish-now path. Use recovery or cancel paths as applicable; do not treat this as Publicada en LinkedIn.",
     };
   }
   if (!item.campaignId || !item.variantId) {
@@ -166,13 +166,13 @@ export function publishNowEligibility(
     return {
       eligible: false,
       reason:
-        "Unavailable — this item is not in Scheduled (pending) or Waiting to send (queued). Reload if status looks stale.",
+        "Unavailable — this item is not in Scheduled (pending) or En espera de envío (queued). Reload if status looks stale.",
     };
   }
   return {
     eligible: false,
     reason:
-      "Unavailable — this item is not in Scheduled (pending) or Waiting to send (queued). Reload if status looks stale.",
+      "Unavailable — this item is not in Scheduled (pending) or En espera de envío (queued). Reload if status looks stale.",
   };
 }
 
@@ -241,13 +241,13 @@ export function buildLinkedInActionMatrix(
         label: "Edit draft",
         available: false,
         reason: isQueued
-          ? "Unavailable — Waiting to send is past the edit window (not live on LinkedIn)."
+          ? "Unavailable — En espera de envío is past the edit window (not live on LinkedIn)."
           : "Unavailable — not in the pending supervision window.",
       });
     }
   }
 
-  // Postpone / reschedule — deliberate control for Scheduled + Waiting to send (US-084).
+  // Postpone / reschedule — deliberate control for Scheduled + En espera de envío (US-084).
   if (!isLive) {
     if (item.scheduleEditable && canMutate) {
       rows.push({
@@ -255,7 +255,7 @@ export function buildLinkedInActionMatrix(
         label: "Postpone / reschedule",
         available: true,
         reason:
-          "Available — open the postpone control, pick a future local time, then Preview (no change) or Make real change. Does not cancel Waiting to send.",
+          "Available — open the postpone control, pick a future local time, then Preview (no change) or Make real change. Does not cancel En espera de envío.",
       });
     } else if (item.scheduleEditable && !canMutate) {
       rows.push({
@@ -327,7 +327,7 @@ export function buildLinkedInActionMatrix(
         label: "Cancel (while waiting to send)",
         available: false,
         reason:
-          "Unavailable — campaign and variant identity are required to cancel Waiting to send. Reload schedule visibility.",
+          "Unavailable — campaign and variant identity are required to cancel En espera de envío. Reload schedule visibility.",
       });
     }
   }
@@ -374,7 +374,7 @@ export function buildLinkedInActionMatrix(
           : "";
       const pathNote =
         pub.path === "queued"
-          ? "Sends via publish-due with publish_now (Waiting to send)."
+          ? "Sends via publish-due with publish_now (En espera de envío)."
           : "Queues then sends in one action (auto_queue_pending + publish_now) for Scheduled.";
       rows.push({
         id: "publish_now",

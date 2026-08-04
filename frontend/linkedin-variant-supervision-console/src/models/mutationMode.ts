@@ -22,7 +22,7 @@ export function dryRunModeBanner(dryRun: boolean): string {
 /** US-086 publish-now mode banner (Preview ≠ Live; Real = LinkedIn API send). */
 export function publishDryRunModeBanner(dryRun: boolean): string {
   return dryRun
-    ? "Mode: Preview — no LinkedIn API send. Outcome must not be treated as Live on LinkedIn."
+    ? "Mode: Preview — no LinkedIn API send. Outcome must not be treated as Publicada en LinkedIn."
     : "Mode: Real publish — this will send to the LinkedIn API now when you confirm and commit.";
 }
 
@@ -53,7 +53,7 @@ export function mutationOutcomeToast(
   }
   return (
     `Saved: ${action} committed for ${identity}. ` +
-    `Campaign metadata updated — not live on LinkedIn.`
+    `Artículo metadata updated — not Publicada en LinkedIn.`
   );
 }
 
@@ -66,14 +66,14 @@ export function publishOutcomeToast(opts: {
   if (opts.dryRun) {
     return (
       `Preview only (dry-run): publish now validated for ${opts.identity}. ` +
-      `No LinkedIn API send was committed. Not Live on LinkedIn.`
+      `No LinkedIn API send was committed. Not Publicada en LinkedIn.`
     );
   }
   const urnPart = opts.urn
     ? ` Publication identity (URN): ${opts.urn}.`
     : " Verify Live status after refresh if URN was not returned.";
   return (
-    `Live on LinkedIn: publish now succeeded for ${opts.identity}.${urnPart}`
+    `Publicada en LinkedIn: publish now succeeded for ${opts.identity}.${urnPart}`
   );
 }
 

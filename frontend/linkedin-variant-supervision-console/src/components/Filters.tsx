@@ -66,14 +66,14 @@ export function Filters() {
         </div>
 
         <div>
-          <label htmlFor="filter-campaign">Campaign / label</label>
+          <label htmlFor="filter-campaign">Artículo / etiqueta</label>
           <input
             id="filter-campaign"
             data-testid="filter-campaign"
             type="text"
             value={filters.campaignQuery}
             onChange={(e) => update({ campaignQuery: e.target.value })}
-            placeholder="campaign id, variant, or title"
+            placeholder="ID técnico, publicación, o título"
           />
         </div>
 
@@ -85,7 +85,7 @@ export function Filters() {
             checked={filters.blockedOnly}
             onChange={(e) => update({ blockedOnly: e.target.checked })}
           />
-          <label htmlFor="filter-blocked">Blocked only</label>
+          <label htmlFor="filter-blocked">Solo bloqueadas</label>
         </div>
 
         <div className="check-row">

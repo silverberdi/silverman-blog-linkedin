@@ -49,6 +49,7 @@ import {
   type SupervisionItem,
   type SupervisionSnapshot,
 } from "./supervision";
+import type { WorkArea } from "./workArea";
 
 export type BannerKind = "info" | "ok" | "warn" | "error" | "";
 
@@ -102,6 +103,9 @@ export type MetricFocusKey =
 interface SupervisionStoreValue {
   snapshot: SupervisionSnapshot | null;
   scheduleSnapshot: ScheduleSnapshot | null;
+  /** US-106 primary work-area destination. */
+  activeWorkArea: WorkArea;
+  setActiveWorkArea: (area: WorkArea) => void;
   activeView: ConsoleView;
   setActiveView: (view: ConsoleView) => void;
   requestViewChange: (view: ConsoleView) => void;
@@ -269,6 +273,7 @@ export function SupervisionStoreProvider({
   const [snapshot, setSnapshot] = useState<SupervisionSnapshot | null>(null);
   const [scheduleSnapshot, setScheduleSnapshot] =
     useState<ScheduleSnapshot | null>(null);
+  const [activeWorkArea, setActiveWorkArea] = useState<WorkArea>("calendario");
   const [activeView, setActiveViewState] = useState<ConsoleView>("week");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [monthCursor, setMonthCursor] = useState<MonthCursor>(currentLocalMonth);
@@ -849,6 +854,8 @@ export function SupervisionStoreProvider({
     () => ({
       snapshot,
       scheduleSnapshot,
+      activeWorkArea,
+      setActiveWorkArea,
       activeView,
       setActiveView,
       requestViewChange,
@@ -913,6 +920,8 @@ export function SupervisionStoreProvider({
     [
       snapshot,
       scheduleSnapshot,
+      activeWorkArea,
+      setActiveWorkArea,
       activeView,
       setActiveView,
       requestViewChange,

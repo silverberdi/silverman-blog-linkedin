@@ -1084,7 +1084,7 @@ export function EventModal() {
             >
               <h3 id="cancel-panel-title">{cancelPanelTitle}</h3>
               <p className="meta">
-                Campaign {cancelCampaignId} · variant {cancelVariantId}
+                ID técnico {cancelCampaignId} · Publicación LinkedIn {cancelVariantId}
               </p>
               <p
                 className="sup-meta"
@@ -1147,7 +1147,7 @@ export function EventModal() {
             >
               <h3 id="publish-panel-title">{publishPanelTitle}</h3>
               <p className="meta">
-                Campaign {cancelCampaignId} · variant {cancelVariantId}
+                ID técnico {cancelCampaignId} · Publicación LinkedIn {cancelVariantId}
               </p>
               <p
                 className="sup-meta"
@@ -1214,7 +1214,7 @@ export function EventModal() {
             >
               <h3 id="reopen-panel-title">Reopen &amp; reschedule</h3>
               <p className="meta">
-                Campaign {item.campaignId} · variant {item.variantId}
+                ID técnico {item.campaignId} · Publicación LinkedIn {item.variantId}
               </p>
               <p className="sup-meta">
                 Reopen restores editable{" "}

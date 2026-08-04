@@ -167,17 +167,17 @@ describe("US-102 responsive operational metrics for mobile", () => {
     expect(screen.getByTestId("week-columns")).toBeInTheDocument();
     expect(screen.queryByTestId("list-view")).toBeNull();
 
-    // US-083 honesty: Scheduled ≠ Live on LinkedIn; Live recently ≠ blog Published.
-    expect(screen.getByTestId("count-pending")).toHaveTextContent("Scheduled");
+    // US-083 honesty: Scheduled ≠ Publicada en LinkedIn; Live recently ≠ blog Published.
+    expect(screen.getByTestId("count-pending")).toHaveTextContent("Programada");
     expect(screen.getByTestId("count-pending").getAttribute("title") ?? "").toMatch(
       /not live on LinkedIn/i,
     );
     expect(screen.getByTestId("count-recentlyPublished")).toHaveTextContent(
-      "Live recently",
+      "Publicada reciente",
     );
     expect(
       screen.getByTestId("count-recentlyPublished").getAttribute("title") ?? "",
-    ).toMatch(/not .*blog Published on blog/i);
+    ).toMatch(/Publicada en blog|flow_a_complete/i);
 
     // Metric focus still works without Filters modal / List view.
     await waitFor(() => {

@@ -2375,7 +2375,7 @@ As a content operator, I want the console to refresh schedule and supervision da
 
 ### US-106 — Reframe Navigation and Operator Language
 
-**Status:** Proposed / not started.
+**Status:** In progress — implemented (Vitest); Story accepted pending operator desktop/mobile visual walkthrough or screenshots.
 
 **Description**
 

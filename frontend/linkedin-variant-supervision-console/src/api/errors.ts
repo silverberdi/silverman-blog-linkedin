@@ -5,7 +5,7 @@
 
 export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   linkedin_supervision_variant_not_pending:
-    "Cannot postpone this state. Only Scheduled (pending) or Waiting to send (queued) can be rescheduled — reload, or use reopen for cancelled.",
+    "Cannot postpone this state. Only Scheduled (pending) or En espera de envío (queued) can be rescheduled — reload, or use reopen for cancelled.",
   linkedin_supervision_defer_time_invalid:
     "New schedule must be strictly after now in your local time. Pick a future time and try again.",
   linkedin_supervision_defer_duplicate_slot:
@@ -19,25 +19,25 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   linkedin_supervision_action_not_allowed:
     "Action is not allowed for the current variant state. Reload the item, or use reopen if it is already Cancelled.",
   linkedin_publish_cancel_not_allowed:
-    "Cancel is not allowed for this state (for example already Live on LinkedIn). Reload the item — Live posts cannot be cancelled from this console.",
+    "Cancel is not allowed for this state (for example already Publicada en LinkedIn). Reload the item — Live posts cannot be cancelled from this console.",
   linkedin_publish_not_enabled:
-    "LinkedIn publication is not enabled (SILVERMAN_LINKEDIN_PUBLICATION_ENABLED is off). Real publish fails closed — turn enablement on for a controlled real send, or keep Preview. Not Live on LinkedIn.",
+    "LinkedIn publication is not enabled (SILVERMAN_LINKEDIN_PUBLICATION_ENABLED is off). Real publish fails closed — turn enablement on for a controlled real send, or keep Preview. Not Publicada en LinkedIn.",
   linkedin_publish_blocked_sequence:
-    "Blocked by sequence: an earlier campaign variant must publish (or leave the awaiting set) first. Wait, cancel/reopen earlier variants, or reload — not Live on LinkedIn.",
+    "Blocked by sequence: an earlier campaign variant must publish (or leave the awaiting set) first. Wait, cancel/reopen earlier variants, or reload — not Publicada en LinkedIn.",
   linkedin_publish_blocked_cadence:
-    "Blocked by audience cadence: another LinkedIn publish in this campaign is too recent. Wait for the cadence window, then retry — not Live on LinkedIn.",
+    "Blocked by audience cadence: another LinkedIn publish in this campaign is too recent. Wait for the cadence window, then retry — not Publicada en LinkedIn.",
   linkedin_publish_blocked_evidence_invalid:
-    "Blocked: stored publication evidence is invalid or incomplete. Fix campaign evidence before publishing — not Live on LinkedIn.",
+    "Blocked: stored publication evidence is invalid or incomplete. Fix campaign evidence before publishing — not Publicada en LinkedIn.",
   linkedin_publish_config_invalid:
-    "LinkedIn publication configuration is invalid. Fix worker LinkedIn settings/credentials, then retry — not Live on LinkedIn.",
+    "LinkedIn publication configuration is invalid. Fix worker LinkedIn settings/credentials, then retry — not Publicada en LinkedIn.",
   linkedin_publish_variant_not_queued:
-    "Variant is not in Waiting to send (queued). For Scheduled items use publish now (auto-queue path), or queue first — not Live on LinkedIn.",
+    "Variant is not in En espera de envío (queued). For Scheduled items use publish now (auto-queue path), or queue first — not Publicada en LinkedIn.",
   linkedin_publish_variant_not_due:
-    "Variant is not due yet (safety delay / publish_after). Use publish now only when you intend to bypass timing gates — not Live on LinkedIn.",
+    "Variant is not due yet (safety delay / publish_after). Use publish now only when you intend to bypass timing gates — not Publicada en LinkedIn.",
   linkedin_publish_auto_queue_skipped_supervision:
     "Skipped: deferred or supervision exclusion still applies. Publish now does not bypass a deferred future schedule — wait until due or change the schedule.",
   linkedin_publish_auto_queue_skipped_sequence:
-    "Skipped: an earlier campaign variant is still awaiting publication. Resolve sequence first — not Live on LinkedIn.",
+    "Skipped: an earlier campaign variant is still awaiting publication. Resolve sequence first — not Publicada en LinkedIn.",
   linkedin_publish_auto_queue_skipped_not_due:
     "Skipped: scheduled time is not due. With publish now this should not apply for non-deferred schedules — reload and retry.",
   linkedin_publish_auto_queue_skipped_state:
@@ -45,7 +45,7 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   linkedin_publish_already_published:
     "Already published — once-only protection preserved the existing URN. Not a new LinkedIn send.",
   linkedin_publish_missing_source_public_url:
-    "Missing source public URL on the campaign. Fix campaign metadata, then retry — not Live on LinkedIn.",
+    "Missing source public URL on the campaign. Fix campaign metadata, then retry — not Publicada en LinkedIn.",
   linkedin_reopen_not_allowed:
     "This cancelled variant cannot be reopened (recovery cancel or ineligible state). Use the recovery path when applicable — cancel remains irreversible except via reopen for eligible cancellations.",
   calendar_item_not_found: "Calendar item was not found.",

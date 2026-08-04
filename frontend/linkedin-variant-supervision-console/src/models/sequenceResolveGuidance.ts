@@ -10,7 +10,7 @@ export const SEQUENCE_RESOLVE_NEXT_STEP_TITLE =
 
 /** What releases the chain (US-020). */
 export const SEQUENCE_RESOLVE_RELEASES_COPY =
-  "What releases the chain: publish the earlier awaiting variant for real (Live on LinkedIn with valid evidence), leave it failed, or cancel it (not-yet-Live withdraw).";
+  "What releases the chain: publish the earlier awaiting variant for real (Publicada en LinkedIn with valid evidence), leave it failed, or cancel it (not-yet-Live withdraw).";
 
 /** What does not release the chain. */
 export const SEQUENCE_RESOLVE_DOES_NOT_RELEASE_COPY =

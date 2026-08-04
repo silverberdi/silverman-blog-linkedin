@@ -162,21 +162,21 @@ export const DUE_SOON_HOURS = 48;
 export const RECENTLY_PUBLISHED_DAYS = 7;
 
 /**
- * Operator-facing primary labels (US-083 / US-040M).
- * LinkedIn lifecycle: Scheduled / Waiting to send / Live on LinkedIn / Failed / Cancelled.
- * Blog completed stays verbally distinct from Live on LinkedIn.
+ * Operator-facing primary labels (US-083 / US-040M / US-106).
+ * LinkedIn lifecycle Spanish: Programada / En espera de envío / Publicada en LinkedIn /
+ * Fallida / Cancelada. Blog completed stays verbally distinct from Publicada en LinkedIn.
  */
 export const PUBLICATION_STATE_LABEL: Record<PublicationDisplayState, string> =
   {
-    planned: "Planned",
-    pending: "Scheduled",
-    queued: "Waiting to send",
-    published: "Live on LinkedIn",
-    completed: "Published on blog",
-    deferred: "Deferred",
-    cancelled: "Cancelled",
-    blocked: "Blocked",
-    failed: "Failed",
+    planned: "Planificada",
+    pending: "Programada",
+    queued: "En espera de envío",
+    published: "Publicada en LinkedIn",
+    completed: "Publicada en blog",
+    deferred: "Aplazada",
+    cancelled: "Cancelada",
+    blocked: "Bloqueada",
+    failed: "Fallida",
   };
 
 export function publicationStateLabel(
@@ -194,7 +194,7 @@ export function publicationStateLabel(
 }
 
 /**
- * Short helper under status pills so Waiting to send / queued cannot be read as live.
+ * Short helper under status pills so En espera de envío / queued cannot be read as live.
  * Returns null when no extra helper is needed.
  */
 export function publicationStateHelper(
@@ -208,25 +208,28 @@ export function publicationStateHelper(
   const channel = options?.channel;
 
   if (channel === "blog" && state === "completed") {
-    return "Live on the blog site — not LinkedIn API published.";
+    return "Publicada en el blog — no es publicación LinkedIn API (not LinkedIn API published).";
   }
   if (state === "completed") {
-    return "Published on blog — not LinkedIn API published.";
+    return "Publicada en blog — no es publicación LinkedIn API (not LinkedIn API published).";
   }
   if (linkedinApiPublished || state === "published") {
-    return "Confirmed LinkedIn API publication evidence.";
+    return "Evidencia confirmada de publicación LinkedIn API.";
   }
   if (state === "queued") {
-    return "Authorized / waiting to send — not yet on LinkedIn (not LinkedIn API published).";
+    return "Autorizada / en espera de envío — aún no en LinkedIn (not yet on LinkedIn; not LinkedIn API published).";
   }
   if (state === "pending") {
-    return "Not yet authorized to send — not live on LinkedIn.";
+    return "Aún no autorizada para enviar — no publicada en LinkedIn (not live on LinkedIn).";
   }
   if (state === "failed") {
-    return "Did not go live on LinkedIn.";
+    return "No llegó a publicarse en LinkedIn (not live on LinkedIn).";
   }
   if (state === "cancelled") {
-    return "Will not send unless restored via reopen — not live on LinkedIn.";
+    return "No se enviará salvo reapertura — no publicada en LinkedIn (not live on LinkedIn).";
+  }
+  if (state === "blocked") {
+    return "Bloqueada — requiere atención; no publicada en LinkedIn (not live on LinkedIn).";
   }
   return null;
 }
