@@ -4,7 +4,6 @@
  */
 import {
   OPERATOR_ATTENTION_LABEL,
-  OPERATOR_ENTITY,
 } from "./operatorLabels";
 import { publicationStateLabel, type ScheduleItem } from "./supervision";
 import type { PublicationDisplayState } from "../api/types";
