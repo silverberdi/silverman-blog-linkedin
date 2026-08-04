@@ -293,7 +293,7 @@ describe("US-040K Week/Month density cues", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId(`week-day-${day}`)).toBeInTheDocument();
@@ -336,7 +336,7 @@ describe("US-040K Week/Month density cues", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId(`week-day-${day}`)).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe("US-040K Week/Month density cues", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {
       expect(screen.getByTestId("month-calendar-view")).toBeInTheDocument();
@@ -415,7 +415,7 @@ describe("US-040K Week/Month density cues", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId("week-day-2026-07-19")).toBeInTheDocument();
@@ -484,7 +484,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
       return null;
     });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId(`week-day-${moveDay}`)).toBeInTheDocument();
@@ -550,7 +550,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
       return null;
     });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     const chip = await screen.findByTestId("week-event-chip");
     await user.click(chip);
@@ -615,7 +615,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
     });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId(`week-day-${cancelDay}`)).toBeInTheDocument();
@@ -698,7 +698,7 @@ describe("US-040K viewport matrix (~1280 / ~375) density scenes", () => {
       ];
       const { client } = makeClient(items);
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      const { unmount } = render(<App client={client} />);
+      const { unmount } = render(<App client={client}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(

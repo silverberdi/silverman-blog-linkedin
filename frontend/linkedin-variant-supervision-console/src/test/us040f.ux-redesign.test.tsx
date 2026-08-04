@@ -103,7 +103,7 @@ function createUxClient() {
 describe("US-040F modern operational UX redesign", () => {
   it("renders a wide app workspace with modern shell controls and Week home", async () => {
     const user = userEvent.setup();
-    render(<App client={createUxClient()} />);
+    render(<App client={createUxClient()}  initialWorkArea="calendario" />);
 
     expect(screen.getByTestId("app-shell")).toHaveClass("console-shell");
     expect(document.querySelector(".app-bar")).not.toBeNull();
@@ -134,7 +134,7 @@ describe("US-040F modern operational UX redesign", () => {
 
   it("lets metric cards drive focus without manual filter setup", async () => {
     const user = userEvent.setup();
-    render(<App client={createUxClient()} />);
+    render(<App client={createUxClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
 
     await waitFor(() => {
@@ -150,7 +150,7 @@ describe("US-040F modern operational UX redesign", () => {
 
   it("resets prior metric focus before applying a new metric filter", async () => {
     const user = userEvent.setup();
-    render(<App client={createUxClient()} />);
+    render(<App client={createUxClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
 
     await waitFor(() => {

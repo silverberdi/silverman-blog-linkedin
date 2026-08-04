@@ -163,7 +163,7 @@ describe("US-089 EventModal replan cadence conflicts", () => {
     const user = userEvent.setup();
     const conflicted = baseItem();
     const { client, replanCalls } = makeClient({ initialItems: [conflicted] });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -209,7 +209,7 @@ describe("US-089 EventModal replan cadence conflicts", () => {
       initialItems: [conflicted],
       afterReplanItems: [cleared],
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });

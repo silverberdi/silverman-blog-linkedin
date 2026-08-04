@@ -299,7 +299,7 @@ describe("US-083 EventModal matrix UI", () => {
         schedule_editable: true,
       },
     ]);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
     expect(screen.getAllByText("Programada").length).toBeGreaterThan(0);
@@ -353,7 +353,7 @@ describe("US-083 EventModal matrix UI", () => {
         schedule_edit_block_reason: null,
       },
     ]);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
     expect(screen.getAllByText("En espera de envío").length).toBeGreaterThan(0);

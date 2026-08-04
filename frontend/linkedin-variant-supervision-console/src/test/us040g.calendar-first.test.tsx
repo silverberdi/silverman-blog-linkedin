@@ -137,7 +137,7 @@ describe("US-040G calendar-first Week + Month", () => {
   it("defaults to Week with Week|Month switcher and no List chrome", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(denseItems)} />);
+      const { unmount } = render(<App client={makeClient(denseItems)}  initialWorkArea="calendario" />);
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
       expect(screen.getByTestId("view-week")).toHaveAttribute(
         "aria-selected",
@@ -158,7 +158,7 @@ describe("US-040G calendar-first Week + Month", () => {
   it("shows empty week/month cues with persistent calendar grids and Today control", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient([])} />);
+      const { unmount } = render(<App client={makeClient([])}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(screen.getByTestId("week-empty-state")).toBeInTheDocument();
@@ -192,7 +192,7 @@ describe("US-040G calendar-first Week + Month", () => {
   it("keeps week/month grids when filters hide all items and offers clear filters", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(denseItems)} />);
+      const { unmount } = render(<App client={makeClient(denseItems)}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(
@@ -235,7 +235,7 @@ describe("US-040G calendar-first Week + Month", () => {
   it("renders dense week chips and opens interim actions; metrics stay on calendar", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(denseItems)} />);
+      const { unmount } = render(<App client={makeClient(denseItems)}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(
@@ -282,7 +282,7 @@ describe("US-040G calendar-first Week + Month", () => {
         publication_state: "pending" as const,
       }));
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(pendingOnly)} />);
+      const { unmount } = render(<App client={makeClient(pendingOnly)}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(

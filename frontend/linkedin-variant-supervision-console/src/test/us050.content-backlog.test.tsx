@@ -198,7 +198,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
         }),
       ],
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
@@ -234,7 +234,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
         }),
       ],
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
@@ -298,7 +298,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
           { status: 422, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");

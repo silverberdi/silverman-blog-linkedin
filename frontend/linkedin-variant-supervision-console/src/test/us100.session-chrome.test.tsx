@@ -69,7 +69,7 @@ describe("US-100 compact authenticated session chrome", () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     expect(document.querySelector(".session-strip")).toBeNull();
     expect(screen.queryByTestId("session-banner")).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe("US-100 compact authenticated session chrome", () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("account-menu-trigger"));
     expect(screen.getByTestId("account-menu-panel")).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("US-100 compact authenticated session chrome", () => {
       const auth = new MemoryBearerAuthProvider();
       const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
       const { unmount } = render(
-        <SupervisionStoreProvider client={client} initialSessionState={state}>
+        <SupervisionStoreProvider client={client} initialSessionState={state} initialWorkArea="calendario">
           <AppShell>
             <div>body</div>
           </AppShell>
@@ -150,7 +150,7 @@ describe("US-100 compact authenticated session chrome", () => {
         client={client}
         initialSessionState="authenticated"
         googleAuthEnabled
-      >
+       initialWorkArea="calendario">
         <AppShell>
           <div>body</div>
         </AppShell>
@@ -188,7 +188,7 @@ describe("US-100 compact authenticated session chrome", () => {
 
     const user = userEvent.setup();
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <SignInProbe />
       </SupervisionStoreProvider>,
     );
@@ -243,7 +243,7 @@ describe("US-100 compact authenticated session chrome", () => {
         client={client}
         initialSessionState="authenticated"
         googleAuthEnabled
-      >
+       initialWorkArea="calendario">
         <AppShell>
           <div>body</div>
         </AppShell>

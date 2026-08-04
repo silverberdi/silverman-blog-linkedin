@@ -146,7 +146,7 @@ describe("US-102 responsive operational metrics for mobile", () => {
     });
 
     const user = userEvent.setup();
-    render(<App client={createMobileMetricsClient()} />);
+    render(<App client={createMobileMetricsClient()}  initialWorkArea="calendario" />);
 
     // US-100 / US-101 chrome preserved on authenticated shell.
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();

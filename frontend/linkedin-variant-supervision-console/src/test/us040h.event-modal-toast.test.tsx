@@ -135,7 +135,7 @@ describe("US-040H event modal + toast feedback", () => {
       });
       window.dispatchEvent(new Event("resize"));
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient()} />);
+      const { unmount } = render(<App client={makeClient()}  initialWorkArea="calendario" />);
       await openModalFromMonth(user);
       expect(screen.getByTestId("event-modal-status")).toBeInTheDocument();
       expect(screen.getByTestId("event-modal-diagnostics")).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe("US-040H event modal + toast feedback", () => {
   it("warns on Escape when unsaved edit draft exists", async () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
-    render(<App client={makeClient()} />);
+    render(<App client={makeClient()}  initialWorkArea="calendario" />);
     await openModalFromMonth(user);
     await user.click(screen.getByTestId("row-edit"));
     await user.type(screen.getByTestId("edit-content"), " changed");
@@ -190,7 +190,7 @@ describe("US-040H event modal + toast feedback", () => {
           }
           return null;
         })}
-      />,
+       initialWorkArea="calendario" />,
     );
     await openModalFromMonth(user);
     await user.click(screen.getByTestId("row-edit"));
@@ -244,7 +244,7 @@ describe("US-040H event modal + toast feedback", () => {
           }
           return null;
         })}
-      />,
+       initialWorkArea="calendario" />,
     );
     await openModalFromMonth(user);
     await user.click(screen.getByTestId("row-cancel"));

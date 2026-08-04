@@ -93,7 +93,7 @@ describe("US-097 Google OIDC AuthProvider", () => {
         client={client}
         initialSessionState="authenticated"
         googleAuthEnabled
-      >
+       initialWorkArea="calendario">
         <Probe />
       </SupervisionStoreProvider>,
     );
@@ -137,7 +137,7 @@ describe("US-097 Google OIDC AuthProvider", () => {
         client={client}
         initialSessionState="forbidden"
         googleAuthEnabled
-      >
+       initialWorkArea="calendario">
         <AppShell>
           <div data-testid="body">body</div>
         </AppShell>

@@ -116,7 +116,7 @@ describe("US-076 Gap settings modal", () => {
   it("loads defaults and saves valid settings", async () => {
     const user = userEvent.setup();
     const client = createAppClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe("US-076 Gap settings modal", () => {
           { status: 422, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-gap-settings-btn");
     const modal = await screen.findByTestId("gap-settings-modal");
@@ -191,7 +191,7 @@ describe("US-076 Gap settings modal", () => {
   it("blocks mutation when session cannot mutate", async () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-gap-settings-btn");
     const modal = await screen.findByTestId("gap-settings-modal");

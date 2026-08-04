@@ -8,11 +8,6 @@ import { WORK_AREA_LABEL } from "../models/workArea";
 const SCAFFOLD_COPY: Partial<
   Record<WorkArea, { title: string; body: string; nextStory: string }>
 > = {
-  inicio: {
-    title: "Inicio",
-    body: "Aquí verás la bandeja de acciones prioritarias: fallos, bloqueos, borradores IA pendientes, huecos de calendario y salud del sistema.",
-    nextStory: "US-107",
-  },
   articulos: {
     title: "Artículos",
     body: `Cada ${OPERATOR_ENTITY.article.toLowerCase()} agrupa el post del blog y sus ${OPERATOR_ENTITY.linkedInPublication.toLowerCase()}s asociadas, con estado operativo sin jerga de campaña.`,

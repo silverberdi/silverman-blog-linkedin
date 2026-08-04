@@ -265,7 +265,7 @@ describe("US-040E console polish UI", () => {
 
   it("shows count strip and operator labels after load", async () => {
     const user = userEvent.setup();
-    render(<App client={createClient()} />);
+    render(<App client={createClient()}  initialWorkArea="calendario" />);
     expect(screen.getByTestId("app-shell")).toBeInTheDocument();
     expect(screen.getByTestId("status-summary")).toBeInTheDocument();
     expect(screen.queryByText(/marketing|promo hero|get started/i)).toBeNull();
@@ -285,7 +285,7 @@ describe("US-040E console polish UI", () => {
   it("separates cancel from routine nav and keeps confirmation for real cancel", async () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
-    render(<App client={createClient()} />);
+    render(<App client={createClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
@@ -321,7 +321,7 @@ describe("US-040E console polish UI", () => {
 
   it("marks blocked and failed rows distinctly from routine", async () => {
     const user = userEvent.setup();
-    render(<App client={createClient()} />);
+    render(<App client={createClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId("count-strip")).toBeInTheDocument();
@@ -456,7 +456,7 @@ describe("US-040E visual validation matrix (equivalent UI checks)", () => {
     await assertDesktopMobile("dense", async () => {
       const user = userEvent.setup();
       const { unmount } = render(
-        <App client={clientWith(denseItems, denseVariants)} />,
+        <App client={clientWith(denseItems, denseVariants)}  initialWorkArea="calendario" />,
       );
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
@@ -483,7 +483,7 @@ describe("US-040E visual validation matrix (equivalent UI checks)", () => {
 
     await assertDesktopMobile("empty", async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={clientWith([], [])} />);
+      const { unmount } = render(<App client={clientWith([], [])}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(screen.getByTestId("count-strip")).toBeInTheDocument();

@@ -135,7 +135,7 @@ function renderConsole(
   view: "week" | "month",
 ) {
   return render(
-    <SupervisionStoreProvider client={client}>
+    <SupervisionStoreProvider client={client} initialWorkArea="calendario">
       <AppShell>
         <EventModal />
         {view === "month" ? <MonthCalendarView /> : <WeekView />}

@@ -118,10 +118,9 @@ describe("US-106 navigation and operator language", () => {
     expect(screen.getByTestId("work-area-backlog")).toBeInTheDocument();
   });
 
-  it("scaffolds Inicio, Artículos, and Sistema destinations", async () => {
+  it("keeps Inicio Action Inbox and scaffolds Artículos and Sistema", async () => {
     const user = userEvent.setup();
     renderAuthed();
-    await user.click(screen.getByTestId("nav-inicio"));
     expect(screen.getByTestId("work-area-inicio")).toBeInTheDocument();
     await user.click(screen.getByTestId("nav-articulos"));
     expect(screen.getByTestId("work-area-articulos")).toBeInTheDocument();
@@ -137,6 +136,7 @@ describe("US-106 navigation and operator language", () => {
     expect(screen.getByTestId("app-shell").querySelector("h1")?.textContent).not.toMatch(
       /Campaign/i,
     );
+    await user.click(screen.getByTestId("nav-calendario"));
     await user.click(screen.getByTestId("header-filters-btn"));
     const filters = await screen.findByTestId("filters");
     expect(filters.textContent).not.toMatch(/Campaign/i);

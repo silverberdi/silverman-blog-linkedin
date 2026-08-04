@@ -340,7 +340,7 @@ describe("US-095 R8 — operator-visible paired empty outcomes", () => {
     const client = separatedClient(auth, fetchImpl as typeof fetch);
     const user = userEvent.setup();
 
-    render(<App client={client} deploymentEnvironment="prod" />);
+    render(<App client={client} deploymentEnvironment="prod"  initialWorkArea="calendario" />);
 
     expect(
       screen.getByTestId("deployment-environment-badge"),

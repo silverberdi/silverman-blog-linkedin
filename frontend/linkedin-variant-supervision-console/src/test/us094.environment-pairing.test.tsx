@@ -34,7 +34,7 @@ function renderShellWithEnv(env: "uat" | "prod") {
   );
   const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch, "");
   return render(
-    <SupervisionStoreProvider client={client}>
+    <SupervisionStoreProvider client={client} initialWorkArea="calendario">
       <AppShell deploymentEnvironment={env}>
         <div />
       </AppShell>

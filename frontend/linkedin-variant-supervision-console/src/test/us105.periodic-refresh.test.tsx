@@ -169,7 +169,7 @@ function ConsoleWithDraftProbe({
   client: SupervisionApiClient;
 }) {
   return (
-    <SupervisionStoreProvider client={client}>
+    <SupervisionStoreProvider client={client} initialWorkArea="calendario">
       <AppShell>
         <WeekView />
       </AppShell>
@@ -201,7 +201,7 @@ describe("US-105 periodic schedule refresh", () => {
       advanceTimers: vi.advanceTimersByTime.bind(vi),
     });
     const { client, fetchImpl } = makeClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
@@ -253,7 +253,7 @@ describe("US-105 periodic schedule refresh", () => {
     const auth = new MemoryBearerAuthProvider();
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 401 }));
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
-    render(<App client={client} initialSessionState="anonymous" />);
+    render(<App client={client} initialSessionState="anonymous"  initialWorkArea="calendario" />);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(
@@ -270,7 +270,7 @@ describe("US-105 periodic schedule refresh", () => {
       get: () => "hidden",
     });
     const { client, fetchImpl } = makeClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
@@ -317,10 +317,14 @@ describe("US-105 periodic schedule refresh", () => {
       releaseHold = resolve;
     });
     const { client, fetchImpl } = makeClient({ holdPending });
-    render(<App client={client} />);
+    render(<App client={client} initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
+    });
+    // Wait until WeekView's initial schedule load finishes so Manual Refresh is clickable.
+    await waitFor(() => {
+      expect(screen.getByTestId("load-btn")).not.toBeDisabled();
     });
     const pendingBeforeManual = countUrlHits(fetchImpl, "pending-supervision");
 
@@ -377,7 +381,7 @@ describe("US-105 periodic schedule refresh", () => {
       return new Response("{}", { status: 404 });
     });
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
@@ -401,7 +405,7 @@ describe("US-105 periodic schedule refresh", () => {
 
   it("keeps US-103 sequence indicator after quiet refresh", async () => {
     const { client } = makeClient({ scheduleItems: [sequenceItem()] });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();

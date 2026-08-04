@@ -2402,7 +2402,7 @@ As a content operator, I want Authority Manager to use editorial and operational
 
 ### US-107 — Provide an Operational Inicio / Action Inbox
 
-**Status:** Proposed / not started.
+**Status:** In progress — implemented (Vitest); Story accepted pending operator dense/empty Action Inbox walkthrough on desktop/mobile.
 
 **Description**
 

@@ -321,7 +321,7 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
   ) {
     const client = makeClient({ publicationState });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -358,7 +358,7 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
     const user = userEvent.setup();
     const client = makeClient({ publicationState: "queued" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -408,7 +408,7 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
       mutateToCancelledOnReal: true,
     });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />

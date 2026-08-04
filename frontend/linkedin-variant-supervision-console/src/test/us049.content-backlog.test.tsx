@@ -182,7 +182,7 @@ describe("US-049 Content backlog modal", () => {
   it("shows empty state and creates an item", async () => {
     const user = userEvent.setup();
     const client = createAppClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
@@ -230,7 +230,7 @@ describe("US-049 Content backlog modal", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
@@ -272,7 +272,7 @@ describe("US-049 Content backlog modal", () => {
           { status: 422, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");
@@ -292,7 +292,7 @@ describe("US-049 Content backlog modal", () => {
   it("gates mutations for read-only sessions", async () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
     const modal = await screen.findByTestId("content-backlog-modal");

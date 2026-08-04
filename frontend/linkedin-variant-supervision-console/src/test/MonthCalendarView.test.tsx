@@ -204,7 +204,7 @@ describe("MonthCalendarView dual-view UX", () => {
   it("navigates months, places items on local days, and focuses day chips", async () => {
     const client = createClient();
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
@@ -249,7 +249,7 @@ describe("MonthCalendarView dual-view UX", () => {
   it("keeps filters when switching Week ↔ Month", async () => {
     const client = createClient();
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
@@ -273,7 +273,7 @@ describe("MonthCalendarView dual-view UX", () => {
   it("surfaces hidden critical failures when filters exclude them", async () => {
     const client = createClient();
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {

@@ -271,7 +271,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
       sequence_blocking_variant_id: "technical-architect",
       sequence_block_reason: "earlier_variant_awaiting_publication",
     });
-    render(<App client={makeClient({ scheduleItems: [blocker, follower] })} />);
+    render(<App client={makeClient({ scheduleItems: [blocker, follower] })}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(2);
     });
@@ -336,7 +336,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
       sequence_blocking_variant_id: null,
       sequence_block_reason: "earlier_variant_awaiting_publication",
     });
-    render(<App client={makeClient({ scheduleItems: [follower] })} />);
+    render(<App client={makeClient({ scheduleItems: [follower] })}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -363,7 +363,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
       sequence_blocking_variant_id: "technical-architect",
       sequence_block_reason: "earlier_variant_awaiting_publication",
     });
-    render(<App client={makeClient({ scheduleItems: [follower] })} />);
+    render(<App client={makeClient({ scheduleItems: [follower] })}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -419,7 +419,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(2);
     });
@@ -514,7 +514,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(2);
     });
@@ -577,7 +577,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
       cadence_conflict_code: "linkedin_publish_blocked_cadence",
       cadence_earliest_feasible_at_utc: "2026-07-25T12:00:00Z",
     });
-    render(<App client={makeClient({ scheduleItems: [follower] })} />);
+    render(<App client={makeClient({ scheduleItems: [follower] })}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -626,7 +626,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
           scheduleItems: [blocker, follower],
           linkedinPublicationEnabled: false,
         })}
-      />,
+       initialWorkArea="calendario" />,
     );
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(2);
@@ -680,7 +680,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
             }),
           ],
         })}
-      />,
+       initialWorkArea="calendario" />,
     );
     await waitFor(() => {
       expect(screen.getAllByTestId("sequence-conflict-indicator").length).toBeGreaterThan(0);

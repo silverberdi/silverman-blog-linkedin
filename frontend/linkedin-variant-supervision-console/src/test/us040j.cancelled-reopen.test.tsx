@@ -146,7 +146,7 @@ describe("US-040J cancelled visibility + reopen", () => {
 
   it("shows calm cancelled chips on Week and Month (~1280 viewport)", async () => {
     const user = userEvent.setup();
-    render(<App client={makeClient()} />);
+    render(<App client={makeClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe("US-040J cancelled visibility + reopen", () => {
 
   it("cancelled EventModal answers what / why / what-next", async () => {
     const user = userEvent.setup();
-    render(<App client={makeClient()} />);
+    render(<App client={makeClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
     const chip = (
@@ -211,7 +211,7 @@ describe("US-040J cancelled visibility + reopen", () => {
       (i) => i.variant_id === "failed-cancel",
     );
     render(
-      <App client={makeClient(undefined, { schedule: buildSchedule(items) })} />,
+      <App client={makeClient(undefined, { schedule: buildSchedule(items) })}  initialWorkArea="calendario" />,
     );
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
@@ -256,7 +256,7 @@ describe("US-040J cancelled visibility + reopen", () => {
       return null;
     });
 
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     const chip = (
       await screen.findAllByTestId("week-event-chip")
@@ -312,7 +312,7 @@ describe("US-040J cancelled visibility + reopen", () => {
       return null;
     });
 
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     const chip = (
       await screen.findAllByTestId("week-event-chip")
@@ -340,7 +340,7 @@ describe("US-040J cancelled visibility + reopen", () => {
 
   it("read-only session cannot commit reopen", async () => {
     const user = userEvent.setup();
-    render(<App client={makeClient(undefined, { canMutate: false })} />);
+    render(<App client={makeClient(undefined, { canMutate: false })}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     const chip = (
       await screen.findAllByTestId("week-event-chip")
@@ -367,7 +367,7 @@ describe("US-040J cancelled visibility + reopen", () => {
         value: width,
       });
       window.dispatchEvent(new Event("resize"));
-      const { unmount } = render(<App client={makeClient()} />);
+      const { unmount } = render(<App client={makeClient()}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
       const chip = (

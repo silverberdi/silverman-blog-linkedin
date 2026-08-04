@@ -254,7 +254,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     const user = userEvent.setup();
     const client = makeClient({ publicationState: "pending" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -290,7 +290,7 @@ describe("US-084 calendar agreement after real postpone", () => {
       mutateScheduleOnRefresh: false,
     });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -334,7 +334,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const client = makeClient({ publicationState: "pending" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -385,7 +385,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const client = makeClient({ publicationState: "queued" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />

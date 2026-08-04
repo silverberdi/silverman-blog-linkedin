@@ -12,6 +12,7 @@ export const PUBLISH_DUE_PATH = "/publish-linkedin-due-variants";
 export const UPDATE_CALENDAR_SCHEDULE_PATH =
   "/editorial-calendar/update-item-schedule";
 export const GAP_OPERATOR_SETTINGS_PATH = "/flow-b/gap-operator-settings";
+export const CALENDAR_GAPS_PATH = "/flow-b/calendar-gaps";
 export const PENDING_APPROVAL_DRAFTS_PATH = "/flow-b/pending-approval-drafts";
 export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
 
@@ -324,6 +325,28 @@ export interface GapOperatorSettingsResponse extends GapOperatorSettingsDocument
 
 export interface GapOperatorSettingsPutRequest extends GapOperatorSettingsDocument {
   expected_row_version?: number | null;
+}
+
+/** US-077 detect-only calendar gaps (read-only). */
+export interface CalendarGapDayDto {
+  local_date: string;
+  weekday: string;
+  coverage_count: number;
+}
+
+export interface CalendarGapsResponse {
+  status: "gaps_found" | "no_gap" | "blocked" | string;
+  operator_timezone?: string | null;
+  settings_source?: string | null;
+  gap_trigger_enabled?: boolean | null;
+  target_week?: Record<string, string> | null;
+  gaps: CalendarGapDayDto[];
+  min_lead_days?: number | null;
+  gap_posts_threshold?: number | null;
+  gap_scan_mode?: string | null;
+  read_only?: boolean;
+  observed_at_utc?: string;
+  errors?: string[];
 }
 
 /** US-080 Flow B pending-approval draft presentation. */

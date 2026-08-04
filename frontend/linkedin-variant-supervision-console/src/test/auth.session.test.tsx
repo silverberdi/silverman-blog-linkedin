@@ -108,7 +108,7 @@ function Harness({
   openEditor?: boolean;
 }) {
   return (
-    <SupervisionStoreProvider client={client}>
+    <SupervisionStoreProvider client={client} initialWorkArea="calendario">
       <AppShell>
         <EditorOpener open={Boolean(openEditor)} />
         <ScheduleEditorPanel />

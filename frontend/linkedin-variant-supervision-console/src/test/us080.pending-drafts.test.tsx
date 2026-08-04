@@ -221,7 +221,7 @@ describe("US-080 Flow B pending drafts modal", () => {
   it("presents pending draft with discovery and gap fields", async () => {
     const user = userEvent.setup();
     const client = createAppClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
@@ -275,7 +275,7 @@ describe("US-080 Flow B pending drafts modal", () => {
         );
       },
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
@@ -314,7 +314,7 @@ describe("US-080 Flow B pending drafts modal", () => {
         );
       },
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
@@ -353,7 +353,7 @@ describe("US-080 Flow B pending drafts modal", () => {
           { status: 422, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
@@ -373,7 +373,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     const user = userEvent.setup();
     // Switch shell to Commit so reject persists in mock
     const client = createAppClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(await screen.findByTestId("shell-dry-run-default"));
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
@@ -400,7 +400,7 @@ describe("US-080 Flow B pending drafts modal", () => {
       listDrafts: () =>
         new Response(JSON.stringify({ detail: "Unauthorized" }), { status: 401 }),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {
@@ -411,7 +411,7 @@ describe("US-080 Flow B pending drafts modal", () => {
   it("disables approve/reject for read-only sessions", async () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
     const modal = await screen.findByTestId("flow-b-drafts-modal");
     await waitFor(() => {

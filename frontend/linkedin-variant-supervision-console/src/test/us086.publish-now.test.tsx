@@ -426,7 +426,7 @@ describe("US-086 EventModal publish now for En espera de envío and Scheduled", 
   ) {
     const client = makeClient({ ...clientOpts, publicationState });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />

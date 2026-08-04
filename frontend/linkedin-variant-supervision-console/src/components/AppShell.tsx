@@ -9,6 +9,7 @@ import { ContentBacklogModal } from "./ContentBacklogModal";
 import { FiltersModal } from "./FiltersModal";
 import { FlowBPendingDraftsModal } from "./FlowBPendingDraftsModal";
 import { GapSettingsModal } from "./GapSettingsModal";
+import { InicioActionInbox } from "./InicioActionInbox";
 import { PrimaryNav } from "./PrimaryNav";
 import { StatusSummary } from "./StatusSummary";
 import { ToastHost } from "./ToastHost";
@@ -312,7 +313,11 @@ export function AppShell({
           ) : null}
 
           {activeWorkArea === "inicio" ? (
-            <WorkAreaScaffold area="inicio" />
+            <InicioActionInbox
+              onSelectWorkArea={selectWorkArea}
+              onOpenDrafts={() => setFlowBDraftsOpen(true)}
+              onOpenBacklog={() => setContentBacklogOpen(true)}
+            />
           ) : null}
           {activeWorkArea === "articulos" ? (
             <WorkAreaScaffold area="articulos" />

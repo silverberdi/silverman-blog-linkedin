@@ -262,18 +262,23 @@ export function SupervisionStoreProvider({
   children,
   client = apiClient,
   initialSessionState,
+  initialWorkArea,
   googleAuthEnabled = false,
 }: {
   children: ReactNode;
   client?: SupervisionApiClient;
   initialSessionState?: SessionState;
+  /** US-107 deep-link / restore override for default Inicio landing. */
+  initialWorkArea?: WorkArea;
   /** When true, session banners use Google OIDC copy (US-097). */
   googleAuthEnabled?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<SupervisionSnapshot | null>(null);
   const [scheduleSnapshot, setScheduleSnapshot] =
     useState<ScheduleSnapshot | null>(null);
-  const [activeWorkArea, setActiveWorkArea] = useState<WorkArea>("calendario");
+  const [activeWorkArea, setActiveWorkArea] = useState<WorkArea>(
+    initialWorkArea ?? "inicio",
+  );
   const [activeView, setActiveViewState] = useState<ConsoleView>("week");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [monthCursor, setMonthCursor] = useState<MonthCursor>(currentLocalMonth);

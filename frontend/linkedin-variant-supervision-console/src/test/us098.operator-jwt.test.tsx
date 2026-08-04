@@ -145,7 +145,7 @@ describe("US-098 operator JWT console path", () => {
         client={client}
         initialSessionState="authenticated"
         googleAuthEnabled
-      >
+       initialWorkArea="calendario">
         <Probe />
       </SupervisionStoreProvider>,
     );

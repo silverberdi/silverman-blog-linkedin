@@ -176,7 +176,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       scheduled_at_utc: weekAnchoredIso(2),
       sequence_conflict: false,
     });
-    render(<App client={makeClient([conflicted, clear])} />);
+    render(<App client={makeClient([conflicted, clear])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
@@ -227,7 +227,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       sequence_blocking_variant_id: "technical-architect",
       sequence_block_reason: "earlier_variant_awaiting_publication",
     });
-    render(<App client={makeClient([conflicted])} />);
+    render(<App client={makeClient([conflicted])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
@@ -248,7 +248,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       title: "Clear only",
       sequence_conflict: false,
     });
-    render(<App client={makeClient([clear])} />);
+    render(<App client={makeClient([clear])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -270,7 +270,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       sequence_blocking_variant_id: null,
       sequence_block_reason: "earlier_variant_awaiting_publication",
     });
-    render(<App client={makeClient([conflicted])} />);
+    render(<App client={makeClient([conflicted])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -328,7 +328,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       schedule_editable: false,
     });
     render(
-      <App client={makeClient([sequenceOnly, cadenceOnly, both, failed])} />,
+      <App client={makeClient([sequenceOnly, cadenceOnly, both, failed])}  initialWorkArea="calendario" />,
     );
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(4);
@@ -387,7 +387,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
           i === 0 ? "earlier_variant_awaiting_publication" : null,
       }),
     );
-    render(<App client={makeClient(items)} />);
+    render(<App client={makeClient(items)}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(3);
     });
@@ -416,7 +416,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       sequence_blocking_variant_id: "technical-architect",
       sequence_block_reason: "earlier_variant_awaiting_publication",
     });
-    render(<App client={makeClient([conflicted])} />);
+    render(<App client={makeClient([conflicted])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });

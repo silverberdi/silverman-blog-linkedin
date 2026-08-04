@@ -17,6 +17,7 @@ import {
   CANCEL_PATH,
   CORRECT_PATH,
   DEFER_PATH,
+  CALENDAR_GAPS_PATH,
   EDITORIAL_CONTENT_BACKLOG_PATH,
   GAP_OPERATOR_SETTINGS_PATH,
   PENDING_APPROVAL_DRAFTS_PATH,
@@ -26,6 +27,7 @@ import {
   REPLAN_CADENCE_PATH,
   SCHEDULE_VISIBILITY_PATH,
   UPDATE_CALENDAR_SCHEDULE_PATH,
+  type CalendarGapsResponse,
   type CancelVariantRequest,
   type CalendarScheduleUpdateResult,
   type CorrectVariantRequest,
@@ -244,6 +246,17 @@ export class SupervisionApiClient {
       );
     }
     return result;
+  }
+
+  async getCalendarGaps(): Promise<CalendarGapsResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<CalendarGapsResponse>(CALENDAR_GAPS_PATH, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        ...headers,
+      },
+    });
   }
 
   async getGapOperatorSettings(): Promise<GapOperatorSettingsResponse> {

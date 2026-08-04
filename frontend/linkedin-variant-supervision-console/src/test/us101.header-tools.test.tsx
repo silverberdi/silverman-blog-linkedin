@@ -87,7 +87,7 @@ describe("US-101 secondary header actions in Tools menu", () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     expect(screen.getByTestId("affordance-nav")).toBeInTheDocument();
     expect(screen.getByTestId("header-filters-btn")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("US-101 secondary header actions in Tools menu", () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
       expect(screen.getByTestId("enablement-chip")).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe("US-101 secondary header actions in Tools menu", () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
-    render(<App client={client} deploymentEnvironment="uat" />);
+    render(<App client={client} deploymentEnvironment="uat"  initialWorkArea="calendario" />);
 
     expect(screen.getByTestId("deployment-environment-badge")).toHaveTextContent(
       "UAT",

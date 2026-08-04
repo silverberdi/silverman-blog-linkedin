@@ -114,7 +114,7 @@ describe("viewport validation", () => {
       value: 1280,
     });
     const user = userEvent.setup();
-    const { getByTestId, unmount } = render(<App client={createClient()} />);
+    const { getByTestId, unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
     expect(getByTestId("app-shell")).toBeInTheDocument();
     expect(getByTestId("week-view")).toBeInTheDocument();
     expect(getByTestId("view-week")).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("viewport validation", () => {
       value: 375,
     });
     const user = userEvent.setup();
-    const { getByTestId, unmount } = render(<App client={createClient()} />);
+    const { getByTestId, unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
     expect(getByTestId("app-shell")).toBeInTheDocument();
     expect(getByTestId("week-view")).toBeInTheDocument();
     expect(getByTestId("load-btn")).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe("viewport validation", () => {
     });
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
     const user = userEvent.setup();
-    const { getByTestId, unmount } = render(<App client={client} />);
+    const { getByTestId, unmount } = render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(getByTestId("load-btn"));
     await waitFor(() => {

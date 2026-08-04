@@ -23,18 +23,22 @@ export default function App({
   client,
   deploymentEnvironment,
   initialSessionState,
+  initialWorkArea,
   googleAuthEnabled = false,
 }: {
   client?: SupervisionApiClient;
   /** Set when separated UI↔API pairing succeeds (US-094). */
   deploymentEnvironment?: DeploymentEnvironment;
   initialSessionState?: import("./api/session").SessionState;
+  /** US-107 deep link / restore — defaults to Inicio when omitted. */
+  initialWorkArea?: import("./models/workArea").WorkArea;
   googleAuthEnabled?: boolean;
 } = {}) {
   return (
     <SupervisionStoreProvider
       client={client}
       initialSessionState={initialSessionState}
+      initialWorkArea={initialWorkArea}
       googleAuthEnabled={googleAuthEnabled}
     >
       <AppShell deploymentEnvironment={deploymentEnvironment}>
