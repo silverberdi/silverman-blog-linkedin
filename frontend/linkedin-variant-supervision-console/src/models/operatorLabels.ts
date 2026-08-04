@@ -10,6 +10,11 @@ export const OPERATOR_ENTITY = {
   flowState: "Estado del flujo",
 } as const;
 
+/** US-111 — operator channel cue (not raw wire `blog` / `linkedin` alone). */
+export function scheduleChannelLabel(channel: "blog" | "linkedin"): string {
+  return channel === "blog" ? "Blog" : "LinkedIn";
+}
+
 /** Attention / system framing labels (map only when evidence exists). */
 export const OPERATOR_ATTENTION_LABEL = {
   blocked: "Bloqueada",

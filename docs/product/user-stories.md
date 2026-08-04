@@ -2499,7 +2499,7 @@ As a content operator, I want a LinkedIn Health area that separates LinkedIn con
 
 ### US-111 — Improve Calendar as an Operational Planning Surface
 
-**Status:** Proposed / not started.
+**Status:** In progress — implemented (Vitest); Story accepted pending operator desktop/mobile visual walkthrough.
 
 **Description**
 
@@ -2507,21 +2507,21 @@ As a content operator, I want the calendar to work as a real planning and contro
 
 **Acceptance criteria**
 
-- [ ] Existing Month and Week views continue to coexist and remain reachable from **Calendario**.
-- [ ] Month view supports selecting a day and showing a side agenda or bottom sheet listing that day’s blog and LinkedIn items in chronological/operator-useful order.
-- [ ] Week view remains useful for near-term operation and must not regress current chip interactions, density cues, sequence/cadence warnings, or event modal access.
-- [ ] Calendar items clearly distinguish channel and state: blog item, LinkedIn scheduled, LinkedIn waiting to send, LinkedIn live, failed, blocked, cancelled, deferred, and draft/backlog placeholders only when supported.
-- [ ] From a calendar item, the operator can open the relevant Publication detail or Article detail and perform eligible existing actions: reschedule, cancel, reopen, publish now, open blocker, or open recovery/health when relevant.
-- [ ] Calendar density warnings continue to use authoritative schedule data and must not be hidden by filters without a visible cue for hidden critical issues.
-- [ ] Calendar must show local operator date/time (`America/Bogota` unless configured otherwise) clearly enough to avoid UTC confusion.
-- [ ] Rescheduling from the calendar preserves US-083 dry-run vs commit honesty and US-084/US-088/US-089 cadence/density/shift-forward rules.
-- [ ] Calendar empty states explain whether there is truly no schedule or whether filters hid items.
-- [ ] UX: month cells remain readable at realistic density and do not become tiny unreadable text blocks; selected-day agenda carries details.
-- [ ] UX: on mobile, selected-day agenda uses a bottom sheet/drawer pattern with touch-friendly actions; month grid remains navigable.
-- [ ] UX: quick actions must not overload event chips; primary chip action opens details, secondary actions live in detail/agenda.
-- [ ] No drag-and-drop is required unless explicitly implemented with keyboard/touch fallback and existing scheduling guardrails; if omitted, the UI must still provide efficient reschedule controls.
-- [ ] No new scheduler/publish logic is introduced in the frontend; backend remains source of truth.
-- [ ] Evidence includes tests for month/week coexistence, selected-day agenda, item state labels, local time, hidden critical cue, reschedule guardrails, empty/filter states, and desktop/mobile visual walkthroughs.
+- [x] Existing Month and Week views continue to coexist and remain reachable from **Calendario**. — Demonstrated: Vitest `us111.calendar-planning-surface.test.tsx` Month/Week under Calendario.
+- [x] Month view supports selecting a day and showing a side agenda or bottom sheet listing that day’s blog and LinkedIn items in chronological/operator-useful order. — Demonstrated: SelectedDayAgenda from day select / “+N more”.
+- [x] Week view remains useful for near-term operation and must not regress current chip interactions, density cues, sequence/cadence warnings, or event modal access. — Demonstrated: Week chips → EventModal preserved; regression suites pass.
+- [x] Calendar items clearly distinguish channel and state: blog item, LinkedIn scheduled, LinkedIn waiting to send, LinkedIn live, failed, blocked, cancelled, deferred, and draft/backlog placeholders only when supported. — Demonstrated: Blog/LinkedIn channel labels + Spanish state pills on chips/agenda; no invented draft placeholders.
+- [x] From a calendar item, the operator can open the relevant Publication detail or Article detail and perform eligible existing actions: reschedule, cancel, reopen, publish now, open blocker, or open recovery/health when relevant. — Demonstrated: EventModal + Abrir Artículo / Recovery / Health destinations; ScheduleEditor dry-run path.
+- [x] Calendar density warnings continue to use authoritative schedule data and must not be hidden by filters without a visible cue for hidden critical issues. — Demonstrated: unfiltered density cues + hidden-critical banner/status.
+- [x] Calendar must show local operator date/time (`America/Bogota` unless configured otherwise) clearly enough to avoid UTC confusion. — Demonstrated: agenda local-time rows + timezone cue (US-040I helpers).
+- [x] Rescheduling from the calendar preserves US-083 dry-run vs commit honesty and US-084/US-088/US-089 cadence/density/shift-forward rules. — Demonstrated: ScheduleEditor dry-run default from calendar EventModal; existing worker APIs only.
+- [x] Calendar empty states explain whether there is truly no schedule or whether filters hid items. — Demonstrated: agenda empty vs filter-hidden + clear filters.
+- [x] UX: month cells remain readable at realistic density and do not become tiny unreadable text blocks; selected-day agenda carries details. — Demonstrated: +N more → agenda; compact chips.
+- [x] UX: on mobile, selected-day agenda uses a bottom sheet/drawer pattern with touch-friendly actions; month grid remains navigable. — Demonstrated: CSS mobile sheet pattern; Vitest coverage of agenda open.
+- [x] UX: quick actions must not overload event chips; primary chip action opens details, secondary actions live in detail/agenda. — Demonstrated: chip → EventModal; secondary in agenda/EventModal.
+- [x] No drag-and-drop is required unless explicitly implemented with keyboard/touch fallback and existing scheduling guardrails; if omitted, the UI must still provide efficient reschedule controls. — Demonstrated: no DnD; ScheduleEditor reschedule retained.
+- [x] No new scheduler/publish logic is introduced in the frontend; backend remains source of truth. — Demonstrated: no new worker routes; existing schedule-visibility + mutation endpoints.
+- [ ] Evidence includes tests for month/week coexistence, selected-day agenda, item state labels, local time, hidden critical cue, reschedule guardrails, empty/filter states, and desktop/mobile visual walkthroughs. — Vitest complete; desktop/mobile visual walkthrough still required for Story accepted.
 
 ### US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas
 

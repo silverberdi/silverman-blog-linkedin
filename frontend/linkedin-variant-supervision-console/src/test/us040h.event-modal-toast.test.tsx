@@ -265,5 +265,7 @@ describe("US-040H event modal + toast feedback", () => {
     expect(screen.queryByTestId("month-day-chip-list")).toBeNull();
     expect(screen.queryByTestId("event-modal")).toBeNull();
     expect(screen.queryByTestId("list-view")).toBeNull();
+    // US-111: controlled SelectedDayAgenda is allowed; uncontrolled dump is not.
+    expect(screen.getByTestId("selected-day-agenda")).toBeInTheDocument();
   });
 });

@@ -134,6 +134,10 @@ interface SupervisionStoreValue {
   setWeekCursor: (cursor: WeekCursor) => void;
   selectedDayKey: string | null;
   setSelectedDayKey: (dayKey: string | null) => void;
+  /** US-111 — controlled SelectedDayAgenda open state. */
+  dayAgendaOpen: boolean;
+  openDayAgenda: (dayKey: string) => void;
+  closeDayAgenda: () => void;
   selectedItemId: string | null;
   setSelectedItemId: (itemId: string | null) => void;
   eventModalItemId: string | null;
@@ -312,7 +316,24 @@ export function SupervisionStoreProvider({
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [monthCursor, setMonthCursor] = useState<MonthCursor>(currentLocalMonth);
   const [weekCursor, setWeekCursor] = useState<WeekCursor>(currentLocalWeek);
-  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const [selectedDayKey, setSelectedDayKeyState] = useState<string | null>(null);
+  const [dayAgendaOpen, setDayAgendaOpen] = useState(false);
+
+  const setSelectedDayKey = useCallback((dayKey: string | null) => {
+    setSelectedDayKeyState(dayKey);
+    if (!dayKey) {
+      setDayAgendaOpen(false);
+    }
+  }, []);
+
+  const openDayAgenda = useCallback((dayKey: string) => {
+    setSelectedDayKeyState(dayKey);
+    setDayAgendaOpen(true);
+  }, []);
+
+  const closeDayAgenda = useCallback(() => {
+    setDayAgendaOpen(false);
+  }, []);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [eventModalItemId, setEventModalItemId] = useState<string | null>(null);
   const [eventModalEntry, setEventModalEntry] = useState<"week" | "month">(
@@ -829,7 +850,7 @@ export function SupervisionStoreProvider({
 
       if (activeView === "month") {
         setMonthCursor(monthCursorFromDayKey(dayKey));
-        setSelectedDayKey(dayKey);
+        openDayAgenda(dayKey);
       } else {
         setWeekCursor({ weekStartKey: sundayLocalWeekStart(dayKey) });
         setMonthCursor(monthCursorFromDayKey(dayKey));
@@ -837,7 +858,7 @@ export function SupervisionStoreProvider({
       }
       setSelectedItemId(next.itemId);
     },
-    [scheduleSnapshot, filters.channel, filters.campaignQuery, activeView],
+    [scheduleSnapshot, filters.channel, filters.campaignQuery, activeView, openDayAgenda, setSelectedDayKey],
   );
 
   const hiddenCriticalCount = useMemo(() => {
@@ -913,6 +934,9 @@ export function SupervisionStoreProvider({
       setWeekCursor,
       selectedDayKey,
       setSelectedDayKey,
+      dayAgendaOpen,
+      openDayAgenda,
+      closeDayAgenda,
       selectedItemId,
       setSelectedItemId,
       eventModalItemId,
@@ -980,6 +1004,9 @@ export function SupervisionStoreProvider({
       monthCursor,
       weekCursor,
       selectedDayKey,
+      dayAgendaOpen,
+      openDayAgenda,
+      closeDayAgenda,
       selectedItemId,
       eventModalItemId,
       eventModalEntry,

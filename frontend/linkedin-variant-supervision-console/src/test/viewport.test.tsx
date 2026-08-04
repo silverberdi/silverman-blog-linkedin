@@ -197,11 +197,12 @@ describe("viewport validation", () => {
     await waitFor(() => {
       expect(getByTestId("month-calendar-view")).toBeInTheDocument();
     });
-    // Mobile keeps in-cell chips clickable (no day-agenda dump).
+    // Mobile keeps in-cell chips clickable; controlled SelectedDayAgenda is separate from chip → EventModal.
     await user.click(getByTestId("schedule-open-month"));
     await waitFor(() => {
       expect(getByTestId("event-modal")).toBeInTheDocument();
     });
+    expect(document.querySelector("[data-testid='month-day-focus']")).toBeNull();
     await user.click(getByTestId("row-defer"));
     await waitFor(() => {
       expect(getByTestId("schedule-editor-panel")).toBeInTheDocument();

@@ -47,6 +47,7 @@ import {
   SEQUENCE_RESOLVE_UNRESOLVED_COPY,
   resolveSequenceBlockingSibling,
 } from "../models/sequenceResolveGuidance";
+import { OPERATOR_ENTITY, scheduleChannelLabel } from "../models/operatorLabels";
 import { useSupervisionStore } from "../models/store";
 import type { PublishDueVariantResult } from "../api/types";
 
@@ -91,6 +92,11 @@ export function EventModal() {
     scheduleEditorTarget,
     canMutate,
     eventModalEntry,
+    setActiveWorkArea,
+    setSelectedArticleId,
+    setSistemaRecoveryFocus,
+    setSistemaHealthFocus,
+    setSelectedRecoveryCampaignId,
   } = useSupervisionStore();
 
   const titleId = useId();
@@ -720,13 +726,12 @@ export function EventModal() {
     return (
       <>
         <p className="item-detail-status" data-testid={testId}>
-          <span
-            className="status-pill"
-            style={{ backgroundColor: item.statusColor }}
-          >
+          <span className="status-pill" style={{ backgroundColor: item.statusColor }}>
             {label}
           </span>{" "}
-          <span className="mono">{item.channel}</span>
+          <span data-testid="event-modal-channel">
+            {scheduleChannelLabel(item.channel)}
+          </span>
           {item.audience ? (
             <>
               {" · "}
@@ -1353,6 +1358,20 @@ export function EventModal() {
                     Reopen &amp; reschedule
                   </button>
                 )}
+                {item.campaignId ? (
+                  <button
+                    type="button"
+                    className="row-action"
+                    data-testid="event-modal-open-article"
+                    onClick={() => {
+                      setSelectedArticleId(item.campaignId!);
+                      setActiveWorkArea("articulos");
+                      closeEventModal();
+                    }}
+                  >
+                    Abrir {OPERATOR_ENTITY.article}
+                  </button>
+                ) : null}
               </div>
 
               <details
@@ -1494,6 +1513,57 @@ export function EventModal() {
                     Publish now
                   </button>
                 )}
+                {item.campaignId ? (
+                  <button
+                    type="button"
+                    className="row-action"
+                    data-testid="event-modal-open-article"
+                    onClick={() => {
+                      setSelectedArticleId(item.campaignId!);
+                      setActiveWorkArea("articulos");
+                      closeEventModal();
+                    }}
+                  >
+                    Abrir {OPERATOR_ENTITY.article}
+                  </button>
+                ) : null}
+                {(item.critical ||
+                  item.blocked ||
+                  item.publicationState === "failed" ||
+                  item.publicationState === "blocked") &&
+                item.campaignId ? (
+                  <button
+                    type="button"
+                    className="row-action"
+                    data-testid="event-modal-open-recovery"
+                    onClick={() => {
+                      setSelectedRecoveryCampaignId(item.campaignId!);
+                      setSistemaRecoveryFocus(true);
+                      setActiveWorkArea("sistema");
+                      closeEventModal();
+                    }}
+                  >
+                    Abrir Recovery
+                  </button>
+                ) : null}
+                {item.channel === "linkedin" &&
+                (item.critical ||
+                  item.blocked ||
+                  item.publicationState === "failed" ||
+                  item.publicationState === "blocked") ? (
+                  <button
+                    type="button"
+                    className="row-action"
+                    data-testid="event-modal-open-health"
+                    onClick={() => {
+                      setSistemaHealthFocus(true);
+                      setActiveWorkArea("sistema");
+                      closeEventModal();
+                    }}
+                  >
+                    LinkedIn Health
+                  </button>
+                ) : null}
               </div>
               <details
                 className="diagnostics-details"

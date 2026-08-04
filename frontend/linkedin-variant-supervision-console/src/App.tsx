@@ -1,6 +1,7 @@
 import { AppShell } from "./components/AppShell";
 import { EventModal } from "./components/EventModal";
 import { MonthCalendarView } from "./components/MonthCalendarView";
+import { SelectedDayAgenda } from "./components/SelectedDayAgenda";
 import { WeekView } from "./components/WeekView";
 import {
   SupervisionStoreProvider,
@@ -14,7 +15,13 @@ function ConsoleBody() {
   return (
     <>
       <EventModal />
-      {activeView === "month" ? <MonthCalendarView /> : <WeekView />}
+      <div
+        className="calendario-planning-layout"
+        data-testid="calendario-planning-layout"
+      >
+        {activeView === "month" ? <MonthCalendarView /> : <WeekView />}
+        <SelectedDayAgenda />
+      </div>
     </>
   );
 }

@@ -15,6 +15,7 @@ import {
   densityCueLevel,
   isDensityMember,
 } from "../models/localDayDensity";
+import { scheduleChannelLabel } from "../models/operatorLabels";
 import {
   publicationStateLabel,
   type ScheduleItem,
@@ -35,9 +36,10 @@ function compactBadgeClass(item: ScheduleItem): string {
 }
 
 /**
- * First-class Month calendar density view (US-040B / US-040G secondary).
- * Event chips open EventModal (US-040H). Day click is light focus only —
- * no multi-item day-agenda dump. Operator-local day placement (US-040I).
+ * First-class Month calendar density view (US-040B / US-040G secondary / US-111).
+ * Event chips open EventModal (US-040H). Day chrome / empty cell / “+N more”
+ * opens controlled SelectedDayAgenda (US-111) — not an uncontrolled multi-item dump.
+ * Operator-local day placement (US-040I).
  */
 export function MonthCalendarView() {
   const {
@@ -55,6 +57,7 @@ export function MonthCalendarView() {
     loadScheduleForMonths,
     loading,
     openEventModal,
+    openDayAgenda,
   } = useSupervisionStore();
 
   useEffect(() => {
@@ -130,8 +133,15 @@ export function MonthCalendarView() {
   function goThisMonth() {
     const today = todayLocalDayKey();
     setMonthCursor(currentLocalMonth());
-    setSelectedDayKey(today);
+    openDayAgenda(today);
     setWeekCursor({ weekStartKey: sundayLocalWeekStart(today) });
+  }
+
+  function selectDay(dayKey: string, dayItems: ScheduleItem[]) {
+    openDayAgenda(dayKey);
+    if (dayItems[0]) {
+      setSelectedItemId(dayItems[0].itemId);
+    }
   }
 
   return (
@@ -180,7 +190,8 @@ export function MonthCalendarView() {
 
       <p className="sup-meta compact-help" data-testid="calendar-tz-note">
         Local calendar date placement
-        {tzCue ? ` (${tzCue})` : ""}. Select a chip to open the event modal.
+        {tzCue ? ` (${tzCue})` : ""}. Select a day for the agenda; select a chip
+        to open the event modal.
       </p>
 
       {scheduleSnapshot?.issues && scheduleSnapshot.issues.length > 0 && (
@@ -266,19 +277,11 @@ export function MonthCalendarView() {
               role="button"
               tabIndex={0}
               aria-pressed={isSelected}
-              onClick={() => {
-                setSelectedDayKey(dayKey);
-                if (dayItems[0]) {
-                  setSelectedItemId(dayItems[0].itemId);
-                }
-              }}
+              onClick={() => selectDay(dayKey, dayItems)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  setSelectedDayKey(dayKey);
-                  if (dayItems[0]) {
-                    setSelectedItemId(dayItems[0].itemId);
-                  }
+                  selectDay(dayKey, dayItems);
                 }
               }}
             >
@@ -376,7 +379,12 @@ export function MonthCalendarView() {
                             S
                           </span>
                         ) : null}{" "}
-                        <span className="mono">{item.channel}</span>{" "}
+                        <span
+                          className="cal-channel-label"
+                          data-testid="cal-channel-label"
+                        >
+                          {scheduleChannelLabel(item.channel)}
+                        </span>{" "}
                         <span className="title-cell">
                           {item.title || item.variantId || item.campaignId}
                         </span>
@@ -385,7 +393,17 @@ export function MonthCalendarView() {
                   ))}
                   {dayItems.length > 3 && (
                     <li className="calendar-more">
-                      +{dayItems.length - 3} more
+                      <button
+                        type="button"
+                        className="calendar-more-btn"
+                        data-testid="calendar-day-more"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          selectDay(dayKey, dayItems);
+                        }}
+                      >
+                        +{dayItems.length - 3} more
+                      </button>
                     </li>
                   )}
                 </ul>

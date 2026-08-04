@@ -2634,6 +2634,83 @@ td {
   padding: 1rem;
 }
 
+.calendario-planning-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: 1rem;
+  align-items: start;
+}
+
+.calendario-planning-layout:has(.selected-day-agenda-root:empty),
+.calendario-planning-layout:not(:has(.selected-day-agenda-root)) {
+  grid-template-columns: 1fr;
+}
+
+/* When agenda closed, SelectedDayAgenda returns null — single column. */
+.calendario-planning-layout:not(:has([data-testid="selected-day-agenda"])) {
+  grid-template-columns: 1fr;
+}
+
+.selected-day-agenda-root {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 5;
+}
+
+.selected-day-agenda-backdrop {
+  display: none;
+}
+
+.selected-day-agenda {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(17, 24, 35, 0.96);
+  box-shadow: var(--shadow);
+  max-height: min(80vh, 52rem);
+  overflow: auto;
+}
+
+.selected-day-agenda-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.selected-day-agenda-row-primary {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.selected-day-agenda-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.calendar-more-btn {
+  background: transparent;
+  border: 0;
+  color: var(--quiet);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+
+.cal-channel-label {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
 .agenda-list {
   display: grid;
   gap: 0.75rem;
@@ -2882,6 +2959,40 @@ footer {
 
   .detail-drawer {
     position: static;
+  }
+
+  .calendario-planning-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .selected-day-agenda-root {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .selected-day-agenda-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+  }
+
+  .selected-day-agenda {
+    position: relative;
+    z-index: 1;
+    border-radius: 16px 16px 0 0;
+    max-height: min(78vh, 40rem);
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .selected-day-agenda-secondary .row-action {
+    min-height: 2.5rem;
   }
 }
 

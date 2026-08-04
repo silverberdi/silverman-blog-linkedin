@@ -17,6 +17,7 @@ import {
   densityCueLevel,
   isDensityMember,
 } from "../models/localDayDensity";
+import { scheduleChannelLabel } from "../models/operatorLabels";
 import {
   publicationStateLabel,
   type ScheduleItem,
@@ -298,7 +299,12 @@ export function WeekView() {
                             item.itemId}
                         </span>
                         <span className="week-chip-meta">
-                          <span className="mono">{item.channel}</span>
+                          <span
+                            className="cal-channel-label"
+                            data-testid="cal-channel-label"
+                          >
+                            {scheduleChannelLabel(item.channel)}
+                          </span>
                           {" · "}
                           <span className="mono">
                             {formatLocalTime(item.scheduledAtUtc)}
