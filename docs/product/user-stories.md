@@ -2525,7 +2525,7 @@ As a content operator, I want the calendar to work as a real planning and contro
 
 ### US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas
 
-**Status:** Proposed / not started.
+**Status:** Implemented (Vitest) — Story accepted pending operator desktop/mobile visual walkthrough for Drafts IA and Backlog.
 
 **Description**
 
@@ -2533,15 +2533,15 @@ As a content operator, I want AI drafts and editorial backlog to be first-class 
 
 **Acceptance criteria**
 
-- [ ] **Drafts IA** is a first-class navigation destination or work area showing pending Flow B blog drafts with title/topic, origin/gap context when available, image presence, approval status, and next action.
-- [ ] Draft detail supports existing safe actions: preview draft, approve/reject, promote approved draft to ready when eligible, and open related calendar/gap context when available.
-- [ ] Drafts IA clearly communicates that approving/promoting the blog is the mandatory Flow B human gate; it MUST NOT imply a second mandatory LinkedIn review gate after promotion.
-- [ ] **Backlog** is a first-class navigation destination or work area showing editorial backlog items with priority, rank, dependencies, status, target date, audience/objective/format fields, and planning notes where available.
-- [ ] Backlog workflows preserve existing capabilities: create/update, dependency validation, reorder/rank changes, and filtering by status/priority/date where useful.
-- [ ] Drafts and Backlog can link to calendar planning context where data exists, but they MUST NOT auto-mutate Flow B discovery, draft generation, Flow A scheduling, or LinkedIn publication without explicit operator action and existing backend support.
-- [ ] Gap settings may remain in **Sistema** or settings, but Drafts IA and Backlog must not depend on the operator discovering a generic Tools overflow menu.
-- [ ] UX: Drafts IA and Backlog each have purposeful empty states with next safe step, not generic “no data.”
-- [ ] UX: list/detail patterns use modern dense admin design, not oversized modal-only experiences that make routine work feel temporary.
-- [ ] UX: mobile flows allow reading a draft/backlog item and taking primary action without horizontal scrolling or cramped buttons.
-- [ ] No existing Flow B or backlog backend contract is broken; no new mandatory dependency from Flow B discovery/draft/gap-trigger to backlog is introduced.
-- [ ] Evidence includes tests that Drafts IA and Backlog are reachable from primary navigation, existing approve/reject/promote and backlog create/update/reorder still work, empty states are clear, and mobile/desktop walkthroughs cover both areas.
+- [x] **Drafts IA** is a first-class navigation destination or work area showing pending Flow B blog drafts with title/topic, origin/gap context when available, image presence, approval status, and next action. — Demonstrated: `DraftsIaWorkArea`; Vitest `us112.*` / `us080.*`.
+- [x] Draft detail supports existing safe actions: preview draft, approve/reject, promote approved draft to ready when eligible, and open related calendar/gap context when available. — Demonstrated: existing pending-approval endpoints; calendar link navigation-only.
+- [x] Drafts IA clearly communicates that approving/promoting the blog is the mandatory Flow B human gate; it MUST NOT imply a second mandatory LinkedIn review gate after promotion. — Demonstrated: scope note + Vitest human-gate assertions.
+- [x] **Backlog** is a first-class navigation destination or work area showing editorial backlog items with priority, rank, dependencies, status, target date, audience/objective/format fields, and planning notes where available. — Demonstrated: `BacklogWorkArea`; Vitest `us112.*` / `us049.*` / `us050.*`.
+- [x] Backlog workflows preserve existing capabilities: create/update, dependency validation, reorder/rank changes, and filtering by status/priority/date where useful. — Demonstrated: existing backlog HTTP + client-side filters.
+- [x] Drafts and Backlog can link to calendar planning context where data exists, but they MUST NOT auto-mutate Flow B discovery, draft generation, Flow A scheduling, or LinkedIn publication without explicit operator action and existing backend support. — Demonstrated: navigation-only calendar links.
+- [x] Gap settings may remain in **Sistema** or settings, but Drafts IA and Backlog must not depend on the operator discovering a generic Tools overflow menu. — Demonstrated: primary nav work areas; Gap settings remain Tools/Sistema.
+- [x] UX: Drafts IA and Backlog each have purposeful empty states with next safe step, not generic “no data.” — Demonstrated: Vitest empty-state coverage.
+- [x] UX: list/detail patterns use modern dense admin design, not oversized modal-only experiences that make routine work feel temporary. — Demonstrated: work areas replace modal-primary path.
+- [x] UX: mobile flows allow reading a draft/backlog item and taking primary action without horizontal scrolling or cramped buttons. — Demonstrated: mobile list/detail swap + full-width primary actions CSS; Vitest primary-action class coverage.
+- [x] No existing Flow B or backlog backend contract is broken; no new mandatory dependency from Flow B discovery/draft/gap-trigger to backlog is introduced. — Demonstrated: no new worker routes; frontend-only work areas.
+- [ ] Evidence includes tests that Drafts IA and Backlog are reachable from primary navigation, existing approve/reject/promote and backlog create/update/reorder still work, empty states are clear, and mobile/desktop walkthroughs cover both areas. — Vitest complete; desktop/mobile visual walkthrough still required for Story accepted.

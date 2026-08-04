@@ -23,14 +23,10 @@ import type { FlowBPendingDraftSummary } from "../api/types";
 
 export type InicioNavigateHandlers = {
   onSelectWorkArea: (area: WorkArea) => void;
-  onOpenDrafts: () => void;
-  onOpenBacklog: () => void;
 };
 
 export function InicioActionInbox({
   onSelectWorkArea,
-  onOpenDrafts,
-  onOpenBacklog,
 }: InicioNavigateHandlers) {
   const {
     snapshot,
@@ -46,6 +42,8 @@ export function InicioActionInbox({
     setActiveWorkArea,
     setSelectedArticleId,
     setArticleNotFoundId,
+    setSelectedDraftId,
+    setSelectedBacklogItemId,
     setSistemaHealthFocus,
     setSistemaRecoveryFocus,
     setSelectedRecoveryCampaignId,
@@ -186,12 +184,16 @@ export function InicioActionInbox({
         case "drafts_ia":
           setActiveWorkArea("drafts-ia");
           onSelectWorkArea("drafts-ia");
-          onOpenDrafts();
+          if (dest.draftId) {
+            setSelectedDraftId(dest.draftId);
+          }
           return;
         case "backlog":
           setActiveWorkArea("backlog");
           onSelectWorkArea("backlog");
-          onOpenBacklog();
+          if (dest.itemId) {
+            setSelectedBacklogItemId(dest.itemId);
+          }
           return;
         case "articulos":
           setActiveWorkArea("articulos");
@@ -246,11 +248,10 @@ export function InicioActionInbox({
     },
     [
       navigateDay,
-      onOpenBacklog,
-      onOpenDrafts,
       onSelectWorkArea,
       openEventModal,
       scheduleItems,
+      setActiveView,
       setActiveWorkArea,
       setArticleNotFoundId,
       setSistemaHealthFocus,
@@ -258,6 +259,8 @@ export function InicioActionInbox({
       setSelectedRecoveryCampaignId,
       setMonthCursor,
       setSelectedArticleId,
+      setSelectedBacklogItemId,
+      setSelectedDraftId,
       setSelectedDayKey,
       setWeekCursor,
       showHiddenCritical,

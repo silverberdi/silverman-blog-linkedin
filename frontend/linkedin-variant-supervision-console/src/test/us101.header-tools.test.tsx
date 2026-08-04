@@ -124,12 +124,12 @@ describe("US-101 secondary header actions in Tools menu", () => {
     await user.click(screen.getByTestId("gap-settings-modal-close"));
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
-    expect(await screen.findByTestId("content-backlog-modal")).toBeInTheDocument();
-    await user.click(screen.getByTestId("content-backlog-modal-close"));
+    expect(await screen.findByTestId("work-area-backlog")).toBeInTheDocument();
+    await user.click(screen.getByTestId("nav-calendario"));
 
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    expect(await screen.findByTestId("flow-b-drafts-modal")).toBeInTheDocument();
-    await user.click(screen.getByTestId("flow-b-drafts-close"));
+    expect(await screen.findByTestId("work-area-drafts-ia")).toBeInTheDocument();
+    await user.click(screen.getByTestId("nav-calendario"));
   });
 
   it("shows enablement detail inside Tools and keeps env badge without educational strip", async () => {

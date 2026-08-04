@@ -50,6 +50,8 @@ export interface ActionInboxDestination {
   itemId?: string;
   dayKey?: string;
   campaignId?: string;
+  /** US-112 — Flow B draft_id when inbox targets Drafts IA. */
+  draftId?: string;
 }
 
 export interface ActionInboxItem {
@@ -509,7 +511,11 @@ export function buildActionInboxItems(
         entityLabel: `Drafts IA: ${draft.slug}`,
         observedAt: draft.generated_at_utc ?? observedFallback,
         nextStep: "Abre Drafts IA para aprobar, rechazar o revisar el borrador.",
-        destination: { kind: "drafts_ia", workArea: "drafts-ia" },
+        destination: {
+          kind: "drafts_ia",
+          workArea: "drafts-ia",
+          draftId: draft.draft_id,
+        },
       });
     }
   }

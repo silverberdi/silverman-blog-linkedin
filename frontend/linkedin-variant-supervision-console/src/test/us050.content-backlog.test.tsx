@@ -201,22 +201,22 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
-    const modal = await screen.findByTestId("content-backlog-modal");
+    const area = await screen.findByTestId("work-area-backlog");
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-item-item-b")).toBeInTheDocument();
+      expect(within(area).getByTestId("content-backlog-item-item-b")).toBeInTheDocument();
     });
 
-    await user.click(within(modal).getByTestId("content-backlog-item-item-b"));
-    const depCheckbox = within(modal).getByTestId("content-backlog-dep-item-a");
+    await user.click(within(area).getByTestId("content-backlog-item-item-b"));
+    const depCheckbox = within(area).getByTestId("content-backlog-dep-item-a");
     await user.click(depCheckbox);
-    await user.click(within(modal).getByTestId("content-backlog-save"));
+    await user.click(within(area).getByTestId("content-backlog-save"));
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-outcome")).toHaveTextContent(
+      expect(within(area).getByTestId("content-backlog-outcome")).toHaveTextContent(
         /updated/i,
       );
     });
-    expect(within(modal).getByTestId("content-backlog-item-item-b")).toHaveTextContent(
+    expect(within(area).getByTestId("content-backlog-item-item-b")).toHaveTextContent(
       /Depends on: Foundation/i,
     );
   });
@@ -237,18 +237,18 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
-    const modal = await screen.findByTestId("content-backlog-modal");
+    const area = await screen.findByTestId("work-area-backlog");
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-item-item-a")).toBeInTheDocument();
+      expect(within(area).getByTestId("content-backlog-item-item-a")).toBeInTheDocument();
     });
 
-    await user.click(within(modal).getByTestId("content-backlog-move-earlier-item-b"));
+    await user.click(within(area).getByTestId("content-backlog-move-earlier-item-b"));
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-outcome")).toHaveTextContent(
+      expect(within(area).getByTestId("content-backlog-outcome")).toHaveTextContent(
         /earlier/i,
       );
     });
-    const list = within(modal).getByTestId("content-backlog-list");
+    const list = within(area).getByTestId("content-backlog-list");
     const topics = within(list)
       .getAllByRole("button")
       .filter((btn) => btn.className.includes("content-backlog-list-item"))
@@ -256,14 +256,14 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     expect(topics[0]).toBe("Beta");
     expect(topics[1]).toBe("Alpha");
 
-    await user.click(within(modal).getByTestId("content-backlog-item-item-a"));
+    await user.click(within(area).getByTestId("content-backlog-item-item-a"));
     await user.selectOptions(
-      within(modal).getByTestId("content-backlog-priority"),
+      within(area).getByTestId("content-backlog-priority"),
       "high",
     );
-    await user.click(within(modal).getByTestId("content-backlog-save"));
+    await user.click(within(area).getByTestId("content-backlog-save"));
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-outcome")).toHaveTextContent(
+      expect(within(area).getByTestId("content-backlog-outcome")).toHaveTextContent(
         /updated/i,
       );
     });
@@ -301,16 +301,16 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-content-backlog-btn");
-    const modal = await screen.findByTestId("content-backlog-modal");
-    await user.click(within(modal).getByTestId("content-backlog-item-item-a"));
-    await user.click(within(modal).getByTestId("content-backlog-dep-item-b"));
-    await user.click(within(modal).getByTestId("content-backlog-save"));
+    const area = await screen.findByTestId("work-area-backlog");
+    await user.click(within(area).getByTestId("content-backlog-item-item-a"));
+    await user.click(within(area).getByTestId("content-backlog-dep-item-b"));
+    await user.click(within(area).getByTestId("content-backlog-save"));
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-error")).toHaveTextContent(
+      expect(within(area).getByTestId("content-backlog-error")).toHaveTextContent(
         /cycle/i,
       );
     });
-    expect(within(modal).queryByTestId("content-backlog-outcome")).not.toBeInTheDocument();
+    expect(within(area).queryByTestId("content-backlog-outcome")).not.toBeInTheDocument();
   });
 });

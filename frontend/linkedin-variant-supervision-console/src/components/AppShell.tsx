@@ -1,15 +1,16 @@
 /**
  * App shell: Authority Manager chrome (US-106 nav + language), quiet session
  * (US-100), Tools overflow for Gap settings (US-101), Week | Month under Calendario.
+ * US-112: Drafts IA + Backlog are first-class work areas (not modal-primary).
  */
 import { type ReactNode, useCallback, useState } from "react";
 import { AccountMenu } from "./AccountMenu";
 import { Banner } from "./Banner";
-import { ContentBacklogModal } from "./ContentBacklogModal";
 import { FiltersModal } from "./FiltersModal";
-import { FlowBPendingDraftsModal } from "./FlowBPendingDraftsModal";
 import { GapSettingsModal } from "./GapSettingsModal";
 import { ArticulosWorkArea } from "./ArticulosWorkArea";
+import { BacklogWorkArea } from "./BacklogWorkArea";
+import { DraftsIaWorkArea } from "./DraftsIaWorkArea";
 import { InicioActionInbox } from "./InicioActionInbox";
 import { PrimaryNav } from "./PrimaryNav";
 import { SistemaWorkArea } from "./SistemaWorkArea";
@@ -17,7 +18,6 @@ import { StatusSummary } from "./StatusSummary";
 import { ToastHost } from "./ToastHost";
 import { ToolsMenu } from "./ToolsMenu";
 import { ViewSwitcher } from "./ViewSwitcher";
-import { WorkAreaScaffold } from "./WorkAreaScaffold";
 import { countActiveFilters } from "../models/supervision";
 import { useSupervisionStore } from "../models/store";
 import {
@@ -63,10 +63,6 @@ export function AppShell({
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
   const [gapSettingsOpen, setGapSettingsOpen] = useState(false);
   const closeGapSettings = useCallback(() => setGapSettingsOpen(false), []);
-  const [flowBDraftsOpen, setFlowBDraftsOpen] = useState(false);
-  const closeFlowBDrafts = useCallback(() => setFlowBDraftsOpen(false), []);
-  const [contentBacklogOpen, setContentBacklogOpen] = useState(false);
-  const closeContentBacklog = useCallback(() => setContentBacklogOpen(false), []);
 
   const activeFilterCount = countActiveFilters(filters);
   const filtersActive = activeFilterCount > 0;
@@ -115,12 +111,6 @@ export function AppShell({
 
   function selectWorkArea(area: WorkArea) {
     setActiveWorkArea(area);
-    if (area === "drafts-ia") {
-      setFlowBDraftsOpen(true);
-    }
-    if (area === "backlog") {
-      setContentBacklogOpen(true);
-    }
   }
 
   return (
@@ -331,26 +321,12 @@ export function AppShell({
           ) : null}
 
           {activeWorkArea === "inicio" ? (
-            <InicioActionInbox
-              onSelectWorkArea={selectWorkArea}
-              onOpenDrafts={() => setFlowBDraftsOpen(true)}
-              onOpenBacklog={() => setContentBacklogOpen(true)}
-            />
+            <InicioActionInbox onSelectWorkArea={selectWorkArea} />
           ) : null}
           {activeWorkArea === "articulos" ? <ArticulosWorkArea /> : null}
           {activeWorkArea === "sistema" ? <SistemaWorkArea /> : null}
-          {activeWorkArea === "drafts-ia" ? (
-            <WorkAreaScaffold
-              area="drafts-ia"
-              onOpenWork={() => setFlowBDraftsOpen(true)}
-            />
-          ) : null}
-          {activeWorkArea === "backlog" ? (
-            <WorkAreaScaffold
-              area="backlog"
-              onOpenWork={() => setContentBacklogOpen(true)}
-            />
-          ) : null}
+          {activeWorkArea === "drafts-ia" ? <DraftsIaWorkArea /> : null}
+          {activeWorkArea === "backlog" ? <BacklogWorkArea /> : null}
 
           <footer>
             Diagnósticos técnicos siguen disponibles en el detalle del evento.
@@ -361,11 +337,6 @@ export function AppShell({
 
       <FiltersModal open={filtersOpen} onClose={closeFilters} />
       <GapSettingsModal open={gapSettingsOpen} onClose={closeGapSettings} />
-      <ContentBacklogModal
-        open={contentBacklogOpen}
-        onClose={closeContentBacklog}
-      />
-      <FlowBPendingDraftsModal open={flowBDraftsOpen} onClose={closeFlowBDrafts} />
     </main>
   );
 }

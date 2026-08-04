@@ -132,12 +132,12 @@ describe("US-106 navigation and operator language", () => {
     renderAuthed();
 
     await user.click(screen.getByTestId("nav-drafts-ia"));
-    expect(await screen.findByTestId("flow-b-drafts-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("work-area-drafts-ia")).toBeInTheDocument();
     expect(screen.getByTestId("work-area-drafts-ia")).toBeInTheDocument();
     expect(screen.queryByTestId("tools-menu-panel")).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId("nav-backlog"));
-    expect(await screen.findByTestId("content-backlog-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("work-area-backlog")).toBeInTheDocument();
     expect(screen.getByTestId("work-area-backlog")).toBeInTheDocument();
   });
 

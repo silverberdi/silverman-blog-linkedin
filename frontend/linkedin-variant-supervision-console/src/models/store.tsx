@@ -112,6 +112,12 @@ interface SupervisionStoreValue {
   /** US-108 honest not-found when deep-linked ID técnico is missing. */
   articleNotFoundId: string | null;
   setArticleNotFoundId: (campaignId: string | null) => void;
+  /** US-112 selected Drafts IA draft_id for deep-link / list selection. */
+  selectedDraftId: string | null;
+  setSelectedDraftId: (draftId: string | null) => void;
+  /** US-112 selected Backlog item_id for deep-link / list selection. */
+  selectedBacklogItemId: string | null;
+  setSelectedBacklogItemId: (itemId: string | null) => void;
   /** US-110 — focus LinkedIn Health panel after inbox navigation. */
   sistemaHealthFocus: boolean;
   setSistemaHealthFocus: (focus: boolean) => void;
@@ -307,6 +313,10 @@ export function SupervisionStoreProvider({
   const [articleNotFoundId, setArticleNotFoundId] = useState<string | null>(
     null,
   );
+  const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
+  const [selectedBacklogItemId, setSelectedBacklogItemId] = useState<
+    string | null
+  >(null);
   const [sistemaHealthFocus, setSistemaHealthFocus] = useState(false);
   const [sistemaRecoveryFocus, setSistemaRecoveryFocus] = useState(false);
   const [selectedRecoveryCampaignId, setSelectedRecoveryCampaignId] = useState<
@@ -915,6 +925,10 @@ export function SupervisionStoreProvider({
       setSelectedArticleId,
       articleNotFoundId,
       setArticleNotFoundId,
+      selectedDraftId,
+      setSelectedDraftId,
+      selectedBacklogItemId,
+      setSelectedBacklogItemId,
       sistemaHealthFocus,
       setSistemaHealthFocus,
       sistemaRecoveryFocus,
@@ -992,6 +1006,8 @@ export function SupervisionStoreProvider({
       setActiveWorkArea,
       selectedArticleId,
       articleNotFoundId,
+      selectedDraftId,
+      selectedBacklogItemId,
       sistemaHealthFocus,
       sistemaRecoveryFocus,
       selectedRecoveryCampaignId,

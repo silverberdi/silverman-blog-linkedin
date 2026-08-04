@@ -229,31 +229,31 @@ describe("US-080 Flow B pending drafts modal", () => {
 
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
 
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
-    expect(within(modal).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
+    const area = await screen.findByTestId("work-area-drafts-ia");
+    expect(within(area).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
       /Promote moves an approved draft to ready/i,
     );
-    expect(within(modal).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
+    expect(within(area).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
       /no revision-history CMS/i,
     );
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-title")).toHaveTextContent(
+      expect(within(area).getByTestId("flow-b-drafts-title")).toHaveTextContent(
         /Authority framing/i,
       );
     });
-    expect(within(modal).getByTestId("flow-b-drafts-discovery")).toHaveTextContent(
+    expect(within(area).getByTestId("flow-b-drafts-discovery")).toHaveTextContent(
       /Senior architect referent/i,
     );
-    expect(within(modal).getByTestId("flow-b-drafts-gap-week")).toHaveTextContent(
+    expect(within(area).getByTestId("flow-b-drafts-gap-week")).toHaveTextContent(
       "2026-W30",
     );
-    expect(within(modal).getByTestId("flow-b-drafts-empty-days")).toHaveTextContent(
+    expect(within(area).getByTestId("flow-b-drafts-empty-days")).toHaveTextContent(
       "2026-07-20",
     );
-    expect(within(modal).getByTestId("flow-b-drafts-body")).toHaveTextContent(/Body copy/);
-    expect(within(modal).getByTestId("flow-b-drafts-approve")).toBeInTheDocument();
-    expect(within(modal).getByTestId("flow-b-drafts-reject")).toBeInTheDocument();
+    expect(within(area).getByTestId("flow-b-drafts-body")).toHaveTextContent(/Body copy/);
+    expect(within(area).getByTestId("flow-b-drafts-approve")).toBeInTheDocument();
+    expect(within(area).getByTestId("flow-b-drafts-reject")).toBeInTheDocument();
   });
 
   it("approve communicates promotion still pending and honors dry-run default", async () => {
@@ -278,14 +278,14 @@ describe("US-080 Flow B pending drafts modal", () => {
     render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
+    const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-approve")).toBeEnabled();
+      expect(within(area).getByTestId("flow-b-drafts-approve")).toBeEnabled();
     });
-    await user.click(within(modal).getByTestId("flow-b-drafts-approve"));
+    await user.click(within(area).getByTestId("flow-b-drafts-approve"));
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
+      expect(within(area).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
         /Still not Flow A eligible/i,
       );
     });
@@ -317,19 +317,19 @@ describe("US-080 Flow B pending drafts modal", () => {
     render(<App client={client}  initialWorkArea="calendario" />);
 
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
+    const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-status")).toHaveTextContent(
+      expect(within(area).getByTestId("flow-b-drafts-status")).toHaveTextContent(
         /Approved \(not promoted\)/i,
       );
     });
-    expect(within(modal).getByTestId("flow-b-drafts-promote")).toBeInTheDocument();
+    expect(within(area).getByTestId("flow-b-drafts-promote")).toBeInTheDocument();
     expect(
-      within(modal).getByTestId("flow-b-drafts-approved-not-promoted"),
+      within(area).getByTestId("flow-b-drafts-approved-not-promoted"),
     ).toBeInTheDocument();
-    await user.click(within(modal).getByTestId("flow-b-drafts-promote"));
+    await user.click(within(area).getByTestId("flow-b-drafts-promote"));
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
+      expect(within(area).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
         /Flow A eligible/i,
       );
     });
@@ -355,16 +355,16 @@ describe("US-080 Flow B pending drafts modal", () => {
     });
     render(<App client={client}  initialWorkArea="calendario" />);
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
+    const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-promote")).toBeEnabled();
+      expect(within(area).getByTestId("flow-b-drafts-promote")).toBeEnabled();
     });
-    await user.click(within(modal).getByTestId("flow-b-drafts-promote"));
+    await user.click(within(area).getByTestId("flow-b-drafts-promote"));
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-error")).toBeInTheDocument();
+      expect(within(area).getByTestId("flow-b-drafts-error")).toBeInTheDocument();
     });
-    expect(within(modal).queryByTestId("flow-b-drafts-outcome")).toBeNull();
-    expect(within(modal).getByTestId("flow-b-drafts-error").textContent || "").not.toMatch(
+    expect(within(area).queryByTestId("flow-b-drafts-outcome")).toBeNull();
+    expect(within(area).getByTestId("flow-b-drafts-error").textContent || "").not.toMatch(
       /published to (the )?blog|LinkedIn API/i,
     );
   });
@@ -377,18 +377,18 @@ describe("US-080 Flow B pending drafts modal", () => {
 
     await user.click(await screen.findByTestId("shell-dry-run-default"));
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
+    const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-reject")).toBeEnabled();
+      expect(within(area).getByTestId("flow-b-drafts-reject")).toBeEnabled();
     });
     await user.type(
-      within(modal).getByTestId("flow-b-drafts-reject-reason"),
+      within(area).getByTestId("flow-b-drafts-reject-reason"),
       "Off voice",
     );
-    await user.click(within(modal).getByTestId("flow-b-drafts-reject"));
+    await user.click(within(area).getByTestId("flow-b-drafts-reject"));
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
+      expect(within(area).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
         /Rejected \/ blocked/i,
       );
     });
@@ -402,9 +402,9 @@ describe("US-080 Flow B pending drafts modal", () => {
     });
     render(<App client={client}  initialWorkArea="calendario" />);
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
+    const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-error")).toBeInTheDocument();
+      expect(within(area).getByTestId("flow-b-drafts-error")).toBeInTheDocument();
     });
   });
 
@@ -413,10 +413,10 @@ describe("US-080 Flow B pending drafts modal", () => {
     const client = createAppClient({ readonly: true });
     render(<App client={client}  initialWorkArea="calendario" />);
     await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
-    const modal = await screen.findByTestId("flow-b-drafts-modal");
+    const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
-      expect(within(modal).getByTestId("flow-b-drafts-approve")).toBeDisabled();
+      expect(within(area).getByTestId("flow-b-drafts-approve")).toBeDisabled();
     });
-    expect(within(modal).getByTestId("flow-b-drafts-reject")).toBeDisabled();
+    expect(within(area).getByTestId("flow-b-drafts-reject")).toBeDisabled();
   });
 });

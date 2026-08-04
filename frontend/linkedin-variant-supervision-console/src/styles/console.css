@@ -1581,10 +1581,153 @@ code {
   padding-top: 0;
 }
 
-.flow-b-drafts-modal {
-  max-width: min(68rem, 96vw);
-  width: 96vw;
+.content-backlog-list-item.is-selected {
+  border-color: var(--accent, #5b8def);
+  background: rgba(91, 141, 239, 0.12);
 }
+
+/* US-112 — Drafts IA + Backlog first-class work areas */
+.drafts-ia-work-area,
+.backlog-work-area {
+  margin: 0.35rem 0 1.5rem;
+}
+
+.drafts-ia-header h2,
+.backlog-header h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.35rem;
+}
+
+.drafts-ia-layout.flow-b-drafts-layout {
+  max-height: none;
+  margin-top: 0.75rem;
+}
+
+.drafts-ia-empty,
+.backlog-empty,
+.drafts-ia-not-found,
+.backlog-not-found {
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  margin: 0.5rem 0;
+}
+
+.drafts-ia-empty-title,
+.backlog-empty-title {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.drafts-ia-action-row,
+.backlog-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drafts-ia-primary-actions button,
+.backlog-primary-actions button {
+  min-height: 2.5rem;
+  min-width: 6.5rem;
+}
+
+.backlog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: end;
+  margin: 0.75rem 0;
+}
+
+.backlog-filter-field {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.backlog-filter-field input,
+.backlog-filter-field select {
+  min-width: 8rem;
+}
+
+.backlog-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1.1fr) minmax(0, 1.2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.backlog-list-pane {
+  min-width: 0;
+}
+
+.backlog-detail-pane {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.backlog-detail-placeholder {
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.drafts-ia-back,
+.backlog-back {
+  display: none;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .drafts-ia-layout.flow-b-drafts-layout {
+    grid-template-columns: 1fr;
+    max-height: none;
+  }
+
+  .drafts-ia-list-hidden-mobile {
+    display: none;
+  }
+
+  .flow-b-drafts-detail:not(.drafts-ia-detail-visible) {
+    display: none;
+  }
+
+  .drafts-ia-detail-visible .drafts-ia-back,
+  .drafts-ia-back {
+    display: inline-flex;
+  }
+
+  .backlog-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .backlog-list-hidden-mobile {
+    display: none;
+  }
+
+  .backlog-detail-pane:not(.backlog-detail-visible) {
+    display: none;
+  }
+
+  .backlog-detail-visible .backlog-back,
+  .backlog-back {
+    display: inline-flex;
+  }
+
+  .drafts-ia-action-row,
+  .backlog-primary-actions {
+    flex-direction: column;
+  }
+
+  .drafts-ia-primary-actions button,
+  .backlog-primary-actions button {
+    width: 100%;
+  }
+}
+
 
 .flow-b-drafts-layout {
   display: grid;
