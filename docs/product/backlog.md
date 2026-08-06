@@ -801,6 +801,6 @@ US-106 → US-107 → US-108 → US-110 → US-109 → US-111 → US-112
 
 **Sprint guidance:** These stories belong to one sprint but MUST remain individually verifiable. OpenSpec changes may implement them sequentially or in a coordinated branch, but no story is accepted solely because the console “looks better.” Each story must demonstrate a specific operator decision or administrative action that became clearer, faster, or newly possible.
 
-**Status:** **Open / proposed** — product documents updated 2026-08-03. No implementation started by this documentation update.
+**Status:** **Open** — US-106–US-111 implemented (Vitest; Story accepted pending operator walkthroughs). **US-112 Story accepted** 2026-08-05 (operator). OpenSpec archive `2026-08-04-promote-drafts-ia-and-backlog-first-class-work-areas-us-112`. BL-038 remains open until US-106–US-111 are Story accepted.
 
 **Depends on / aligns with:** Builds on BL-035 public Google-authenticated console, BL-036 shell polish, BL-037 freshness/blocker diagnosis, BL-032 LinkedIn control center, BL-012 incomplete-campaign recovery, BL-020 backlog, and BL-016–BL-019 Flow B. Does **not** reopen closed BLs. Does **not** rename backend `campaign_id`, mutate publication enablement, change cadence/sequence rules, expose the worker API publicly, introduce n8n Execute Command, or replace React solely for aesthetics.

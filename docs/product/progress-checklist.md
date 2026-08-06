@@ -1059,7 +1059,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [ ] **BL-038 — Modernize Silverman Authority Manager Into a Real Operational Console**
   - Business outcome: Operators can use Authority Manager as a modern administration product for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without raw backend terminology as the primary experience.
-  - Status: **Open** — US-106 implemented (Vitest); Story accepted pending operator desktop/mobile walkthrough. US-107 implemented (Vitest Action Inbox); Story accepted pending operator dense/empty desktop/mobile walkthrough. US-108 implemented (Vitest Artículos list/detail); Story accepted pending operator dense/empty Artículos walkthrough on desktop/mobile. US-110 implemented (Vitest LinkedIn Health); Story accepted pending operator walkthrough for healthy / reauth-required / guard-disabled on desktop/mobile. US-109 implemented (Vitest Recovery Center); Story accepted pending operator walkthrough with ≥1 retryable and ≥1 blocked fixture. US-111 implemented (Vitest SelectedDayAgenda planning surface); Story accepted pending operator desktop/mobile visual walkthrough. US-112 implemented (Vitest Drafts IA + Backlog first-class work areas); Story accepted pending operator desktop/mobile visual walkthrough for both areas.
+  - Status: **Open** — US-106 implemented (Vitest); Story accepted pending operator desktop/mobile walkthrough. US-107 implemented (Vitest Action Inbox); Story accepted pending operator dense/empty desktop/mobile walkthrough. US-108 implemented (Vitest Artículos list/detail); Story accepted pending operator dense/empty Artículos walkthrough on desktop/mobile. US-110 implemented (Vitest LinkedIn Health); Story accepted pending operator walkthrough for healthy / reauth-required / guard-disabled on desktop/mobile. US-109 implemented (Vitest Recovery Center); Story accepted pending operator walkthrough with ≥1 retryable and ≥1 blocked fixture. US-111 implemented (Vitest SelectedDayAgenda planning surface); Story accepted pending operator desktop/mobile visual walkthrough. **US-112 Story accepted** (operator-accepted 2026-08-05).
   - Sprint guardrail: each US must improve a real operator decision/action and include UX evidence; “looks better” alone is not acceptance.
   - [ ] **US-106 — Reframe Navigation and Operator Language**
     - [x] Story reviewed
@@ -1103,13 +1103,13 @@ Use this checklist to track business progress. Mark items only when the stated b
     - [x] Business outcome demonstrated
     - [ ] Acceptance criteria validated
     - [ ] Story accepted
-  - [ ] **US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas**
+  - [x] **US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
   - [ ] All user stories completed
   - [ ] Backlog item business outcome validated
   - [ ] Backlog item closed

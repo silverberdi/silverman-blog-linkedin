@@ -2525,7 +2525,7 @@ As a content operator, I want the calendar to work as a real planning and contro
 
 ### US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas
 
-**Status:** Implemented (Vitest) — Story accepted pending operator desktop/mobile visual walkthrough for Drafts IA and Backlog.
+**Status:** **Story accepted** (operator-accepted 2026-08-05). OpenSpec archive `2026-08-04-promote-drafts-ia-and-backlog-first-class-work-areas-us-112`; deployed LAN `192.168.0.194:8011`.
 
 **Description**
 
@@ -2544,4 +2544,4 @@ As a content operator, I want AI drafts and editorial backlog to be first-class 
 - [x] UX: list/detail patterns use modern dense admin design, not oversized modal-only experiences that make routine work feel temporary. — Demonstrated: work areas replace modal-primary path.
 - [x] UX: mobile flows allow reading a draft/backlog item and taking primary action without horizontal scrolling or cramped buttons. — Demonstrated: mobile list/detail swap + full-width primary actions CSS; Vitest primary-action class coverage.
 - [x] No existing Flow B or backlog backend contract is broken; no new mandatory dependency from Flow B discovery/draft/gap-trigger to backlog is introduced. — Demonstrated: no new worker routes; frontend-only work areas.
-- [ ] Evidence includes tests that Drafts IA and Backlog are reachable from primary navigation, existing approve/reject/promote and backlog create/update/reorder still work, empty states are clear, and mobile/desktop walkthroughs cover both areas. — Vitest complete; desktop/mobile visual walkthrough still required for Story accepted.
+- [x] Evidence includes tests that Drafts IA and Backlog are reachable from primary navigation, existing approve/reject/promote and backlog create/update/reorder still work, empty states are clear, and mobile/desktop walkthroughs cover both areas. — Vitest complete; operator desktop/mobile walkthrough accepted 2026-08-05.
