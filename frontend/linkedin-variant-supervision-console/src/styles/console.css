@@ -458,6 +458,153 @@ main.console-shell {
   font-size: 1.35rem;
 }
 
+.articulos-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.articulos-upload-primary {
+  flex: 0 0 auto;
+  min-height: 2.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--accent, #6ea8fe);
+  background: var(--accent, #6ea8fe);
+  color: #0b1220;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.article-upload-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.article-upload-dialog {
+  width: min(36rem, 100%);
+  max-height: min(92vh, 40rem);
+  overflow: auto;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  padding: 1rem 1.1rem 1.25rem;
+  color: var(--text);
+}
+
+@media (min-width: 721px) {
+  .article-upload-backdrop {
+    align-items: center;
+    padding: 1rem;
+  }
+
+  .article-upload-dialog {
+    border-radius: 16px;
+  }
+}
+
+.article-upload-header h3 {
+  margin: 0 0 0.35rem;
+}
+
+.article-upload-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+.article-upload-file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.article-upload-file-field input[type="file"] {
+  max-width: 100%;
+}
+
+.article-upload-preview-fields {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.article-upload-preview-fields div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.35rem;
+}
+
+.article-upload-preview-fields dt {
+  color: var(--muted, #9aa4b2);
+  font-size: 0.85rem;
+}
+
+.article-upload-preview-fields dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.article-upload-modes {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.article-upload-modes label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.55rem;
+  align-items: start;
+}
+
+.article-upload-dry-run-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+}
+
+.article-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+}
+
+.article-upload-actions button,
+.article-upload-nav button {
+  min-height: 2.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.article-upload-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.article-upload-error {
+  margin: 0.75rem 0 0;
+  color: #f0a0a0;
+}
+
 .articulos-filters {
   display: flex;
   flex-wrap: wrap;

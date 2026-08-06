@@ -782,6 +782,7 @@ US-103 → US-104 → US-105
 - Introduce app-level navigation that uses screen width well on desktop and remains usable on mobile; do not overload the top header with every capability.
 - Add an operational **Inicio / Action Inbox** that prioritizes what needs attention now: blocked/failing publications, AI drafts waiting approval, calendar gaps, stale/incomplete articles, LinkedIn connection issues, and hidden critical items.
 - Add an **Artículos** administration area that treats each Flow A campaign as the technical record for one article/blog post, showing pipeline status, derived LinkedIn publications, schedule health, and next actions without forcing raw metadata inspection.
+- Add a controlled **Markdown article upload** path inside Authority Manager so an operator can submit one `.md` article, validate it, optionally leave it in Flow A ready intake, or execute the existing Flow A ready path immediately without filesystem access.
 - Add a **Recovery Center** that exposes existing incomplete-campaign/stale recovery capabilities in a safe, operator-facing way: inspect, resume, repair, clear stale execution claim when eligible, or cancel recovery.
 - Add **LinkedIn Health** so OAuth/token status, publish guard state, missing reauthorization, failed/blocked publication reasons, and last successful send are visible and actionable without confusing them with operator session expiry.
 - Improve the **Calendar** into a planning/control surface with month/week coexistence, selected-day agenda, quick action access, density/cadence/sequence warnings, and clear distinction between blog published, scheduled LinkedIn, waiting to send, and live on LinkedIn.
@@ -791,16 +792,16 @@ US-103 → US-104 → US-105
 
 **Completion outcome:** An operator can open the public Authority Manager from phone or laptop, understand the editorial operation in less than a minute, see what needs action first, administer articles and LinkedIn publications, recover stuck work, approve AI drafts, manage backlog, and verify system health without SSH, raw JSON, or backend terminology as the primary experience.
 
-**Stories:** US-106, US-107, US-108, US-109, US-110, US-111, US-112.
+**Stories:** US-106, US-107, US-108, US-113, US-109, US-110, US-111, US-112.
 
 **Apply order (OpenSpec):**
 
 ```text
-US-106 → US-107 → US-108 → US-110 → US-109 → US-111 → US-112
+US-106 → US-107 → US-108 → US-113 → US-110 → US-109 → US-111 → US-112
 ```
 
 **Sprint guidance:** These stories belong to one sprint but MUST remain individually verifiable. OpenSpec changes may implement them sequentially or in a coordinated branch, but no story is accepted solely because the console “looks better.” Each story must demonstrate a specific operator decision or administrative action that became clearer, faster, or newly possible.
 
-**Status:** **Open** — US-106–US-111 implemented (Vitest; Story accepted pending operator walkthroughs). **US-112 Story accepted** 2026-08-05 (operator). OpenSpec archive `2026-08-04-promote-drafts-ia-and-backlog-first-class-work-areas-us-112`. BL-038 remains open until US-106–US-111 are Story accepted.
+**Status:** **Open — only US-113 remains active.** US-106–US-112 are Story accepted by operator as the completed console modernization base. **US-113 implemented (pytest + Vitest); Story accepted pending operator walkthrough** for console-driven Markdown ingest using the existing Flow A ready path. OpenSpec change `upload-and-execute-markdown-article-from-authority-manager-us-113`. BL-038 remains open until US-113 is Story accepted.
 
-**Depends on / aligns with:** Builds on BL-035 public Google-authenticated console, BL-036 shell polish, BL-037 freshness/blocker diagnosis, BL-032 LinkedIn control center, BL-012 incomplete-campaign recovery, BL-020 backlog, and BL-016–BL-019 Flow B. Does **not** reopen closed BLs. Does **not** rename backend `campaign_id`, mutate publication enablement, change cadence/sequence rules, expose the worker API publicly, introduce n8n Execute Command, or replace React solely for aesthetics.
+**Depends on / aligns with:** Builds on BL-035 public Google-authenticated console, BL-036 shell polish, BL-037 freshness/blocker diagnosis, BL-032 LinkedIn control center, BL-012 incomplete-campaign recovery, BL-020 backlog, BL-016–BL-019 Flow B, and the existing Flow A ready/intake path. Does **not** reopen closed BLs. Does **not** rename backend `campaign_id`, mutate publication enablement, change cadence/sequence rules, expose the worker API publicly, introduce n8n Execute Command, create a second ingest pipeline, accept uploaded images, or replace React solely for aesthetics.

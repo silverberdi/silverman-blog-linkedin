@@ -42,6 +42,8 @@ import {
   type EditorialContentBacklogListResponse,
   type EditorialContentBacklogReorderRequest,
   type EditorialContentBacklogWriteRequest,
+  type ArticleUploadMode,
+  type ArticleUploadResult,
   type FlowBApproveDraftRequest,
   type FlowBDraftDecisionResponse,
   type FlowBPendingDraftDetail,
@@ -66,6 +68,8 @@ import {
   type ReplanCadenceConflictsResult,
   type ScheduleVisibilityResponse,
   type UpdateCalendarItemScheduleRequest,
+  ARTICLE_UPLOAD_COMMIT_PATH,
+  ARTICLE_UPLOAD_PREVIEW_PATH,
 } from "./types";
 
 export type { ApiError };
@@ -721,6 +725,44 @@ export class SupervisionApiClient {
     }
 
     return (await response.json()) as T;
+  }
+
+  /** US-113 — preview Markdown upload (non-mutating). */
+  async previewArticleUpload(file: File): Promise<ArticleUploadResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const form = new FormData();
+    form.append("file", file, file.name);
+    // Do not set Content-Type — browser sets multipart boundary.
+    const headerInit: Record<string, string> = { Accept: "application/json" };
+    if (headers.Authorization) {
+      headerInit.Authorization = headers.Authorization;
+    }
+    return this.requestJson<ArticleUploadResult>(ARTICLE_UPLOAD_PREVIEW_PATH, {
+      method: "POST",
+      headers: headerInit,
+      body: form,
+    });
+  }
+
+  /** US-113 — commit ready_only or process_now upload. */
+  async commitArticleUpload(
+    file: File,
+    options: { mode: ArticleUploadMode; dryRun: boolean },
+  ): Promise<ArticleUploadResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const form = new FormData();
+    form.append("file", file, file.name);
+    form.append("mode", options.mode);
+    form.append("dry_run", options.dryRun ? "true" : "false");
+    const headerInit: Record<string, string> = { Accept: "application/json" };
+    if (headers.Authorization) {
+      headerInit.Authorization = headers.Authorization;
+    }
+    return this.requestJson<ArticleUploadResult>(ARTICLE_UPLOAD_COMMIT_PATH, {
+      method: "POST",
+      headers: headerInit,
+      body: form,
+    });
   }
 }
 

@@ -1059,50 +1059,57 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [ ] **BL-038 — Modernize Silverman Authority Manager Into a Real Operational Console**
   - Business outcome: Operators can use Authority Manager as a modern administration product for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without raw backend terminology as the primary experience.
-  - Status: **Open** — US-106 implemented (Vitest); Story accepted pending operator desktop/mobile walkthrough. US-107 implemented (Vitest Action Inbox); Story accepted pending operator dense/empty desktop/mobile walkthrough. US-108 implemented (Vitest Artículos list/detail); Story accepted pending operator dense/empty Artículos walkthrough on desktop/mobile. US-110 implemented (Vitest LinkedIn Health); Story accepted pending operator walkthrough for healthy / reauth-required / guard-disabled on desktop/mobile. US-109 implemented (Vitest Recovery Center); Story accepted pending operator walkthrough with ≥1 retryable and ≥1 blocked fixture. US-111 implemented (Vitest SelectedDayAgenda planning surface); Story accepted pending operator desktop/mobile visual walkthrough. **US-112 Story accepted** (operator-accepted 2026-08-05).
+  - Status: **Open — only US-113 remains active.** US-106–US-112 are Story accepted by operator as the completed console modernization base. **US-113 implemented (pytest + Vitest); Story accepted pending operator walkthrough** for console-driven Markdown article upload using the existing Flow A ready path.
   - Sprint guardrail: each US must improve a real operator decision/action and include UX evidence; “looks better” alone is not acceptance.
-  - [ ] **US-106 — Reframe Navigation and Operator Language**
+  - [x] **US-106 — Reframe Navigation and Operator Language**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] **US-107 — Provide an Operational Inicio / Action Inbox**
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
+  - [x] **US-107 — Provide an Operational Inicio / Action Inbox**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] **US-108 — Add Article Administration**
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
+  - [x] **US-108 — Add Article Administration**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
+  - [ ] **US-113 — Upload and Execute Markdown Article From Authority Manager**
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — automated evidence (pytest + Vitest); operator walkthrough still required for Story accepted
+    - [ ] Acceptance criteria validated — pending operator walkthrough
     - [ ] Story accepted
-  - [ ] **US-109 — Expose Recovery Center for Stuck or Incomplete Articles**
+  - [x] **US-109 — Expose Recovery Center for Stuck or Incomplete Articles**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] **US-110 — Add LinkedIn Health and Publication Readiness**
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
+  - [x] **US-110 — Add LinkedIn Health and Publication Readiness**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
-  - [ ] **US-111 — Improve Calendar as an Operational Planning Surface**
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
+  - [x] **US-111 — Improve Calendar as an Operational Planning Surface**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
     - [x] Business outcome demonstrated
-    - [ ] Acceptance criteria validated
-    - [ ] Story accepted
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-05
+    - [x] Story accepted — operator-accepted 2026-08-05
   - [x] **US-112 — Promote Drafts IA and Backlog Into First-Class Work Areas**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed

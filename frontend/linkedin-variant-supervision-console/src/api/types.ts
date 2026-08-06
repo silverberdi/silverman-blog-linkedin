@@ -619,3 +619,48 @@ export interface EditorialContentBacklogWriteRequest {
 export interface EditorialContentBacklogReorderRequest {
   ordered_item_ids: string[];
 }
+
+/** US-113 — Authority Manager Markdown article upload. */
+export const ARTICLE_UPLOAD_PREVIEW_PATH =
+  "/authority-manager/articles/upload/preview";
+export const ARTICLE_UPLOAD_COMMIT_PATH =
+  "/authority-manager/articles/upload/commit";
+
+export type ArticleUploadMode = "ready_only" | "process_now";
+
+export interface ArticleUploadTimelineStep {
+  step: string;
+  status: string;
+  detail?: string;
+}
+
+export interface ArticleUploadResult {
+  status: string;
+  dry_run: boolean;
+  mode?: string | null;
+  ok: boolean;
+  original_filename?: string | null;
+  normalized_filename?: string | null;
+  title?: string | null;
+  slug?: string | null;
+  public_slug?: string | null;
+  publication_date?: string | null;
+  target_intake_location?: string | null;
+  selected_strategy?: string | null;
+  campaign_id?: string | null;
+  content_hash?: string | null;
+  planned_linkedin_schedule?: Record<string, string> | null;
+  planned_steps?: string[];
+  timeline?: ArticleUploadTimelineStep[];
+  audit?: Record<string, unknown> | null;
+  error_code?: string | null;
+  error?: string | null;
+  errors?: string[];
+  source_relative_path?: string | null;
+  incomplete?: boolean;
+  next_safe_step?: string | null;
+  ready_intake_status?: string | null;
+  expected_next_scan_at_utc?: string | null;
+  expected_next_scan_known?: boolean;
+  expected_next_scan_note?: string | null;
+}

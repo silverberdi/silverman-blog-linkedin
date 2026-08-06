@@ -8,7 +8,7 @@ import logging
 import os
 import re
 import secrets
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -19,6 +19,13 @@ from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator, mod
 
 from silverman_blog_linkedin import SERVICE_NAME, __version__
 from silverman_blog_linkedin.auth import require_api_key
+from silverman_blog_linkedin.authority_manager_article_upload import (
+    MODE_PROCESS_NOW,
+    MODE_READY_ONLY,
+    build_preview,
+    commit_upload,
+    multiple_files_rejected_result,
+)
 from silverman_blog_linkedin.blog_publish_flow import publish_blog_post
 from silverman_blog_linkedin.operator_google_auth import (
     OIDC_PENDING_COOKIE,
@@ -1821,6 +1828,109 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             scan=scan,
             errors=errors,
         )
+
+    def _operator_for_audit(request: Request) -> str:
+        raw = request.cookies.get(OPERATOR_SESSION_COOKIE)
+        if raw and settings.operator_session_secret:
+            session = parse_operator_session_cookie(
+                raw,
+                settings.operator_session_secret,
+                issuer=settings.operator_jwt_issuer,
+                audience=settings.operator_jwt_audience,
+            )
+            if session is not None and session.email:
+                return session.email
+        return "api_key"
+
+    def _multipart_uploads(form: Any) -> list[Any]:
+        uploads: list[Any] = []
+        for _key, value in form.multi_items():
+            # Starlette UploadFile has filename + read; skip plain form strings.
+            if hasattr(value, "filename") and hasattr(value, "read"):
+                uploads.append(value)
+        return uploads
+
+    def _upload_multiple_files_response() -> dict:
+        return multiple_files_rejected_result(dry_run=True).to_dict()
+
+    @app.post("/authority-manager/articles/upload/preview")
+    async def authority_manager_article_upload_preview(
+        request: Request,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """US-113: non-mutating Markdown upload preview."""
+        form = await request.form()
+        uploads = _multipart_uploads(form)
+        if len(uploads) != 1:
+            return _upload_multiple_files_response()
+        file = uploads[0]
+        destination_path = form.get("destination_path")
+        if destination_path is not None and not isinstance(destination_path, str):
+            destination_path = None
+        raw = await file.read()
+        result = build_preview(
+            settings.base_path,
+            raw_bytes=raw,
+            original_filename=file.filename or "",
+            client_destination_path=destination_path,
+            environ=os.environ,
+        )
+        logger.info(
+            "authority-manager article upload preview status=%s ok=%s slug=%s",
+            result.status,
+            result.ok,
+            result.slug,
+        )
+        return result.to_dict()
+
+    @app.post("/authority-manager/articles/upload/commit")
+    async def authority_manager_article_upload_commit(
+        request: Request,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """US-113: ready_only or process_now Markdown upload commit."""
+        form = await request.form()
+        uploads = _multipart_uploads(form)
+        if len(uploads) != 1:
+            return _upload_multiple_files_response()
+        file = uploads[0]
+        mode_raw = form.get("mode")
+        dry_run_raw = form.get("dry_run", "true")
+        destination_path = form.get("destination_path")
+        if destination_path is not None and not isinstance(destination_path, str):
+            destination_path = None
+        mode = str(mode_raw or "").strip()
+        dry_run_flag = str(dry_run_raw).strip().lower() in {"1", "true", "yes", "on"}
+        normalized_mode = mode
+        if normalized_mode not in {MODE_READY_ONLY, MODE_PROCESS_NOW}:
+            aliases = {
+                "dejar_en_ready": MODE_READY_ONLY,
+                "ready": MODE_READY_ONLY,
+                "procesar_ahora": MODE_PROCESS_NOW,
+                "process_now": MODE_PROCESS_NOW,
+            }
+            normalized_mode = aliases.get(normalized_mode, normalized_mode)
+        raw = await file.read()
+        result = commit_upload(
+            settings.base_path,
+            raw_bytes=raw,
+            original_filename=file.filename or "",
+            mode=normalized_mode,
+            dry_run=dry_run_flag,
+            operator=_operator_for_audit(request),
+            client_destination_path=destination_path,
+            environ=os.environ,
+        )
+        logger.info(
+            "authority-manager article upload commit status=%s mode=%s dry_run=%s "
+            "ok=%s campaign_id=%s",
+            result.status,
+            result.mode,
+            result.dry_run,
+            result.ok,
+            result.campaign_id,
+        )
+        return result.to_dict()
 
     @app.post("/process-file")
     def process_file(

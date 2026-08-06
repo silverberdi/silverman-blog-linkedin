@@ -1,6 +1,6 @@
 /**
  * US-108 — Artículos list + detail administration.
- * Read-only aggregation; safe navigation actions only.
+ * US-113 — Markdown upload primary action.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -17,6 +17,7 @@ import {
 } from "../models/dateHelpers";
 import { OPERATOR_ENTITY } from "../models/operatorLabels";
 import { useSupervisionStore } from "../models/store";
+import { ArticleUploadModal } from "./ArticleUploadModal";
 
 export function ArticulosWorkArea() {
   const {
@@ -42,6 +43,7 @@ export function ArticulosWorkArea() {
   const [filters, setFilters] = useState<ArticleFilterState>(DEFAULT_ARTICLE_FILTERS);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   useEffect(() => {
     if (sessionState !== "authenticated") {
@@ -151,13 +153,27 @@ export function ArticulosWorkArea() {
       aria-label="Artículos"
     >
       <header className="articulos-header">
-        <h2>Artículos</h2>
-        <p className="meta">
-          Cada {OPERATOR_ENTITY.article.toLowerCase()} agrupa el post del blog y
-          sus {OPERATOR_ENTITY.linkedInPublication.toLowerCase()}s — sin jerga de
-          campaña.
-        </p>
+        <div className="articulos-header-row">
+          <div>
+            <h2>Artículos</h2>
+            <p className="meta">
+              Cada {OPERATOR_ENTITY.article.toLowerCase()} agrupa el post del blog y
+              sus {OPERATOR_ENTITY.linkedInPublication.toLowerCase()}s — sin jerga de
+              campaña.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="articulos-upload-primary"
+            data-testid="articulos-upload-markdown"
+            onClick={() => setUploadOpen(true)}
+          >
+            Subir Markdown
+          </button>
+        </div>
       </header>
+
+      <ArticleUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
 
       <div className="articulos-filters" data-testid="articulos-filters">
         <label className="articulos-filter-field">

@@ -2371,11 +2371,11 @@ As a content operator, I want the console to refresh schedule and supervision da
 
 **Business context:** Authority Manager is reachable publicly with Google auth and has working LinkedIn control-center capabilities, but it still reads like a technical supervision console. It exposes “Campaign”, `campaign_id`, `variant_id`, stale/recovery/session/token concepts inconsistently, hides important work areas in Tools, and does not provide a first-screen operational answer to “what needs my attention now?” The next sprint must turn the UI into a product-quality dark operational console for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without rewriting working backend flows.
 
-**Apply order:** US-106 → US-107 → US-108 → US-110 → US-109 → US-111 → US-112.
+**Apply order:** US-106 → US-107 → US-108 → US-113 → US-110 → US-109 → US-111 → US-112.
 
 ### US-106 — Reframe Navigation and Operator Language
 
-**Status:** In progress — implemented (Vitest); Story accepted pending operator desktop/mobile visual walkthrough or screenshots.
+**Status:** Story accepted — operator-accepted 2026-08-05.
 
 **Description**
 
@@ -2402,7 +2402,7 @@ As a content operator, I want Authority Manager to use editorial and operational
 
 ### US-107 — Provide an Operational Inicio / Action Inbox
 
-**Status:** In progress — implemented (Vitest); Story accepted pending operator dense/empty Action Inbox walkthrough on desktop/mobile.
+**Status:** Story accepted — operator-accepted 2026-08-05.
 
 **Description**
 
@@ -2427,7 +2427,7 @@ As a content operator, I want the first screen to show a prioritized action inbo
 
 ### US-108 — Add Article Administration
 
-**Status:** In progress — implemented (Vitest); Story accepted pending operator dense/empty Artículos walkthrough on desktop/mobile.
+**Status:** Story accepted — operator-accepted 2026-08-05.
 
 **Description**
 
@@ -2450,9 +2450,53 @@ As a content operator, I want an Artículos area that represents each campaign a
 - [ ] No Flow A re-execution, publish, package, schedule, recovery, or LinkedIn mutation occurs from merely opening/listing articles.
 - [ ] Evidence includes tests for article grouping, status vocabulary, diagnostics gating, linked publication association, no-mutation reads, and dense/empty/mobile article views.
 
+### US-113 — Upload and Execute Markdown Article From Authority Manager
+
+**Status:** In progress — implemented (pytest + Vitest); Story accepted pending operator walkthrough (valid preview, ready-only, process-now success, duplicate/invalid rejection, process-now failure → next step).
+
+**Description**
+
+As a content operator, I want to upload one Markdown blog article from Authority Manager and either leave it ready for the next Flow A intake or execute the existing Flow A ready path immediately, so that I can create the blog image, generate the LinkedIn package, and schedule LinkedIn publications by strategy without copying files into the server manually or waiting for the daily folder scan.
+
+**Acceptance criteria**
+
+- [ ] **Artículos** exposes a clear primary action such as **Nuevo artículo** or **Subir Markdown** that opens a controlled upload workflow.
+- [ ] The upload workflow accepts exactly one `.md` / Markdown file per submission.
+- [ ] The upload workflow rejects images, binary files, non-Markdown extensions, multiple files, empty files, oversized files, invalid text encoding, unsafe filenames, path traversal attempts, and filenames/slugs that cannot be normalized safely.
+- [ ] The operator cannot provide an arbitrary server path from the browser. The server chooses the controlled staging or Flow A ready destination.
+- [ ] Uploaded content is validated with the same required article/frontmatter rules used by Flow A ready intake, including title/slug/date requirements where applicable, canonical slug/filename normalization, duplicate detection, and collision checks against ready, queued, processed, error, public blog, calendar/schedule metadata, and known article/campaign records.
+- [ ] The first step supports preview/dry-run. Preview shows the normalized filename, inferred title, slug, publication date, target intake location, selected strategy, expected campaign/artículo technical ID when deterministic, and planned LinkedIn variants/schedule when the existing strategy planner can compute it.
+- [ ] Preview/dry-run MUST NOT write files, generate images, package LinkedIn variants, mutate schedule/calendar metadata, move source files, publish to the blog, publish to LinkedIn, or update recovery state.
+- [ ] The commit step writes the uploaded Markdown only after validation succeeds and records audit metadata with operator/session, original filename, normalized filename, content hash, selected mode, dry-run/commit mode, timestamp, and resulting article/campaign ID when created.
+- [ ] The workflow provides two explicit modes: **Dejar en ready / próxima corrida** and **Procesar ahora**.
+- [ ] **Dejar en ready / próxima corrida** writes the validated Markdown to the existing Flow A ready intake location so it can be picked up by the scheduled n8n/Flow A folder process. The UI explains that the existing daily check is still responsible for execution.
+- [ ] **Procesar ahora** invokes the same backend Flow A ready processing path used for files already in ready, preferably the existing `complete_flow_a_ready_path` orchestration or an equivalent shared worker service. It MUST NOT implement a second parser, scheduler, image-generation pipeline, or browser-owned worker.
+- [ ] **Procesar ahora** performs the existing Flow A sequence: validate article, generate the blog image using the existing configured image provider/path, run blog handoff/publication behavior according to current Flow A flags, generate the LinkedIn package, schedule LinkedIn publications according to the configured strategy, move source through the existing processed/error lifecycle, and refresh article/calendar metadata.
+- [ ] Uploaded images are not accepted in this story. Hero/social image generation must use the same automatic image-generation behavior already used by Flow A.
+- [ ] This story does not publish directly to LinkedIn. It may generate and schedule LinkedIn publications, but real LinkedIn sending remains controlled by the existing due-publication path, cadence/density/sequence rules, LinkedIn OAuth state, and publication enablement guards.
+- [ ] The workflow respects global dry-run/commit semantics. If the console is in dry-run mode, the mutating action defaults to preview and requires an explicit commit affordance before changing files or metadata.
+- [ ] Repeated submissions of the same file/content are idempotent or rejected with a clear duplicate/collision message. A browser refresh/retry after upload must not create duplicate articles or duplicate LinkedIn schedules.
+- [ ] The backend enforces single-flight protection for the same normalized article/slug so two operators or repeated clicks cannot process the same upload concurrently.
+- [ ] Errors are actionable and operator-facing: invalid Markdown/frontmatter, duplicate slug, image generation unavailable, public blog repository/handoff unavailable, strategy cannot find feasible LinkedIn slots, Flow A execution already in progress, authentication/session failure, and unexpected backend failure.
+- [ ] Error messages must not expose secrets, raw stack traces, local absolute filesystem paths as primary copy, or implementation-only environment values. Technical details may be available only in diagnostics.
+- [ ] After a successful **Procesar ahora**, the UI shows a progress/result timeline and offers direct navigation to the created Article detail, Calendar day/month, generated LinkedIn publications, and Recovery Center if execution ends incomplete or blocked.
+- [ ] After a successful **Dejar en ready / próxima corrida**, the UI shows the ready/intake status, expected next scheduled scan when known, and a link to the Article/diagnostic record if one exists.
+- [ ] Action Inbox and Artículos refresh after upload/execute so the new or affected article is visible without a full page reload.
+- [ ] UX: the upload control is touch-friendly on mobile, works with keyboard navigation on desktop, and avoids horizontal scrolling on common phone widths.
+- [ ] UX: the workflow is a short stepper or modal/page with plain decisions: choose file, preview validation, choose mode, confirm commit, observe result.
+- [ ] UX: the copy must make the difference between **ready for next run**, **processed now**, **scheduled on LinkedIn**, and **published live on LinkedIn** unmistakable.
+- [ ] UX: progress states show what is happening now and what remains, without requiring the operator to read n8n logs or server filenames.
+- [ ] Security/auth: the endpoint is protected by the same Authority Manager authentication/authorization model as other mutating console actions and must be ready for public-URL operation behind Google auth.
+- [ ] Security/auth: upload size, extension, MIME sniffing where practical, content encoding, path normalization, and temporary file cleanup are enforced server-side, not only in the browser.
+- [ ] Implementation preserves existing backend contracts, n8n workflow contracts, cadence/density/sequence logic, Flow B behavior, Recovery Center taxonomy, and LinkedIn enablement semantics.
+- [ ] Implementation does not add n8n Execute Command, expose worker internals publicly, require SSH/manual filesystem copy, or require the operator to understand `campaign_id` before uploading.
+- [ ] Evidence includes backend tests for multipart upload validation, dry-run no-mutation, ready-only commit, process-now orchestration with mocked Flow A/image/scheduler dependencies, duplicate/idempotency, path traversal rejection, image/non-md rejection, auth failure, and no direct LinkedIn publish.
+- [ ] Evidence includes frontend tests for the upload workflow, preview/commit modes, progress/result states, actionable errors, Artículos/Action Inbox refresh, mobile layout, and keyboard-accessible controls.
+- [ ] Evidence includes OpenSpec validation and an operator walkthrough showing: valid `.md` preview, ready-only commit, process-now success, duplicate rejection, invalid file rejection, and a process-now failure that routes to a useful next step.
+
 ### US-109 — Expose Recovery Center for Stuck or Incomplete Articles
 
-**Status:** In progress — implemented (Vitest); Story accepted pending operator walkthrough with at least one retryable and one blocked fixture.
+**Status:** Story accepted — operator-accepted 2026-08-05.
 
 **Description**
 
@@ -2477,7 +2521,7 @@ As a content operator, I want a Recovery Center for articles whose processing is
 
 ### US-110 — Add LinkedIn Health and Publication Readiness
 
-**Status:** In progress — implemented (Vitest); Story accepted pending operator walkthrough for healthy, reauth-required, and guard-disabled states on desktop/mobile.
+**Status:** Story accepted — operator-accepted 2026-08-05.
 
 **Description**
 
@@ -2499,7 +2543,7 @@ As a content operator, I want a LinkedIn Health area that separates LinkedIn con
 
 ### US-111 — Improve Calendar as an Operational Planning Surface
 
-**Status:** In progress — implemented (Vitest); Story accepted pending operator desktop/mobile visual walkthrough.
+**Status:** Story accepted — operator-accepted 2026-08-05.
 
 **Description**
 
