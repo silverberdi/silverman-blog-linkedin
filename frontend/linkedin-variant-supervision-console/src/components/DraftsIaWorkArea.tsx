@@ -19,32 +19,32 @@ import { useSupervisionStore } from "../models/store";
 function formatApiError(err: unknown): string {
   const apiErr = err as ApiError | undefined;
   if (apiErr?.kind === "validation") {
-    return apiErr.message || "Validation failed.";
+    return apiErr.message || "La validación falló.";
   }
   if (apiErr?.kind === "unauthorized" || apiErr?.kind === "auth_missing") {
-    return "Sign in required to review Flow B drafts.";
+    return "Inicia sesión para revisar borradores de Flow B.";
   }
   if (apiErr?.kind === "forbidden" || apiErr?.kind === "mutation_denied") {
-    return "This session cannot approve, reject, or promote drafts.";
+    return "Esta sesión no puede aprobar, rechazar ni promover borradores.";
   }
   if (apiErr?.message) {
     return apiErr.message;
   }
-  return "Unable to load or update Flow B drafts.";
+  return "No se pudieron cargar o actualizar los borradores de Flow B.";
 }
 
 function statusLabel(status: string): string {
   switch (status) {
     case "pending_approval":
-      return "Pending approval";
+      return "Pendiente de aprobación";
     case "pending_approval_image_failed":
-      return "Pending (image failed)";
+      return "Pendiente (falló imagen)";
     case "approved":
-      return "Approved (not promoted)";
+      return "Aprobado (sin promover)";
     case "promoted":
-      return "Promoted (Flow A eligible)";
+      return "Promovido (elegible Flow A)";
     case "rejected":
-      return "Rejected / blocked";
+      return "Rechazado / bloqueado";
     default:
       return status;
   }
@@ -54,15 +54,15 @@ function nextActionLabel(status: string): string {
   switch (status) {
     case "pending_approval":
     case "pending_approval_image_failed":
-      return "Approve or reject";
+      return "Aprobar o rechazar";
     case "approved":
-      return "Promote to ready/";
+      return "Promover a ready/";
     case "rejected":
-      return "Blocked — not publishable";
+      return "Bloqueado — no publicable";
     case "promoted":
-      return "On Flow A path";
+      return "En ruta Flow A";
     default:
-      return "Review";
+      return "Revisar";
   }
 }
 
@@ -200,31 +200,31 @@ export function DraftsIaWorkArea() {
 
   function applyDecisionOutcome(result: FlowBDraftDecisionResponse) {
     if (result.status === "approved") {
-      const dry = result.dry_run ? " (dry-run — not saved)" : "";
+      const dry = result.dry_run ? " (vista previa — no guardado)" : "";
       setOutcome(
-        `Approved${dry}. Still not Flow A eligible — use Promote to move to ready/. ` +
+        `Aprobado${dry}. Aún no es elegible para Flow A: usa Promover para moverlo a ready/. ` +
           (result.operator_note || ""),
       );
     } else if (result.status === "rejected") {
-      const dry = result.dry_run ? " (dry-run — not saved)" : "";
+      const dry = result.dry_run ? " (vista previa — no guardado)" : "";
       setOutcome(
-        `Rejected / blocked${dry}. Draft remains non-publishable under pending-approval/.`,
+        `Rechazado / bloqueado${dry}. El borrador queda no publicable en pending-approval/.`,
       );
     } else {
-      setOutcome(result.error || result.operator_note || "Decision recorded.");
+      setOutcome(result.error || result.operator_note || "Decisión registrada.");
     }
   }
 
   function applyPromoteOutcome(result: FlowBPromoteDraftResponse) {
     if (result.status === "promoted") {
-      const dry = result.dry_run ? " (dry-run — not moved)" : "";
-      const already = result.already_promoted ? " Already promoted." : "";
+      const dry = result.dry_run ? " (vista previa — no movido)" : "";
+      const already = result.already_promoted ? " Ya estaba promovido." : "";
       setOutcome(
-        `Promoted to ready/${dry}.${already} Flow A eligible — does not publish blog or LinkedIn. No second mandatory LinkedIn review gate. ` +
+        `Promovido a ready/${dry}.${already} Elegible para Flow A: no publica blog ni LinkedIn. No agrega una segunda aprobación obligatoria para LinkedIn. ` +
           (result.operator_note || ""),
       );
     } else {
-      setOutcome(result.error || result.operator_note || "Promote failed.");
+      setOutcome(result.error || result.operator_note || "Falló la promoción.");
     }
   }
 
@@ -352,29 +352,25 @@ export function DraftsIaWorkArea() {
     <section
       className="drafts-ia-work-area"
       data-testid="work-area-drafts-ia"
-      aria-label="Drafts IA"
+      aria-label="Borradores IA"
     >
       <header className="drafts-ia-header">
-        <h2>Drafts IA</h2>
+        <h2>Borradores IA</h2>
         <p className="meta" data-testid="flow-b-drafts-scope-note">
-          Approving and promoting the blog draft is the mandatory Flow B human
-          gate onto the Flow A path. Promote moves an approved draft to ready/
-          (Flow A eligible) — it does not publish blog or LinkedIn and does not
-          require a second mandatory LinkedIn review gate. Offline file edits
-          remain out of band; there is no revision-history CMS or mandatory
-          edit-apply loop.
+          Revisa, aprueba y promueve borradores de Flow B hacia ready/. Promover
+          no publica el blog ni LinkedIn; solo habilita el camino Flow A.
         </p>
       </header>
 
       {needsReauth && (
         <p className="note">
-          Sign in to load drafts.{" "}
+          Inicia sesión para cargar borradores.{" "}
           <button
             type="button"
             data-testid="flow-b-drafts-sign-in"
             onClick={() => void signIn()}
           >
-            Sign in
+            Iniciar sesión
           </button>
         </p>
       )}
@@ -400,7 +396,7 @@ export function DraftsIaWorkArea() {
           data-testid="drafts-ia-not-found"
           role="status"
         >
-          No pending draft «{draftNotFoundId}» in the loaded list.
+          No se encontró el borrador pendiente «{draftNotFoundId}».
         </div>
       ) : null}
 
@@ -421,22 +417,20 @@ export function DraftsIaWorkArea() {
               disabled={loading}
               onClick={() => void loadList()}
             >
-              Refresh
+              Actualizar
             </button>
           </div>
           {loading && drafts.length === 0 && (
             <p className="note" data-testid="flow-b-drafts-loading">
-              Loading…
+              Cargando…
             </p>
           )}
           {!loading && drafts.length === 0 && (
             <div className="drafts-ia-empty" data-testid="flow-b-drafts-empty">
-              <p className="drafts-ia-empty-title">No pending AI drafts</p>
+              <p className="drafts-ia-empty-title">No hay borradores pendientes</p>
               <p className="meta">
-                When Flow B generates drafts they appear here for approve /
-                reject / promote. Next safe step: check Gap settings under
-                Sistema if weekly gap runs should produce drafts — Drafts IA
-                does not require Tools overflow.
+                Cuando Flow B genere borradores aparecerán aquí para aprobar,
+                rechazar o promover. Revisa Sistema si esperabas generación por huecos.
               </p>
               <button
                 type="button"
@@ -444,7 +438,7 @@ export function DraftsIaWorkArea() {
                 data-testid="drafts-ia-open-sistema"
                 onClick={() => setActiveWorkArea("sistema")}
               >
-                Open Sistema
+                Abrir Sistema
               </button>
             </div>
           )}
@@ -507,12 +501,12 @@ export function DraftsIaWorkArea() {
                 setMobileShowDetail(false);
               }}
             >
-              Back to list
+              Volver a la lista
             </button>
           ) : null}
 
           {!detail && !loading && !selectedDraftId && (
-            <p className="note">Select a draft to review.</p>
+            <p className="note">Selecciona un borrador para revisarlo.</p>
           )}
           {detail && (
             <>
@@ -534,30 +528,30 @@ export function DraftsIaWorkArea() {
                 data-testid="flow-b-drafts-discovery"
               >
                 <div>
-                  <dt>Topic</dt>
+                  <dt>Tema</dt>
                   <dd>{detail.topic_id || "—"}</dd>
                 </div>
                 <div>
-                  <dt>Thesis</dt>
+                  <dt>Tesis</dt>
                   <dd>{detail.thesis || "—"}</dd>
                 </div>
                 <div>
-                  <dt>Referent positioning</dt>
+                  <dt>Posicionamiento</dt>
                   <dd>{detail.referent_positioning || "—"}</dd>
                 </div>
                 <div>
-                  <dt>Rationale</dt>
+                  <dt>Racional</dt>
                   <dd>{detail.rationale || "—"}</dd>
                 </div>
                 {detail.target_week && (
                   <div data-testid="flow-b-drafts-gap-week">
-                    <dt>Gap week</dt>
+                    <dt>Semana con hueco</dt>
                     <dd>{detail.target_week}</dd>
                   </div>
                 )}
                 {detail.empty_days && detail.empty_days.length > 0 && (
                   <div data-testid="flow-b-drafts-empty-days">
-                    <dt>Empty days</dt>
+                    <dt>Días vacíos</dt>
                     <dd>{detail.empty_days.join(", ")}</dd>
                   </div>
                 )}
@@ -571,7 +565,7 @@ export function DraftsIaWorkArea() {
                     data-testid="drafts-ia-open-calendar"
                     onClick={openCalendarContext}
                   >
-                    Open calendar context
+                    Abrir contexto en calendario
                   </button>
                 </div>
               ) : null}
@@ -595,12 +589,11 @@ export function DraftsIaWorkArea() {
                   data-testid="flow-b-drafts-actions"
                 >
                   <p className="note" data-testid="flow-b-drafts-dry-run-hint">
-                    Mutations use the shell {dryRunDefault ? "Dry-run" : "Commit"}{" "}
-                    mode.
+                    Las acciones usan modo {dryRunDefault ? "vista previa" : "commit"}.
                   </p>
                   {canApproveReject && (
                     <label className="field">
-                      Reject reason (optional)
+                      Motivo de rechazo (opcional)
                       <input
                         type="text"
                         data-testid="flow-b-drafts-reject-reason"
@@ -619,7 +612,7 @@ export function DraftsIaWorkArea() {
                         disabled={!canMutate || mutating}
                         onClick={() => void onApprove()}
                       >
-                        Approve
+                        Aprobar
                       </button>
                     )}
                     {canPromote && (
@@ -629,7 +622,7 @@ export function DraftsIaWorkArea() {
                         disabled={!canMutate || mutating}
                         onClick={() => void onPromote()}
                       >
-                        Promote to ready/
+                        Promover a ready/
                       </button>
                     )}
                     {canApproveReject && (
@@ -640,7 +633,7 @@ export function DraftsIaWorkArea() {
                         disabled={!canMutate || mutating}
                         onClick={() => void onReject()}
                       >
-                        Reject
+                        Rechazar
                       </button>
                     )}
                   </div>
@@ -652,11 +645,11 @@ export function DraftsIaWorkArea() {
                   data-testid="flow-b-drafts-rejected-banner"
                   role="status"
                 >
-                  Rejected / blocked
+                  Rechazado / bloqueado
                   {detail.rejection_reason
                     ? `: ${detail.rejection_reason}`
                     : ""}
-                  . Not publishable — not promoted to ready/.
+                  . No publicable: no fue promovido a ready/.
                 </p>
               )}
               {detail.status === "approved" && (
@@ -665,15 +658,15 @@ export function DraftsIaWorkArea() {
                   data-testid="flow-b-drafts-approved-not-promoted"
                   role="status"
                 >
-                  Approved but not promoted — not Flow A eligible until Promote
-                  moves the package to blog-posts/ready/. No second mandatory
-                  LinkedIn review gate after promotion.
+                  Aprobado pero no promovido: no es elegible para Flow A hasta
+                  mover el paquete a blog-posts/ready/. No hay segunda
+                  aprobación obligatoria para LinkedIn después de promover.
                 </p>
               )}
             </>
           )}
           {selected && !detail && loading ? (
-            <p className="note">Loading draft…</p>
+            <p className="note">Cargando borrador…</p>
           ) : null}
         </section>
       </div>

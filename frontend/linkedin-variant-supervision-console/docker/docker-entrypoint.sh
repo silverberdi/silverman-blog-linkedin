@@ -3,7 +3,7 @@
 # (US-093 / US-094 / US-097 / US-099).
 # apiBaseUrl + envLabel (uat|prod) + googleAuthEnabled — never embed API keys or tokens.
 # US-099: when apiBaseUrl is "/" or "same-origin", browser uses same-origin private hop
-# (nginx proxies typed-client + /auth/* to the private worker).
+# (nginx proxies typed-client, /authority-manager/*, and /auth/* to the private worker).
 set -eu
 
 escape_js_string() {

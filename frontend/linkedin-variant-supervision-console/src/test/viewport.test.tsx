@@ -214,7 +214,7 @@ describe("viewport validation", () => {
     allowReads = false;
     await user.click(getByTestId("load-btn"));
     await waitFor(() => {
-      expect(getByTestId("session-banner").textContent).toMatch(/Session expired/i);
+      expect(getByTestId("session-banner").textContent).toMatch(/Sesión expirada/i);
     });
     expect(getByTestId("schedule-editor-panel")).toBeInTheDocument();
     expect(

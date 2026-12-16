@@ -68,12 +68,15 @@ export interface ArticleRecord {
   blogStatusLabel: string;
   linkedInPackageScheduleLabel: string;
   linkedInPublicationCount: number;
+  xScheduleLabel: string;
+  xPublicationCount: number;
   nextScheduledAtUtc: string | null;
   attention: ArticleAttention;
   attentionLabel: string | null;
   requiresAttention: boolean;
   pipeline: PipelineStage[];
   publications: ArticleLinkedInPublication[];
+  xPublications: ArticleLinkedInPublication[];
   diagnostics: ArticleDiagnostics;
   activityAtUtc: string | null;
 }
@@ -286,6 +289,25 @@ function linkedInPackageScheduleLabel(liItems: ScheduleItem[]): string {
   return "Paquete LinkedIn evidenciado";
 }
 
+function xScheduleLabel(xItems: ScheduleItem[]): string {
+  if (xItems.length === 0) {
+    return "Sin publicaciones X evidenciadas";
+  }
+  if (xItems.some((i) => i.publicationState === "published")) {
+    return "Publicada en X";
+  }
+  if (xItems.some((i) => i.publicationState === "pending")) {
+    return publicationStateLabel("pending", false, "x");
+  }
+  if (xItems.some((i) => i.publicationState === "failed")) {
+    return publicationStateLabel("failed");
+  }
+  if (xItems.some((i) => i.blocked || i.publicationState === "blocked")) {
+    return publicationStateLabel("blocked");
+  }
+  return "Plan X evidenciado";
+}
+
 function nextScheduledUtc(liItems: ScheduleItem[]): string | null {
   const upcoming = liItems
     .filter(
@@ -478,6 +500,7 @@ export function buildArticleRecords(input: BuildArticlesInput): ArticleRecord[] 
     );
     const blogItems = items.filter((i) => i.channel === "blog");
     const liItems = items.filter((i) => i.channel === "linkedin");
+    const xItems = items.filter((i) => i.channel === "x");
     const { attention, label } = deriveAttention(items, relatedIssues);
     const origin = inferOrigin(items, relatedIssues);
     const publications: ArticleLinkedInPublication[] = liItems.map((i) => ({
@@ -495,6 +518,22 @@ export function buildArticleRecords(input: BuildArticlesInput): ArticleRecord[] 
       linkedinApiPublished: i.linkedinApiPublished,
       nextAction: publicationNextAction(i),
     }));
+    const xPublications: ArticleLinkedInPublication[] = xItems.map((i) => ({
+      itemId: i.itemId,
+      variantId: i.variantId,
+      title: i.title,
+      publicationState: i.publicationState,
+      operatorStateLabel: publicationStateLabel(
+        i.publicationState,
+        false,
+        "x",
+      ),
+      scheduledAtUtc: i.scheduledAtUtc,
+      blocked: i.blocked,
+      critical: i.critical,
+      linkedinApiPublished: false,
+      nextAction: publicationNextAction(i),
+    }));
 
     records.push({
       campaignId,
@@ -504,12 +543,15 @@ export function buildArticleRecords(input: BuildArticlesInput): ArticleRecord[] 
       blogStatusLabel: blogStatusLabel(blogItems),
       linkedInPackageScheduleLabel: linkedInPackageScheduleLabel(liItems),
       linkedInPublicationCount: liItems.length,
-      nextScheduledAtUtc: nextScheduledUtc(liItems),
+      xScheduleLabel: xScheduleLabel(xItems),
+      xPublicationCount: xItems.length,
+      nextScheduledAtUtc: nextScheduledUtc([...liItems, ...xItems]),
       attention,
       attentionLabel: label,
       requiresAttention: attention !== "none",
       pipeline: buildPipelineStages(blogItems, liItems, attention),
       publications,
+      xPublications,
       diagnostics: buildDiagnostics(campaignId, items, relatedIssues),
       activityAtUtc: activityAtUtc(items),
     });

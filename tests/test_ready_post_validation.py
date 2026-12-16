@@ -321,6 +321,22 @@ def test_todo_marker_blocks(editorial_base: Path):
     assert CONTENT_CONTAINS_TODO in result.errors
 
 
+def test_lowercase_placeholder_in_prose_does_not_block(editorial_base: Path):
+    _write_post(
+        editorial_base,
+        body=_canonical_body(
+            extra=(
+                "\nAt that point, the event may be a placeholder pretending "
+                "to be a design decision.\n"
+            ),
+        ),
+    )
+
+    result = _validate(editorial_base)
+
+    assert CONTENT_CONTAINS_TODO not in result.errors
+
+
 def test_secret_marker_blocks(editorial_base: Path):
     _write_post(
         editorial_base,

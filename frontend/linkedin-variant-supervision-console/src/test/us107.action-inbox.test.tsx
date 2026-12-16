@@ -218,6 +218,24 @@ describe("US-107 action inbox aggregation", () => {
     expect(session).not.toMatch(/LinkedIn requiere reautorización/i);
   });
 
+  it("does not raise an Inicio priority for a future normal sequence dependency", () => {
+    const items = buildActionInboxItems({
+      scheduleItems: [
+        baseScheduleItem({
+          itemId: "future-sequence",
+          title: "Future sequence",
+          scheduledAtUtc: "2026-08-19T13:00:00Z",
+          sequenceConflict: true,
+          sequenceBlockingVariantId: "previous",
+        }),
+      ],
+      nowMs: Date.parse("2026-08-13T15:00:00Z"),
+      observedAtUtc: NOW,
+    });
+
+    expect(items.map((i) => i.id)).not.toContain("blocker:future-sequence:seq");
+  });
+
   it("builds useful next-scheduled empty-state candidates", () => {
     const upcoming = nextScheduledPublications(
       [
@@ -381,6 +399,7 @@ describe("US-107 Inicio Action Inbox UI", () => {
     await user.click(
       screen.getByTestId("action-inbox-activate-critical:li-fail-2"),
     );
+    expect(screen.getByTestId("work-area-title")).toHaveTextContent("Calendario");
     expect(await screen.findByTestId("event-modal")).toBeInTheDocument();
   });
 

@@ -1,40 +1,17 @@
 import { useEffect, useMemo } from "react";
 import {
   buildLocalWeekDayKeys,
-  currentLocalWeek,
-  dayNumberFromKey,
-  formatLocalTime,
   localDayKey,
   monthsCoveringWeek,
   monthCursorFromDayKey,
-  operatorTimezoneCue,
   shiftWeek,
-  todayLocalDayKey,
-  weekdayShortLabel,
-  weekLabel,
 } from "../models/dateHelpers";
 import {
-  densityCueLevel,
   isDensityMember,
 } from "../models/localDayDensity";
-import { scheduleChannelLabel } from "../models/operatorLabels";
-import {
-  publicationStateLabel,
-  type ScheduleItem,
-} from "../models/supervision";
+import type { ScheduleItem } from "../models/supervision";
 import { useSupervisionStore } from "../models/store";
-
-function chipClass(item: ScheduleItem): string {
-  const parts = ["week-event-chip"];
-  if (item.critical || item.publicationState === "failed") {
-    parts.push("week-event-chip-failed");
-  } else if (item.blocked || item.publicationState === "blocked") {
-    parts.push("week-event-chip-blocked");
-  } else if (item.publicationState === "cancelled") {
-    parts.push("week-event-chip-cancelled");
-  }
-  return parts.join(" ");
-}
+import { FullCalendarPlanningSurface } from "./FullCalendarPlanningSurface";
 
 /**
  * Week day-column calendar (US-040G design D1) — not an hour time-grid.
@@ -51,8 +28,10 @@ export function WeekView() {
     setMonthCursor,
     setSelectedDayKey,
     openEventModal,
+    openDayAgenda,
     loadScheduleForMonths,
     loading,
+    openScheduleEditor,
   } = useSupervisionStore();
 
   useEffect(() => {
@@ -65,8 +44,6 @@ export function WeekView() {
     setMonthCursor,
   ]);
 
-  const todayKey = todayLocalDayKey();
-  const tzCue = operatorTimezoneCue();
   const dayKeys = useMemo(
     () => buildLocalWeekDayKeys(weekCursor.weekStartKey),
     [weekCursor.weekStartKey],
@@ -112,14 +89,6 @@ export function WeekView() {
     return map;
   }, [scheduleSnapshot?.items, filteredScheduleItems, dayKeys]);
 
-  const weekItemCount = useMemo(() => {
-    let n = 0;
-    for (const key of dayKeys) {
-      n += itemsByDay.get(key)?.length ?? 0;
-    }
-    return n;
-  }, [dayKeys, itemsByDay]);
-
   const filtersActive =
     filters.channel !== "all" ||
     filters.campaignQuery.trim() !== "" ||
@@ -132,219 +101,78 @@ export function WeekView() {
     setSelectedDayKey(null);
   }
 
-  function goThisWeek() {
-    const today = todayLocalDayKey();
-    setWeekCursor(currentLocalWeek());
-    setSelectedDayKey(today);
+  function openMoveEditor(itemId: string, proposedScheduledAtUtc: string) {
+    const item = filteredScheduleItems.find((candidate) => candidate.itemId === itemId);
+    if (!item) {
+      return;
+    }
+    openScheduleEditor({
+      channel: item.channel,
+      itemId: item.itemId,
+      title: item.title,
+      scheduledAtUtc: item.scheduledAtUtc,
+      proposedScheduledAtUtc,
+      scheduleEditable: item.scheduleEditable,
+      scheduleEditBlockReason: item.scheduleEditBlockReason,
+      campaignId: item.campaignId,
+      variantId: item.variantId,
+      calendarItemId: item.calendarItemId,
+      entry: "week",
+    });
   }
 
   return (
-    <section data-testid="week-view" className="week-view">
-      <div className="section-heading calendar-heading">
-        <div>
-          <p className="eyebrow">This week&apos;s plan</p>
-          <h2 className="section-title">Week</h2>
-        </div>
-        <span className="queue-count">{weekItemCount} items</span>
-      </div>
-
-      <div className="calendar-nav week-nav" data-testid="week-nav">
-        <button
-          type="button"
-          className="secondary"
-          data-testid="week-prev"
-          onClick={() => goWeek(-1)}
-          disabled={loading}
-        >
-          Previous week
-        </button>
-        <h3 className="calendar-month-label" data-testid="week-label">
-          {weekLabel(weekCursor)}
-        </h3>
-        <button
-          type="button"
-          className="secondary"
-          data-testid="week-next"
-          onClick={() => goWeek(1)}
-          disabled={loading}
-        >
-          Next week
-        </button>
-        <button
-          type="button"
-          className="week-today-btn"
-          data-testid="week-today"
-          onClick={goThisWeek}
-          disabled={loading}
-        >
-          Today / This week
-        </button>
-      </div>
-
-      <p className="sup-meta compact-help" data-testid="week-tz-note">
-        Local calendar days
-        {tzCue ? ` (${tzCue})` : ""}; chips show local time.
-      </p>
-
+    <section data-testid="week-view" className="week-view grid min-w-0 gap-4">
       {scheduleSnapshot?.issues && scheduleSnapshot.issues.length > 0 && (
-        <div className="banner warn" data-testid="week-issues">
-          Partial schedule data:{" "}
+        <div
+          className="banner warn rounded-panel border border-warning/50 bg-warning-soft p-3 text-sm font-bold text-warning"
+          data-testid="week-issues"
+        >
+          Datos parciales de calendario:{" "}
           {scheduleSnapshot.issues
             .map((issue) => `${issue.source}:${issue.reason}`)
             .join("; ")}
         </div>
       )}
 
-      {weekItemCount === 0 && (
+      {filteredScheduleItems.length === 0 && (
         <div
-          className="calendar-empty-state calendar-empty-cue"
+          className="calendar-empty-state calendar-empty-cue rounded-panel border border-border bg-surface p-5"
           data-testid="week-empty-state"
           role="status"
         >
-          <p className="empty-state-title">No publications this week</p>
+          <p className="empty-state-title">Sin publicaciones esta semana</p>
           <p className="meta">
             {filtersActive
-              ? "Active filters hid every item in this week."
-              : "Nothing is scheduled in this week after the current read."}
+              ? "Los filtros activos ocultaron todos los ítems de esta semana."
+              : "No hay nada programado para esta semana en la lectura actual."}
           </p>
           {filtersActive && (
             <button
               type="button"
-              className="secondary"
+              className="secondary mt-3 inline-flex min-h-touch items-center justify-center rounded-control border border-border-strong bg-surface-raised px-4 py-2 font-bold text-ink hover:border-accent/60 hover:text-accent"
               data-testid="week-clear-filters"
               onClick={resetFilters}
             >
-              Clear filters
+              Limpiar filtros
             </button>
           )}
         </div>
       )}
 
-      <div
-        className="week-columns"
-        data-testid="week-columns"
-        role="grid"
-        aria-label={`Week ${weekLabel(weekCursor)}`}
-      >
-        {dayKeys.map((dayKey) => {
-          const dayItems = itemsByDay.get(dayKey) ?? [];
-          const isToday = dayKey === todayKey;
-          const densityCount = densityByDay.get(dayKey) ?? 0;
-          const cue = densityCueLevel(densityCount);
-          return (
-            <div
-              key={dayKey}
-              className={[
-                "week-day-column",
-                isToday ? "is-today" : "",
-                cue === "full" ? "day-density-full" : "",
-                cue === "over" ? "day-density-over" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              data-testid={`week-day-${dayKey}`}
-              data-day={dayKey}
-              data-density={cue}
-            >
-              <header className="week-day-header">
-                <span className="week-day-name">
-                  {weekdayShortLabel(dayKey)}
-                </span>
-                <span className="week-day-num">
-                  {dayNumberFromKey(dayKey)}
-                  {isToday ? " · today" : ""}
-                </span>
-                {cue === "full" && (
-                  <span
-                    className="day-density-cue day-density-full"
-                    data-testid="day-density-full"
-                  >
-                    Full (2)
-                  </span>
-                )}
-                {cue === "over" && (
-                  <span
-                    className="day-density-cue day-density-over"
-                    data-testid="day-density-over"
-                  >
-                    Over capacity ({densityCount})
-                  </span>
-                )}
-              </header>
-              <div className="week-day-chips">
-                {dayItems.length === 0 ? (
-                  <span className="calendar-empty">No items</span>
-                ) : (
-                  dayItems.map((item) => {
-                    const label = publicationStateLabel(
-                      item.publicationState,
-                      item.linkedinApiPublished,
-                    );
-                    return (
-                      <button
-                        key={item.itemId}
-                        type="button"
-                        className={chipClass(item)}
-                        data-testid="week-event-chip"
-                        data-item-id={item.itemId}
-                        data-channel={item.channel}
-                        data-publication-state={item.publicationState}
-                        style={{ borderLeftColor: item.statusColor }}
-                        onClick={() => openEventModal(item.itemId, "week")}
-                      >
-                        <span className="week-chip-title title-cell">
-                          {item.title ||
-                            item.variantId ||
-                            item.campaignId ||
-                            item.itemId}
-                        </span>
-                        <span className="week-chip-meta">
-                          <span
-                            className="cal-channel-label"
-                            data-testid="cal-channel-label"
-                          >
-                            {scheduleChannelLabel(item.channel)}
-                          </span>
-                          {" · "}
-                          <span className="mono">
-                            {formatLocalTime(item.scheduledAtUtc)}
-                          </span>
-                        </span>
-                        <span
-                          className="status-pill status-pill-compact"
-                          style={{ backgroundColor: item.statusColor }}
-                        >
-                          {label}
-                        </span>
-                        {item.cadenceConflict ? (
-                          <span
-                            className="cadence-conflict-indicator"
-                            data-testid="cadence-conflict-indicator"
-                            title="Cadence conflict — slot would be blocked at send"
-                            aria-label="Cadence conflict"
-                          >
-                            !
-                          </span>
-                        ) : null}
-                        {item.sequenceConflict ? (
-                          <span
-                            className="sequence-conflict-indicator"
-                            data-testid="sequence-conflict-indicator"
-                            title="Sequence block — earlier variant still awaiting publication"
-                            aria-label="Sequence block"
-                          >
-                            S
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <FullCalendarPlanningSurface
+        mode="week"
+        initialDate={weekCursor.weekStartKey}
+        items={filteredScheduleItems}
+        itemsByDay={itemsByDay}
+        densityByDay={densityByDay}
+        loading={loading}
+        onPrevious={() => goWeek(-1)}
+        onNext={() => goWeek(1)}
+        onOpenDay={openDayAgenda}
+        onOpenEvent={(itemId) => openEventModal(itemId, "week")}
+        onMoveEvent={openMoveEditor}
+      />
     </section>
   );
 }

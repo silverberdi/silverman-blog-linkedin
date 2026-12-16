@@ -193,7 +193,7 @@ describe("US-105 periodic schedule refresh", () => {
   });
 
   it("exports documented 60s interval constant", () => {
-    expect(SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS).toBe(60_000);
+    expect(SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS).toBe(120_000);
   });
 
   it("authenticated visible console refreshes pending + schedule after interval; Manual Refresh works", async () => {
@@ -232,7 +232,7 @@ describe("US-105 periodic schedule refresh", () => {
     });
     expect(
       screen.getByTestId("schedule-refresh-freshness").textContent,
-    ).toMatch(/Updated/i);
+    ).toMatch(/Actualizado/i);
     expect(
       screen.getByTestId("schedule-refresh-freshness").textContent,
     ).not.toMatch(/LinkedIn API published/i);
@@ -245,7 +245,7 @@ describe("US-105 periodic schedule refresh", () => {
       );
     });
     expect(screen.getByTestId("load-btn")).toBeInTheDocument();
-    expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("header-tools-btn")).not.toBeInTheDocument();
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();
   });
 
@@ -298,7 +298,7 @@ describe("US-105 periodic schedule refresh", () => {
     });
     await user.click(screen.getByTestId("force-unsaved-edit"));
     expect(screen.getByTestId("schedule-refresh-freshness")).toHaveTextContent(
-      /paused while editing/i,
+      /pausada por edición/i,
     );
     const pendingBefore = countUrlHits(fetchImpl, "pending-supervision");
 
@@ -396,7 +396,7 @@ describe("US-105 periodic schedule refresh", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("session-banner").textContent).toMatch(
-        /Session expired/i,
+        /Sesión expirada/i,
       );
     });
     expect(document.querySelector(".session-strip")).toBeTruthy();
@@ -428,6 +428,6 @@ describe("US-105 periodic schedule refresh", () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByTestId("load-btn")).toBeInTheDocument();
-    expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("header-tools-btn")).not.toBeInTheDocument();
   });
 });

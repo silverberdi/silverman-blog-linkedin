@@ -119,14 +119,18 @@ const INCOMPLETE_HINT =
   /incomplete|stale|procesamiento|recovery|detenido|stuck|claim/i;
 
 function entityPublication(item: ScheduleItem): string {
+  const entity =
+    item.channel === "x"
+      ? OPERATOR_ENTITY.xPublication
+      : OPERATOR_ENTITY.linkedInPublication;
   const title = item.title?.trim();
   if (title) {
-    return `${OPERATOR_ENTITY.linkedInPublication}: ${title}`;
+    return `${entity}: ${title}`;
   }
   if (item.variantId) {
-    return `${OPERATOR_ENTITY.linkedInPublication} (${item.variantId})`;
+    return `${entity} (${item.variantId})`;
   }
-  return OPERATOR_ENTITY.linkedInPublication;
+  return entity;
 }
 
 function entityArticle(campaignId: string | null): string {
@@ -152,6 +156,15 @@ function isNotYetLiveLinkedIn(item: ScheduleItem): boolean {
   return (
     item.channel === "linkedin" &&
     !item.linkedinApiPublished &&
+    item.publicationState !== "published" &&
+    item.publicationState !== "cancelled" &&
+    item.publicationState !== "completed"
+  );
+}
+
+function isNotYetLiveX(item: ScheduleItem): boolean {
+  return (
+    item.channel === "x" &&
     item.publicationState !== "published" &&
     item.publicationState !== "cancelled" &&
     item.publicationState !== "completed"
@@ -256,21 +269,28 @@ export function buildActionInboxItems(
   // 1) Critical failures (schedule + integration)
   for (const item of input.scheduleItems) {
     if (
-      item.channel === "linkedin" &&
+      (item.channel === "linkedin" || item.channel === "x") &&
       (item.publicationState === "failed" || item.critical)
     ) {
+      const channelLabel =
+        item.channel === "x"
+          ? OPERATOR_ENTITY.xPublication.toLowerCase()
+          : OPERATOR_ENTITY.linkedInPublication.toLowerCase();
       push({
         id: `critical:${item.itemId}`,
         type: "critical_failure",
         severity: "critical",
         title: `Fallida: ${item.title?.trim() || item.variantId || "publicación"}`,
-        reason: `La ${OPERATOR_ENTITY.linkedInPublication.toLowerCase()} está en estado ${publicationStateLabel(item.publicationState)} y requiere atención.`,
+        reason: `La ${channelLabel} está en estado ${publicationStateLabel(item.publicationState, item.linkedinApiPublished, item.channel)} y requiere atención.`,
         entityLabel: entityPublication(item),
         observedAt: item.scheduledAtUtc ?? observedFallback,
-        nextStep: "Abre el detalle de la publicación para revisar el fallo y el siguiente paso seguro.",
+        nextStep:
+          item.channel === "x"
+            ? "Abre el detalle para revisar el texto, imagen, agenda y evidencia Buffer antes de reintentar."
+            : "Abre el detalle de la publicación para revisar el fallo y el siguiente paso seguro.",
         destination: {
           kind: "publication",
-          workArea: "linkedin",
+          workArea: "calendario",
           itemId: item.itemId,
         },
       });
@@ -297,7 +317,7 @@ export function buildActionInboxItems(
       nextStep: "Abre LinkedIn / detalle de la publicación afectada y confirma el estado real.",
       destination: {
         kind: "publication",
-        workArea: "linkedin",
+        workArea: "calendario",
         campaignId: fail.campaign_id,
       },
     });
@@ -347,7 +367,7 @@ export function buildActionInboxItems(
   // 3) Blocked publications
   for (const item of input.scheduleItems) {
     if (
-      isNotYetLiveLinkedIn(item) &&
+      (isNotYetLiveLinkedIn(item) || isNotYetLiveX(item)) &&
       (item.blocked || item.publicationState === "blocked")
     ) {
       push({
@@ -355,13 +375,47 @@ export function buildActionInboxItems(
         type: "blocked_publication",
         severity: "high",
         title: `${OPERATOR_ATTENTION_LABEL.blocked}: ${item.title?.trim() || item.variantId || "publicación"}`,
-        reason: `La publicación está bloqueada (${publicationStateLabel(item.publicationState)}) y no puede enviarse hasta resolver el bloqueo.`,
+        reason:
+          item.channel === "x"
+            ? `La publicación X está bloqueada (${publicationStateLabel(item.publicationState, item.linkedinApiPublished, "x")}) y Buffer no recibirá este post hasta resolver credenciales, canal o imagen pública.`
+            : `La publicación está bloqueada (${publicationStateLabel(item.publicationState)}) y no puede enviarse hasta resolver el bloqueo.`,
         entityLabel: entityPublication(item),
         observedAt: item.scheduledAtUtc ?? observedFallback,
-        nextStep: "Abre el detalle de la publicación para ver el motivo y la acción disponible.",
+        nextStep:
+          item.channel === "x"
+            ? "Abre el detalle de X para revisar texto, imagen, enlace público y estado Buffer."
+            : "Abre el detalle de la publicación para ver el motivo y la acción disponible.",
         destination: {
           kind: "publication",
-          workArea: "linkedin",
+          workArea: "calendario",
+          itemId: item.itemId,
+        },
+      });
+    }
+  }
+
+  for (const item of input.scheduleItems) {
+    if (
+      isNotYetLiveX(item) &&
+      isDueOrPast(item, nowMs) &&
+      (item.publicationState === "pending" ||
+        item.publicationState === "queued" ||
+        item.publicationState === "planned")
+    ) {
+      push({
+        id: `x-due-not-sent:${item.itemId}`,
+        type: "due_sequence_cadence",
+        severity: "high",
+        title: "X vencida y aún no enviada",
+        reason:
+          "La publicación X ya cumplió su horario en Silverman, pero no tiene evidencia de publicación Buffer/X.",
+        entityLabel: entityPublication(item),
+        observedAt: item.scheduledAtUtc ?? observedFallback,
+        nextStep:
+          "Abre el detalle para publicar ahora, reprogramar o cancelar sin tocar LinkedIn.",
+        destination: {
+          kind: "publication",
+          workArea: "calendario",
           itemId: item.itemId,
         },
       });
@@ -375,13 +429,18 @@ export function buildActionInboxItems(
     }
     if (item.sequenceConflict || item.cadenceConflict) {
       const due = isDueOrPast(item, nowMs);
+      const actionableConflict =
+        due || item.blocked || item.critical || item.publicationState === "blocked";
+      if (!actionableConflict) {
+        continue;
+      }
       const kindLabel = item.sequenceConflict
         ? "secuencia"
         : "cadencia";
       push({
         id: `blocker:${item.itemId}:${item.sequenceConflict ? "seq" : "cad"}`,
         type: "due_sequence_cadence",
-        severity: due ? "high" : "medium",
+        severity: due || item.blocked || item.critical ? "high" : "medium",
         title: due
           ? `Bloqueo de ${kindLabel} (vencida)`
           : `Bloqueo de ${kindLabel}`,
@@ -395,7 +454,7 @@ export function buildActionInboxItems(
           : "Abre la publicación para aplazar, replanificar o revisar la cadencia.",
         destination: {
           kind: "publication",
-          workArea: "linkedin",
+          workArea: "calendario",
           itemId: item.itemId,
         },
       });
@@ -415,7 +474,7 @@ export function buildActionInboxItems(
         nextStep: "Abre el detalle para publicar ahora, cancelar o corregir el horario.",
         destination: {
           kind: "publication",
-          workArea: "linkedin",
+          workArea: "calendario",
           itemId: item.itemId,
         },
       });

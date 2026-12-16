@@ -91,13 +91,13 @@ describe("US-100 compact authenticated session chrome", () => {
     await user.click(screen.getByTestId("account-menu-trigger"));
     expect(screen.getByTestId("account-menu-panel")).toBeInTheDocument();
     expect(screen.getByTestId("account-menu-identity")).toHaveTextContent(
-      "Authenticated session",
+      "Sesión autenticada",
     );
 
     await user.click(screen.getByTestId("account-honesty-btn"));
     const honesty = screen.getByTestId("account-honesty-detail");
     expect(honesty.textContent).toMatch(/ADR-0001/);
-    expect(honesty.textContent).toMatch(/not LinkedIn API published/i);
+    expect(honesty.textContent).toMatch(/no equivale a publicado en LinkedIn/i);
     expect(honesty.textContent).toBe(sessionHonestyDetailText());
 
     await user.click(screen.getByTestId("account-clear-session-btn"));
@@ -106,7 +106,7 @@ describe("US-100 compact authenticated session chrome", () => {
       expect(screen.getByTestId("session-banner")).toBeInTheDocument();
     });
     expect(screen.getByTestId("session-banner").textContent).toMatch(
-      /Not authenticated/i,
+      /Sesión no iniciada/i,
     );
     expect(screen.getByTestId("sign-in-btn")).toBeInTheDocument();
     expect(screen.queryByTestId("account-menu")).not.toBeInTheDocument();
@@ -196,7 +196,7 @@ describe("US-100 compact authenticated session chrome", () => {
     expect(screen.getByTestId("session-banner")).toBeInTheDocument();
     await user.click(screen.getByTestId("probe-sign-in"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast").textContent).toMatch(/Signed in/i);
+      expect(screen.getByTestId("toast").textContent).toMatch(/Sesión iniciada/i);
     });
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();
     expect(document.querySelector(".session-strip")).toBeNull();
@@ -250,7 +250,7 @@ describe("US-100 compact authenticated session chrome", () => {
       </SupervisionStoreProvider>,
     );
     await waitFor(() => {
-      expect(screen.getByTestId("toast").textContent).toMatch(/Signed in/i);
+      expect(screen.getByTestId("toast").textContent).toMatch(/Sesión iniciada/i);
     });
     expect(document.querySelector(".session-strip")).toBeNull();
   });

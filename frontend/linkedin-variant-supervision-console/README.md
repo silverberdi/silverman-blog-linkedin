@@ -15,17 +15,45 @@ API stays private.
 |---------|-----|
 | `react` | Component model for list, month calendar, filters, and confirmation flows |
 | `react-dom` | Browser rendering of the React tree |
+| `lucide-react` | Open-source icons for modern operator controls |
 
-All other packages are **devDependencies** (Vite, TypeScript, Vitest, Testing Library).
+All other packages are **devDependencies** (Vite, TypeScript, Vitest, Testing
+Library, Tailwind CSS, PostCSS, Autoprefixer).
 
-**Calendar UI:** US-040B uses a pure CSS grid month layout plus local UTC day-bucketing
-helpers (`src/models/dateHelpers.ts`). No production calendar library was added.
+## Visual system (BL-040 / US-118)
+
+Authority Manager uses React + TypeScript + Vite with Tailwind CSS as the
+approved visual-system layer for migrated surfaces. Tailwind configuration lives
+in `tailwind.config.cjs`, PostCSS in `postcss.config.cjs`, shared tokens in
+`src/styles/tailwind.css`, and reusable primitives in `src/components/ui.tsx`.
+
+Rules for new/migrated UI work:
+
+- Use Tailwind primitives and open-source/free components/icons only.
+- Do not add paid component libraries, paid Tailwind kits, or proprietary copied UI code.
+- When a surface is migrated, remove or retire the old competing selectors in
+  `src/styles/console.css` in the same story.
+- Primary product copy must be Spanish-first; raw provider/API names belong in diagnostics.
+- Buttons, icon controls, dialogs, drawers, alerts, badges, progress, charts, and
+  data grids must be keyboard-accessible and responsive.
+
+Run the visual-system guard with:
+
+```bash
+npm run audit:visual-system
+```
+
+**Calendar UI:** US-040B originally used a pure CSS grid month layout plus local
+UTC day-bucketing helpers (`src/models/dateHelpers.ts`). BL-040 keeps calendar
+logic but migrates the visual surface incrementally to Tailwind/open-source
+components; no paid calendar library is allowed.
 
 ## Scripts
 
 ```bash
 npm ci
 npm run build   # writes to frontend/.../dist/ for the UI image
+npm run audit:visual-system
 npm test
 npm run dev     # local Vite; proxy APIs to worker (see vite.config.ts)
 ```

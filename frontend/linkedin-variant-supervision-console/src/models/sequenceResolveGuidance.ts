@@ -6,22 +6,22 @@ import type { ScheduleItem } from "./supervision";
  */
 
 export const SEQUENCE_RESOLVE_NEXT_STEP_TITLE =
-  "Next step — free the earlier awaiting variant";
+  "Siguiente paso — liberar la variante anterior pendiente";
 
 /** What releases the chain (US-020). */
 export const SEQUENCE_RESOLVE_RELEASES_COPY =
-  "What releases the chain: publish the earlier awaiting variant for real (Publicada en LinkedIn with valid evidence), leave it failed, or cancel it (not-yet-Live withdraw).";
+  "Qué libera la cadena: publicar realmente la variante anterior pendiente (Publicada en LinkedIn con evidencia válida), dejarla fallida o cancelarla si aún no está en vivo.";
 
 /** What does not release the chain. */
 export const SEQUENCE_RESOLVE_DOES_NOT_RELEASE_COPY =
-  "What does not release the chain: Publish now on this follower alone while the earlier variant still awaits; preview/dry-run of any mutation; postpone/reschedule of the earlier variant while it remains awaiting (pending including deferred, or queued). Cadence replan alone does not free sequence.";
+  "Qué no libera la cadena: publicar solo esta variante mientras la anterior sigue pendiente; ejecutar una vista previa; aplazar o reprogramar la anterior mientras siga pendiente, aplazada o en cola. Replanificar cadencia por sí solo no libera la secuencia.";
 
 /** Residual guards after sequence may clear. */
 export const SEQUENCE_RESOLVE_RESIDUAL_GUARDS_COPY =
-  "After sequence clears, enablement, OAuth/config, cadence, density, and timing can still block send — do not assume healthy auto-send solely because sequence cleared.";
+  "Después de liberar la secuencia, la habilitación, OAuth/configuración, cadencia, densidad y horario todavía pueden bloquear el envío. No asumas envío sano solo porque la secuencia quedó libre.";
 
 export const SEQUENCE_RESOLVE_UNRESOLVED_COPY =
-  "The blocking earlier variant is not openable from this loaded schedule model. Clear filters, widen the visible range, or Refresh, then open the earlier awaiting variant and publish or cancel it. Do not invent a mutation target from this follower alone.";
+  "La variante anterior que bloquea no se puede abrir desde la agenda cargada. Limpia filtros, amplía el rango visible o actualiza; luego abre la variante anterior pendiente y publícala o cancélala. No inventes una acción desde esta variante aislada.";
 
 export type SequenceBlockerResolve =
   | { kind: "resolvable"; blocker: ScheduleItem }

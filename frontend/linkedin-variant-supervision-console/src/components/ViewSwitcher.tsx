@@ -1,4 +1,5 @@
 import type { ConsoleView } from "../models/supervision";
+import { Button, cn } from "./ui";
 
 /**
  * Persistent desktop/mobile view switcher (US-040G): Week | Month only.
@@ -13,27 +14,41 @@ export function ViewSwitcher({
   onChange: (view: ConsoleView) => void;
 }) {
   return (
-    <div className="view-switcher" role="tablist" aria-label="Console views">
-      <button
+    <div
+      className="inline-grid grid-cols-2 rounded-control border border-border bg-surface-raised p-0.5"
+      role="tablist"
+      aria-label="Vistas de calendario"
+    >
+      <Button
         type="button"
         role="tab"
         aria-selected={activeView === "week"}
-        className={activeView === "week" ? "active-view" : "secondary"}
+        variant={activeView === "week" ? "primary" : "ghost"}
+        size="sm"
+        className={cn(
+          "min-w-20 border-transparent",
+          activeView !== "week" && "text-muted hover:text-accent",
+        )}
         onClick={() => onChange("week")}
         data-testid="view-week"
       >
-        Week
-      </button>
-      <button
+        Semana
+      </Button>
+      <Button
         type="button"
         role="tab"
         aria-selected={activeView === "month"}
-        className={activeView === "month" ? "active-view" : "secondary"}
+        variant={activeView === "month" ? "primary" : "ghost"}
+        size="sm"
+        className={cn(
+          "min-w-20 border-transparent",
+          activeView !== "month" && "text-muted hover:text-accent",
+        )}
         onClick={() => onChange("month")}
         data-testid="view-month"
       >
-        Month
-      </button>
+        Mes
+      </Button>
     </div>
   );
 }

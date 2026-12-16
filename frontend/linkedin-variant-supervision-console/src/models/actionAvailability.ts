@@ -12,7 +12,8 @@ export type ActionAvailabilityId =
   | "cancel_pending"
   | "cancel_queued"
   | "reopen"
-  | "publish_now";
+  | "publish_now"
+  | "repair_schedule";
 
 export interface ActionAvailabilityRow {
   id: ActionAvailabilityId;
@@ -100,14 +101,14 @@ export function publishNowEligibility(
     return {
       eligible: false,
       reason:
-        "Unavailable — already Publicada en LinkedIn. Publish now is not offered for live posts (no duplicate send).",
+        "No disponible: ya está Publicada en LinkedIn. Publicar ahora no se ofrece para evitar duplicados.",
     };
   }
   if (item.publicationState === "cancelled") {
     return {
       eligible: false,
       reason:
-        "Unavailable — Cancelled. Use Reopen & reschedule first (US-040J), then publish when eligible.",
+        "No disponible: está cancelada. Primero usa Reabrir y reprogramar; luego publica cuando sea elegible.",
     };
   }
   const wire = linkedInWirePublishState(item);
@@ -115,35 +116,35 @@ export function publishNowEligibility(
     return {
       eligible: false,
       reason:
-        "Unavailable — Failed / critical recovery is not the primary publish-now path. Use recovery or cancel paths as applicable; do not treat this as Publicada en LinkedIn.",
+        "No disponible: una publicación fallida requiere recuperación o cancelación; no la trates como Publicada en LinkedIn.",
     };
   }
   if (!item.campaignId || !item.variantId) {
     return {
       eligible: false,
       reason:
-        "Unavailable — campaign and variant identity are required to publish now. Reload schedule visibility.",
+        "No disponible: falta identidad de artículo o variante. Actualiza la agenda.",
     };
   }
   if (!opts.canMutate) {
     return {
       eligible: false,
       reason:
-        "Blocked — this session cannot mutate. Sign in with mutation permission, then publish now.",
+        "Bloqueado: esta sesión no puede hacer cambios. Inicia sesión con permiso de mutación y vuelve a intentar.",
     };
   }
   if (item.sequenceConflict) {
     return {
       eligible: false,
       reason:
-        "Blocked by sequence — an earlier same-campaign variant still awaits publication. Open that earlier variant and publish, fail, or cancel it first. Publish now on this follower alone does not release the chain or bypass US-020.",
+        "Bloqueado por secuencia: una variante anterior del mismo artículo todavía espera publicación. Abre esa variante y publícala, déjala fallida o cancélala primero. Publicar esta variante sola no libera la cadena.",
     };
   }
   if (isDeferredFutureNotDue(item, nowMs)) {
     return {
       eligible: false,
       reason:
-        "Unavailable — deferred time is not due yet. Publish now does not bypass a deferred schedule; wait until the new time or postpone again.",
+        "No disponible: la hora aplazada todavía no vence. Publicar ahora no salta una agenda aplazada; espera la nueva hora o aplaza de nuevo.",
     };
   }
   if (wire === "queued" || item.publicationState === "queued") {
@@ -166,13 +167,13 @@ export function publishNowEligibility(
     return {
       eligible: false,
       reason:
-        "Unavailable — this item is not in Scheduled (pending) or En espera de envío (queued). Reload if status looks stale.",
+        "No disponible: esta publicación no está Programada ni En espera de envío. Actualiza si el estado parece viejo.",
     };
   }
   return {
     eligible: false,
     reason:
-      "Unavailable — this item is not in Scheduled (pending) or En espera de envío (queued). Reload if status looks stale.",
+      "No disponible: esta publicación no está Programada ni En espera de envío. Actualiza si el estado parece viejo.",
   };
 }
 
@@ -223,26 +224,26 @@ export function buildLinkedInActionMatrix(
     if (canEdit && canMutate) {
       rows.push({
         id: "edit",
-        label: "Edit draft",
+        label: "Editar borrador",
         available: true,
-        reason: "Available — pending supervision window.",
+        reason: "Disponible: está en ventana pendiente de supervisión.",
       });
     } else if (canEdit && !canMutate) {
       rows.push({
         id: "edit",
-        label: "Edit draft",
+        label: "Editar borrador",
         available: false,
         reason:
-          "Blocked — this session cannot mutate. Sign in with mutation permission.",
+          "Bloqueado: esta sesión no puede hacer cambios. Inicia sesión con permiso de mutación.",
       });
     } else {
       rows.push({
         id: "edit",
-        label: "Edit draft",
+        label: "Editar borrador",
         available: false,
         reason: isQueued
-          ? "Unavailable — En espera de envío is past the edit window (not live on LinkedIn)."
-          : "Unavailable — not in the pending supervision window.",
+          ? "No disponible: En espera de envío ya pasó la ventana de edición; no está en vivo en LinkedIn."
+          : "No disponible: no está en la ventana pendiente de supervisión.",
       });
     }
   }
@@ -252,23 +253,23 @@ export function buildLinkedInActionMatrix(
     if (item.scheduleEditable && canMutate) {
       rows.push({
         id: "reschedule",
-        label: "Postpone / reschedule",
+        label: "Aplazar / reprogramar",
         available: true,
         reason:
-          "Available — open the postpone control, pick a future local time, then Preview (no change) or Make real change. Does not cancel En espera de envío.",
+          "Disponible: elige una hora local futura y valida o aplica el cambio. No cancela publicaciones en espera.",
       });
     } else if (item.scheduleEditable && !canMutate) {
       rows.push({
         id: "reschedule",
-        label: "Postpone / reschedule",
+        label: "Aplazar / reprogramar",
         available: false,
         reason:
-          "Blocked — schedule is editable, but this session cannot mutate. Sign in with mutation permission, then postpone.",
+          "Bloqueado: la agenda es editable, pero esta sesión no puede hacer cambios. Inicia sesión con permiso de mutación.",
       });
     } else {
       rows.push({
         id: "reschedule",
-        label: "Postpone / reschedule",
+        label: "Aplazar / reprogramar",
         available: false,
         reason: blockReasonPlain(item.scheduleEditBlockReason),
       });
@@ -280,25 +281,25 @@ export function buildLinkedInActionMatrix(
     if (canCancelPending && canMutate) {
       rows.push({
         id: "cancel_pending",
-        label: "Cancel (while scheduled)",
+        label: "Cancelar programada",
         available: true,
         reason:
-          "Available — open Cancel, then Preview (no change) or Make real change with confirmation. Withdraws the variant (will not send); not postpone and not a LinkedIn API unpublish.",
+          "Disponible: cancela con confirmación. Retira la variante antes del envío; no despublica nada en LinkedIn.",
       });
     } else if (canCancelPending && !canMutate) {
       rows.push({
         id: "cancel_pending",
-        label: "Cancel (while scheduled)",
+        label: "Cancelar programada",
         available: false,
         reason:
-          "Blocked — this session cannot mutate. Sign in with mutation permission, then cancel.",
+          "Bloqueado: esta sesión no puede hacer cambios. Inicia sesión con permiso de mutación.",
       });
     } else {
       rows.push({
         id: "cancel_pending",
-        label: "Cancel (while scheduled)",
+        label: "Cancelar programada",
         available: false,
-        reason: "Unavailable — pending cancel requires supervision join.",
+        reason: "No disponible: falta la unión de supervisión para cancelar.",
       });
     }
   }
@@ -308,26 +309,26 @@ export function buildLinkedInActionMatrix(
     if (canCancelQueued && canMutate) {
       rows.push({
         id: "cancel_queued",
-        label: "Cancel (while waiting to send)",
+        label: "Cancelar en espera",
         available: true,
         reason:
-          "Available — open Cancel, then Preview (no change) or Make real change with confirmation. Withdraws via cancel endpoint (will not send); not postpone and not a LinkedIn API unpublish.",
+          "Disponible: cancela con confirmación. Retira el envío pendiente; no aplaza ni despublica en LinkedIn.",
       });
     } else if (canCancelQueued && !canMutate) {
       rows.push({
         id: "cancel_queued",
-        label: "Cancel (while waiting to send)",
+        label: "Cancelar en espera",
         available: false,
         reason:
-          "Blocked — this session cannot mutate. Sign in with mutation permission, then cancel.",
+          "Bloqueado: esta sesión no puede hacer cambios. Inicia sesión con permiso de mutación.",
       });
     } else {
       rows.push({
         id: "cancel_queued",
-        label: "Cancel (while waiting to send)",
+        label: "Cancelar en espera",
         available: false,
         reason:
-          "Unavailable — campaign and variant identity are required to cancel En espera de envío. Reload schedule visibility.",
+          "No disponible: falta identidad de artículo o variante para cancelar. Actualiza la agenda.",
       });
     }
   }
@@ -337,26 +338,26 @@ export function buildLinkedInActionMatrix(
     if (canReopen && canMutate) {
       rows.push({
         id: "reopen",
-        label: "Reopen & reschedule",
+        label: "Reabrir y reprogramar",
         available: true,
         reason:
-          "Available — you can reopen and choose a new local schedule. Returns to editable Scheduled (pending); not queued, not live on LinkedIn.",
+          "Disponible: reabre y elige una nueva hora local. Vuelve a Programada editable; no queda en cola ni en vivo.",
       });
     } else if (canReopen && !canMutate) {
       rows.push({
         id: "reopen",
-        label: "Reopen & reschedule",
+        label: "Reabrir y reprogramar",
         available: false,
         reason:
-          "Blocked — reopen is eligible, but this session cannot mutate. Sign in with mutation permission.",
+          "Bloqueado: se puede reabrir, pero esta sesión no puede hacer cambios. Inicia sesión con permiso de mutación.",
       });
     } else {
       rows.push({
         id: "reopen",
-        label: "Reopen & reschedule",
+        label: "Reabrir y reprogramar",
         available: false,
         reason:
-          "Unavailable — this cancellation is not reopen-eligible (for example a recovery cancel).",
+          "No disponible: esta cancelación no es elegible para reapertura.",
       });
     }
   }
@@ -370,26 +371,47 @@ export function buildLinkedInActionMatrix(
     if (pub.eligible) {
       const enablementNote =
         input.linkedinPublicationEnabled === false
-          ? " LinkedIn publication enablement is off — real publish will fail closed at the worker."
+          ? " La publicación LinkedIn está deshabilitada: un envío real será rechazado por el worker."
           : "";
       const pathNote =
         pub.path === "queued"
-          ? "Sends via publish-due with publish_now (En espera de envío)."
-          : "Queues then sends in one action (auto_queue_pending + publish_now) for Scheduled.";
+          ? "Envía desde En espera de envío."
+          : "Encola y envía la publicación programada en una sola acción.";
       rows.push({
         id: "publish_now",
-        label: "Publish now",
+        label: "Publicar ahora",
         available: true,
-        reason: `Available — open Publish now, then Preview or Real with confirmation. ${pathNote} Distinct from postpone and cancel.${enablementNote}`,
+        reason: `Disponible: abre Publicar ahora y valida o aplica con confirmación. ${pathNote} Es distinto de aplazar o cancelar.${enablementNote}`,
       });
     } else {
       rows.push({
         id: "publish_now",
-        label: "Publish now",
+        label: "Publicar ahora",
         available: false,
         reason: pub.reason,
       });
     }
+  }
+
+  const canRepairCampaignSchedule = Boolean(
+    item.campaignId &&
+      !isLive &&
+      !isCancelled &&
+      state !== "failed" &&
+      (item.sequenceConflict ||
+        item.cadenceConflict ||
+        state === "deferred" ||
+        state === "blocked"),
+  );
+  if (canRepairCampaignSchedule) {
+    rows.push({
+      id: "repair_schedule",
+      label: "Reparar programación",
+      available: canMutate,
+      reason: canMutate
+        ? "Disponible — revisa y reordena la campaña completa según estrategia. Libera bloqueos de secuencia/cadencia sin publicar en LinkedIn."
+        : "Bloqueado — esta sesión no puede cambiar metadata. Inicia sesión con permiso de mutación para reparar la programación.",
+    });
   }
 
   return rows;

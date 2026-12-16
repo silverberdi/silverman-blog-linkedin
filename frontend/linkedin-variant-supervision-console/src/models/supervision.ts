@@ -1,5 +1,6 @@
 import type {
   IntegrationFailureDto,
+  FailedLinkedInRecoveryDto,
   PendingSupervisionResponse,
   PendingSupervisionVariantDto,
   PublicationDisplayState,
@@ -25,6 +26,7 @@ export interface ScheduleEditorTarget {
   itemId: string;
   title: string | null;
   scheduledAtUtc: string | null;
+  proposedScheduledAtUtc?: string | null;
   scheduleEditable: boolean;
   scheduleEditBlockReason: string | null;
   campaignId: string | null;
@@ -91,6 +93,13 @@ export interface ScheduleItem {
   sequenceConflictCode: string | null;
   sequenceBlockingVariantId: string | null;
   sequenceBlockReason: string | null;
+  failedRecovery: FailedLinkedInRecoveryDto | null;
+  xPostId: string | null;
+  xProvider: string | null;
+  xText: string | null;
+  xSourcePublicUrl: string | null;
+  xPublicImageUrl: string | null;
+  xBufferPostId: string | null;
   /** Actions only for pending LinkedIn supervision rows. */
   actions: ReadonlyArray<"edit" | "defer" | "cancel">;
   statusColor: string;
@@ -182,10 +191,14 @@ export const PUBLICATION_STATE_LABEL: Record<PublicationDisplayState, string> =
 export function publicationStateLabel(
   state: PublicationDisplayState,
   linkedinApiPublished = false,
+  channel?: ScheduleChannel,
 ): string {
   // Blog completed must never become Live on LinkedIn via API-evidence override.
   if (state === "completed") {
     return PUBLICATION_STATE_LABEL.completed;
+  }
+  if (channel === "x" && state === "published") {
+    return "Publicada en X";
   }
   if (linkedinApiPublished || state === "published") {
     return PUBLICATION_STATE_LABEL.published;
@@ -209,6 +222,15 @@ export function publicationStateHelper(
 
   if (channel === "blog" && state === "completed") {
     return "Publicada en el blog — no es publicación LinkedIn API (not LinkedIn API published).";
+  }
+  if (channel === "x" && state === "published") {
+    return "Enviada a Buffer para X con evidencia de proveedor.";
+  }
+  if (channel === "x" && state === "pending") {
+    return "Programada en Silverman para X; Buffer solo la recibe cuando llegue la hora.";
+  }
+  if (channel === "x" && state === "blocked") {
+    return "Bloqueada para X: revisa credenciales/configuración de Buffer o imagen pública.";
   }
   if (state === "completed") {
     return "Publicada en blog — no es publicación LinkedIn API (not LinkedIn API published).";
@@ -385,7 +407,8 @@ export function normalizePendingSupervision(
 export function normalizeScheduleItem(
   row: ScheduleVisibilityItemDto,
 ): ScheduleItem {
-  const channel: ScheduleChannel = row.channel === "blog" ? "blog" : "linkedin";
+  const channel: ScheduleChannel =
+    row.channel === "blog" ? "blog" : row.channel === "x" ? "x" : "linkedin";
   const publicationState = asDisplayState(row.publication_state);
   const pendingLinkedIn =
     channel === "linkedin" &&
@@ -449,6 +472,32 @@ export function normalizeScheduleItem(
       typeof row.sequence_block_reason === "string" &&
       row.sequence_block_reason.trim()
         ? row.sequence_block_reason.trim()
+        : null,
+    failedRecovery: row.failed_recovery ?? null,
+    xPostId:
+      typeof row.x_post_id === "string" && row.x_post_id.trim()
+        ? row.x_post_id.trim()
+        : null,
+    xProvider:
+      typeof row.x_provider === "string" && row.x_provider.trim()
+        ? row.x_provider.trim()
+        : null,
+    xText:
+      typeof row.x_text === "string" && row.x_text.trim()
+        ? row.x_text.trim()
+        : null,
+    xSourcePublicUrl:
+      typeof row.x_source_public_url === "string" &&
+      row.x_source_public_url.trim()
+        ? row.x_source_public_url.trim()
+        : null,
+    xPublicImageUrl:
+      typeof row.x_public_image_url === "string" && row.x_public_image_url.trim()
+        ? row.x_public_image_url.trim()
+        : null,
+    xBufferPostId:
+      typeof row.x_buffer_post_id === "string" && row.x_buffer_post_id.trim()
+        ? row.x_buffer_post_id.trim()
         : null,
     actions: pendingLinkedIn ? ["edit", "defer", "cancel"] : [],
     statusColor: STATUS_COLOR[publicationState],
@@ -560,6 +609,13 @@ export function supervisionToFilterable(item: SupervisionItem): ScheduleItem {
     sequenceConflictCode: null,
     sequenceBlockingVariantId: null,
     sequenceBlockReason: null,
+    failedRecovery: null,
+    xPostId: null,
+    xProvider: null,
+    xText: null,
+    xSourcePublicUrl: null,
+    xPublicImageUrl: null,
+    xBufferPostId: null,
     actions: item.actions,
     statusColor: item.statusColor,
   };

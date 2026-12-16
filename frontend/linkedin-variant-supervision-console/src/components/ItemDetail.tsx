@@ -20,6 +20,7 @@ export function ItemDetail({
   const label = publicationStateLabel(
     item.publicationState,
     item.linkedinApiPublished,
+    item.channel,
   );
   return (
     <div className="item-detail" data-testid="item-detail-scaffold">

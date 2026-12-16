@@ -5,25 +5,25 @@
  */
 
 export const PREVIEW_CHECKBOX_LABEL =
-  "Preview (no change) — validates without saving";
+  "Vista previa: valida sin guardar";
 
 export const PREVIEW_PUBLISH_CHECKBOX_LABEL =
-  "Preview (no LinkedIn send) — validates without calling the LinkedIn API";
+  "Vista previa: valida sin enviar a LinkedIn";
 
 export const REAL_CHECKBOX_HINT =
-  "Unchecked = Make real change — will save when you commit";
+  "Desmarcado = cambio real; se guarda al confirmar";
 
 export function dryRunModeBanner(dryRun: boolean): string {
   return dryRun
-    ? "Mode: Preview — no lasting change will be made."
-    : "Mode: Make real change — this will save when you commit (not a LinkedIn live publish).";
+    ? "Modo: vista previa. No se guardará ningún cambio."
+    : "Modo: cambio real. Se guardará al confirmar; no publica en LinkedIn por sí solo.";
 }
 
 /** US-086 publish-now mode banner (Preview ≠ Live; Real = LinkedIn API send). */
 export function publishDryRunModeBanner(dryRun: boolean): string {
   return dryRun
-    ? "Mode: Preview — no LinkedIn API send. Outcome must not be treated as Publicada en LinkedIn."
-    : "Mode: Real publish — this will send to the LinkedIn API now when you confirm and commit.";
+    ? "Modo: vista previa. No se envía a LinkedIn; no debe tratarse como Publicada en LinkedIn."
+    : "Modo: publicación real. Enviará a la API de LinkedIn al confirmar.";
 }
 
 export function mutationOutcomeToast(
@@ -36,24 +36,24 @@ export function mutationOutcomeToast(
   if (dryRun) {
     if (isCancel) {
       return (
-        `Preview only (dry-run): ${action} validated for ${identity}. ` +
-        `No lasting change was made. Not Cancelled for real. Not live on LinkedIn.`
+        `Vista previa: ${action} validado para ${identity}. ` +
+        `No se guardó ningún cambio. No quedó cancelado en real. No está publicado en LinkedIn.`
       );
     }
     return (
-      `Preview only (dry-run): ${action} validated for ${identity}. ` +
-      `No lasting change was made. Not live on LinkedIn.`
+      `Vista previa: ${action} validado para ${identity}. ` +
+      `No se guardó ningún cambio. No está publicado en LinkedIn.`
     );
   }
   if (isCancel) {
     return (
-      `Saved: Cancel committed for ${identity}. ` +
-      `Variant is Cancelled and will not send — reopen to restore when eligible. Not live on LinkedIn.`
+      `Guardado: cancelación confirmada para ${identity}. ` +
+      `La variante quedó cancelada y no se enviará; puedes reabrirla si aplica. No está publicada en LinkedIn.`
     );
   }
   return (
-    `Saved: ${action} committed for ${identity}. ` +
-    `Artículo metadata updated — not Publicada en LinkedIn.`
+    `Guardado: ${action} confirmado para ${identity}. ` +
+    `Metadata actualizada; no equivale a Publicada en LinkedIn.`
   );
 }
 
@@ -65,15 +65,15 @@ export function publishOutcomeToast(opts: {
 }): string {
   if (opts.dryRun) {
     return (
-      `Preview only (dry-run): publish now validated for ${opts.identity}. ` +
-      `No LinkedIn API send was committed. Not Publicada en LinkedIn.`
+      `Vista previa: publicar ahora validado para ${opts.identity}. ` +
+      `No se envió a la API de LinkedIn. No está Publicada en LinkedIn.`
     );
   }
   const urnPart = opts.urn
-    ? ` Publication identity (URN): ${opts.urn}.`
-    : " Verify Live status after refresh if URN was not returned.";
+    ? ` Identidad de publicación (URN): ${opts.urn}.`
+    : " Verifica el estado en vivo después de actualizar si no llegó URN.";
   return (
-    `Publicada en LinkedIn: publish now succeeded for ${opts.identity}.${urnPart}`
+    `Publicada en LinkedIn: envío exitoso para ${opts.identity}.${urnPart}`
   );
 }
 
@@ -84,12 +84,12 @@ export function scheduleOutcomeToast(
 ): string {
   if (dryRun) {
     return (
-      `Preview only (dry-run): schedule change validated for ${itemId}. ` +
-      `Schedule was not saved. Not live on LinkedIn.`
+      `Vista previa: cambio de agenda validado para ${itemId}. ` +
+      `La agenda no se guardó. No está publicado en LinkedIn.`
     );
   }
   return (
-    `Saved: schedule committed for ${itemId}. ${detail} ` +
-    `Not live on LinkedIn.`
+    `Guardado: agenda confirmada para ${itemId}. ${detail} ` +
+    `No está publicado en LinkedIn por este cambio.`
   );
 }

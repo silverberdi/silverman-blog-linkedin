@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from silverman_blog_linkedin.blog_publish_flow import publish_blog_post
 from silverman_blog_linkedin.campaign_lifecycle import (
@@ -33,13 +34,16 @@ from silverman_blog_linkedin.github_pages_publish import (
     SLUG_PATTERN,
     PublishError,
     derive_public_slug,
+    render_markdown,
     validate_slug,
+    _split_frontmatter,
 )
 from silverman_blog_linkedin.linkedin_distribution_schedule import (
     DEFAULT_STAGGER_STRATEGY,
     VARIANT_DAY_OFFSETS,
     schedule_linkedin_distribution,
 )
+from silverman_blog_linkedin.local_day_density import ENV_OPERATOR_TIMEZONE
 from silverman_blog_linkedin.linkedin_package_flow import generate_linkedin_package
 from silverman_blog_linkedin.ready_post_validation import (
     PROCESSED_RELATIVE_PREFIX,
@@ -85,6 +89,7 @@ ERROR_PROCESS_NOW_FAILED = "upload_process_now_failed"
 DEFAULT_MAX_UPLOAD_BYTES = 1_048_576  # 1 MiB
 UPLOAD_LOCKS_RELATIVE = "metadata/locks"
 UPLOAD_AUDIT_PREFIX = "article-upload"
+DEFAULT_CONSOLE_UPLOAD_AUDIENCE = "Software architects and engineering leaders"
 IMAGE_EXTENSIONS = frozenset(
     {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".bmp", ".ico"}
 )
@@ -123,6 +128,7 @@ class ArticleUploadResult:
     planned_steps: list[str] = field(default_factory=list)
     timeline: list[dict[str, Any]] = field(default_factory=list)
     audit: dict[str, Any] | None = None
+    frontmatter_completion: dict[str, str] = field(default_factory=dict)
     error_code: str | None = None
     error: str | None = None
     errors: list[str] = field(default_factory=list)
@@ -195,6 +201,127 @@ def _failed(
         errors=errors,
         next_safe_step=next_safe_step,
     )
+
+
+def _find_existing_campaign_context(
+    base_path: Path,
+    *,
+    campaign_id: str | None,
+    public_slug: str | None,
+    source_slug: str | None,
+) -> dict[str, str | None]:
+    campaigns_dir = base_path / "metadata" / "campaigns"
+    if not campaigns_dir.is_dir():
+        return {}
+    try:
+        paths = sorted(campaigns_dir.glob("*.json"))
+    except OSError:
+        return {}
+    for path in paths:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        cid = data.get("campaign_id") if isinstance(data.get("campaign_id"), str) else path.stem
+        source = data.get("source_slug")
+        public = data.get("public_slug")
+        source_path = data.get("source_relative_path")
+        matches = [
+            bool(campaign_id and cid == campaign_id),
+            bool(public_slug and public == public_slug),
+            bool(source_slug and source == source_slug),
+            bool(
+                source_slug
+                and isinstance(source_path, str)
+                and source_path.rstrip("/").endswith(f"{source_slug}.md")
+            ),
+        ]
+        if not any(matches):
+            continue
+        blog_publish = data.get("blog_publish")
+        return {
+            "campaign_id": cid,
+            "title": data.get("article_title") if isinstance(data.get("article_title"), str) else None,
+            "public_slug": public if isinstance(public, str) else public_slug,
+            "publication_date": data.get("publication_date")
+            if isinstance(data.get("publication_date"), str)
+            else None,
+            "source_public_url": (
+                data.get("source_public_url")
+                if isinstance(data.get("source_public_url"), str)
+                else (
+                    blog_publish.get("source_public_url")
+                    if isinstance(blog_publish, dict)
+                    and isinstance(blog_publish.get("source_public_url"), str)
+                    else None
+                )
+            ),
+        }
+    return {}
+
+
+def _duplicate_upload_result(
+    *,
+    base_path: Path,
+    dry_run: bool,
+    mode: str | None,
+    original_filename: str | None,
+    normalized_filename: str | None,
+    title: str | None,
+    source_slug: str | None,
+    publication_date: str | None,
+    content_hash: str | None,
+    target_intake_location: str | None,
+    selected_strategy: str | None,
+    frontmatter_completion: dict[str, str] | None = None,
+    campaign_id: str | None = None,
+) -> ArticleUploadResult:
+    public_slug = derive_public_slug(source_slug) if source_slug else None
+    context = _find_existing_campaign_context(
+        base_path,
+        campaign_id=campaign_id,
+        public_slug=public_slug,
+        source_slug=source_slug,
+    )
+    existing_campaign_id = context.get("campaign_id") or campaign_id
+    existing_title = context.get("title") or title
+    existing_date = context.get("publication_date") or publication_date
+    return ArticleUploadResult(
+        status=STATUS_PREVIEW_FAILED if dry_run or mode is None else STATUS_FAILED,
+        dry_run=dry_run,
+        mode=mode,
+        ok=False,
+        original_filename=original_filename,
+        normalized_filename=normalized_filename,
+        title=existing_title,
+        slug=source_slug,
+        public_slug=context.get("public_slug") or public_slug,
+        publication_date=existing_date,
+        target_intake_location=target_intake_location,
+        selected_strategy=selected_strategy,
+        campaign_id=existing_campaign_id,
+        content_hash=content_hash,
+        frontmatter_completion=frontmatter_completion or {},
+        error_code=ERROR_DUPLICATE_SLUG,
+        error=_operator_message(ERROR_DUPLICATE_SLUG),
+        errors=[ERROR_DUPLICATE_SLUG],
+        next_safe_step=(
+            "El artículo ya existe. Abre el registro existente antes de reintentar "
+            "o cambia el slug si realmente es una pieza nueva."
+        ),
+    )
+
+
+def _frontmatter_date_string(value: Any) -> str | None:
+    if isinstance(value, str):
+        return value.strip() or None
+    isoformat = getattr(value, "isoformat", None)
+    if callable(isoformat):
+        rendered = str(isoformat()).strip()
+        return rendered or None
+    return None
 
 
 def _looks_like_traversal(name: str) -> bool:
@@ -469,6 +596,14 @@ def _release_slug_lock(lock_path: Path | None) -> None:
         pass
 
 
+def _make_operator_readable(path: Path) -> None:
+    """Keep ready-intake uploads readable outside the container bind mount."""
+    try:
+        path.chmod(0o644)
+    except OSError:
+        pass
+
+
 def _write_audit(
     base_path: Path,
     *,
@@ -500,6 +635,151 @@ def _write_audit(
     path = runs / f"{run_id}.json"
     path.write_text(json.dumps(audit, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return audit
+
+
+def _operator_local_today(environ: dict[str, str] | None) -> str:
+    env = os.environ if environ is None else environ
+    raw_tz = env.get(ENV_OPERATOR_TIMEZONE, "").strip() or "America/Bogota"
+    try:
+        tz = ZoneInfo(raw_tz)
+    except (ZoneInfoNotFoundError, ValueError, TypeError, KeyError):
+        tz = ZoneInfo("America/Bogota")
+    return datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+
+
+def _first_markdown_heading(body: str) -> str | None:
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("# "):
+            title = stripped[2:].strip()
+            return title or None
+    return None
+
+
+def _first_content_paragraph(body: str) -> str | None:
+    lines: list[str] = []
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith(">"):
+            if lines:
+                break
+            continue
+        if stripped.startswith(("-", "*", "1.")):
+            if lines:
+                break
+            continue
+        lines.append(stripped)
+        if len(" ".join(lines)) >= 180:
+            break
+    paragraph = " ".join(lines).strip()
+    if not paragraph:
+        return None
+    if len(paragraph) <= 180:
+        return paragraph
+    return paragraph[:177].rstrip() + "..."
+
+
+def _slug_title(source_slug: str) -> str:
+    public_slug = derive_public_slug(source_slug)
+    return " ".join(part.capitalize() for part in public_slug.split("-"))
+
+
+_TAG_KEYWORDS = {
+    "architecture": ("architecture", "architect", "system", "systems", "design"),
+    "security": ("security", "authorization", "access", "control", "permission"),
+    "search": ("search", "discover", "discoverability", "filter"),
+    "ai": ("ai", "deepseek", "model", "llm", "prompt"),
+    "operations": ("operation", "operational", "workflow", "process", "automation"),
+    "strategy": ("strategy", "executive", "business", "leader"),
+}
+
+
+def _infer_tags(title: str, body: str) -> list[str]:
+    haystack = f"{title}\n{body}".lower()
+    tags = [
+        tag
+        for tag, needles in _TAG_KEYWORDS.items()
+        if any(needle in haystack for needle in needles)
+    ]
+    if tags:
+        return tags[:5]
+    words = re.findall(r"[a-z][a-z0-9]{3,}", title.lower())
+    stop = {"with", "without", "from", "that", "this", "into", "your"}
+    derived = [word for word in words if word not in stop]
+    return (derived or ["architecture"])[:5]
+
+
+def _infer_categories(tags: list[str]) -> list[str]:
+    if "security" in tags:
+        return ["architecture", "security"]
+    if "ai" in tags:
+        return ["architecture", "ai"]
+    return ["architecture"]
+
+
+def _normalize_upload_markdown(
+    text: str,
+    *,
+    source_slug: str,
+    environ: dict[str, str] | None,
+) -> tuple[str, dict[str, str], str | None]:
+    try:
+        frontmatter, body = _split_frontmatter(text)
+    except PublishError:
+        return text, {}, ERROR_INVALID_FRONTMATTER
+
+    completion: dict[str, str] = {}
+    frontmatter = dict(frontmatter)
+    public_slug = derive_public_slug(source_slug)
+
+    def set_missing(field: str, value: Any, source: str) -> None:
+        current = frontmatter.get(field)
+        is_empty_list = isinstance(current, list) and len(current) == 0
+        if (
+            current is None
+            or (isinstance(current, str) and not current.strip())
+            or is_empty_list
+        ):
+            frontmatter[field] = value
+            completion[field] = source
+
+    title = str(frontmatter.get("title", "")).strip()
+    if not title:
+        title = _first_markdown_heading(body) or _slug_title(source_slug)
+        set_missing("title", title, "h1_or_slug")
+
+    set_missing("type", "blog-post", "system_default")
+    set_missing("language", "en", "system_default")
+    set_missing("layout", "post", "system_default")
+    set_missing("date", _operator_local_today(environ), "operator_calendar")
+    set_missing("audience", DEFAULT_CONSOLE_UPLOAD_AUDIENCE, "system_default")
+
+    description = str(frontmatter.get("description", "")).strip()
+    if not description:
+        subtitle = str(frontmatter.get("subtitle", "")).strip()
+        description = subtitle or _first_content_paragraph(body) or title
+        set_missing("description", description, "content_inference")
+
+    tags = frontmatter.get("tags")
+    normalized_tags = tags if isinstance(tags, list) and tags else None
+    if normalized_tags is None:
+        normalized_tags = _infer_tags(title, body)
+        set_missing("tags", normalized_tags, "content_inference")
+
+    categories = frontmatter.get("categories")
+    if not isinstance(categories, list) or not categories:
+        set_missing(
+            "categories",
+            _infer_categories([str(tag) for tag in normalized_tags]),
+            "content_inference",
+        )
+
+    set_missing("image", f"/assets/images/{public_slug}.png", "flow_a_canonical_image")
+
+    normalized = render_markdown(frontmatter, body)
+    if not normalized.endswith("\n"):
+        normalized += "\n"
+    return normalized, completion, None
 
 
 def _plan_linkedin_schedule(
@@ -580,6 +860,7 @@ def _stage_and_validate(
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(content)
             Path(tmp_name).replace(dest)
+            _make_operator_readable(dest)
         except OSError:
             try:
                 Path(tmp_name).unlink(missing_ok=True)
@@ -641,14 +922,54 @@ def build_preview(
         )
 
     source_slug = Path(normalized).stem
-    content_hash = _content_hash(text)
-
-    if _collision_locations(base_path, source_slug):
+    text, completion, normalize_err = _normalize_upload_markdown(
+        text,
+        source_slug=source_slug,
+        environ=environ,
+    )
+    if normalize_err:
         return _failed(
             dry_run=True,
             mode=None,
-            error_code=ERROR_DUPLICATE_SLUG,
+            error_code=normalize_err,
             original_filename=original_filename,
+        )
+    content_hash = _content_hash(text)
+    title = None
+    try:
+        fm, _body = _split_frontmatter(text)
+        if fm and isinstance(fm.get("title"), str):
+            title = str(fm["title"]).strip() or None
+    except Exception:
+        title = None
+
+    public_slug = derive_public_slug(source_slug)
+    publication_date = None
+    try:
+        fm, _body = _split_frontmatter(text)
+        if fm:
+            publication_date = _frontmatter_date_string(fm.get("date"))
+    except Exception:
+        publication_date = None
+    campaign_id = (
+        f"flow-a-{publication_date}-{public_slug}" if publication_date else None
+    )
+
+    if _collision_locations(base_path, source_slug):
+        return _duplicate_upload_result(
+            base_path=base_path,
+            dry_run=True,
+            mode=None,
+            original_filename=original_filename,
+            normalized_filename=normalized,
+            title=title,
+            source_slug=source_slug,
+            publication_date=publication_date,
+            content_hash=content_hash,
+            target_intake_location=READY_RELATIVE_PREFIX,
+            selected_strategy=strategy,
+            frontmatter_completion=completion,
+            campaign_id=campaign_id,
         )
 
     validation, rel, stage_err = _stage_and_validate(
@@ -681,15 +1002,35 @@ def build_preview(
             first = validation.errors[0]
             if first == "invalid_public_slug":
                 code = ERROR_SLUG_NOT_NORMALIZABLE
+        if code == ERROR_DUPLICATE_SLUG:
+            return _duplicate_upload_result(
+                base_path=base_path,
+                dry_run=True,
+                mode=None,
+                original_filename=original_filename,
+                normalized_filename=normalized,
+                title=title,
+                source_slug=source_slug,
+                publication_date=publication_date,
+                content_hash=content_hash,
+                target_intake_location=READY_RELATIVE_PREFIX,
+                selected_strategy=strategy,
+                frontmatter_completion=completion,
+                campaign_id=campaign_id,
+            )
         return ArticleUploadResult(
             status=STATUS_PREVIEW_FAILED,
             dry_run=True,
             ok=False,
             original_filename=original_filename,
             normalized_filename=normalized,
+            title=title,
+            slug=source_slug,
+            public_slug=derive_public_slug(source_slug),
             content_hash=content_hash,
             target_intake_location=READY_RELATIVE_PREFIX,
             selected_strategy=strategy,
+            frontmatter_completion=completion,
             error_code=code,
             error=_operator_message(code),
             errors=list(validation.errors) or [code],
@@ -699,11 +1040,20 @@ def build_preview(
     if campaign_id:
         coll = _campaign_collision(base_path, campaign_id, content_hash)
         if coll:
-            return _failed(
+            return _duplicate_upload_result(
+                base_path=base_path,
                 dry_run=True,
                 mode=None,
-                error_code=coll,
                 original_filename=original_filename,
+                normalized_filename=normalized,
+                title=title,
+                source_slug=source_slug,
+                publication_date=validation.publication_date,
+                content_hash=content_hash,
+                target_intake_location=READY_RELATIVE_PREFIX,
+                selected_strategy=strategy,
+                frontmatter_completion=completion,
+                campaign_id=campaign_id,
             )
 
     if _public_blog_collision(
@@ -711,11 +1061,20 @@ def build_preview(
         publication_date=validation.publication_date,
         environ=environ,
     ):
-        return _failed(
+        return _duplicate_upload_result(
+            base_path=base_path,
             dry_run=True,
             mode=None,
-            error_code=ERROR_DUPLICATE_SLUG,
             original_filename=original_filename,
+            normalized_filename=normalized,
+            title=title,
+            source_slug=source_slug,
+            publication_date=validation.publication_date,
+            content_hash=content_hash,
+            target_intake_location=READY_RELATIVE_PREFIX,
+            selected_strategy=strategy,
+            frontmatter_completion=completion,
+            campaign_id=campaign_id,
         )
 
     if _calendar_or_campaign_collision(
@@ -724,11 +1083,20 @@ def build_preview(
         public_slug=validation.public_slug,
         source_slug=source_slug,
     ):
-        return _failed(
+        return _duplicate_upload_result(
+            base_path=base_path,
             dry_run=True,
             mode=None,
-            error_code=ERROR_DUPLICATE_SLUG,
             original_filename=original_filename,
+            normalized_filename=normalized,
+            title=title,
+            source_slug=source_slug,
+            publication_date=validation.publication_date,
+            content_hash=content_hash,
+            target_intake_location=READY_RELATIVE_PREFIX,
+            selected_strategy=strategy,
+            frontmatter_completion=completion,
+            campaign_id=campaign_id,
         )
 
     planned_schedule, schedule_err = _plan_linkedin_schedule(
@@ -736,16 +1104,6 @@ def build_preview(
         campaign_id=campaign_id,
         publication_date=validation.publication_date,
     )
-
-    title = None
-    try:
-        from silverman_blog_linkedin.github_pages_publish import _split_frontmatter
-
-        fm, _body = _split_frontmatter(text)
-        if fm and isinstance(fm.get("title"), str):
-            title = str(fm["title"]).strip() or None
-    except Exception:
-        title = None
 
     return ArticleUploadResult(
         status=STATUS_PREVIEW_OK,
@@ -769,6 +1127,7 @@ def build_preview(
             "schedule_linkedin_distribution",
             "complete_flow_a_ready_path",
         ],
+        frontmatter_completion=completion,
         source_relative_path=rel,
         errors=[schedule_err] if schedule_err else [],
         error_code=schedule_err,
@@ -824,9 +1183,23 @@ def commit_upload(
             error_code=decode_err or ERROR_INVALID_ENCODING,
             original_filename=original_filename,
         )
-    content_hash = _content_hash(text)
     normalized, _fname_err = normalize_upload_filename(original_filename)
     source_slug = Path(normalized).stem if normalized else None
+    completion: dict[str, str] = {}
+    if source_slug is not None:
+        text, completion, normalize_err = _normalize_upload_markdown(
+            text,
+            source_slug=source_slug,
+            environ=environ,
+        )
+        if normalize_err:
+            return _failed(
+                dry_run=dry_run,
+                mode=mode,
+                error_code=normalize_err,
+                original_filename=original_filename,
+            )
+    content_hash = _content_hash(text)
 
     if (
         not preview.ok
@@ -849,6 +1222,7 @@ def commit_upload(
                     target_intake_location=READY_RELATIVE_PREFIX.rstrip("/"),
                     selected_strategy=strategy,
                     source_relative_path=f"{READY_RELATIVE_PREFIX}{source_slug}.md",
+                    frontmatter_completion=completion,
                     next_safe_step="Same content already in ready (idempotent).",
                 )
             if mode == MODE_READY_ONLY:
@@ -875,6 +1249,7 @@ def commit_upload(
                     campaign_id=preview.campaign_id,
                     audit=audit,
                     source_relative_path=f"{READY_RELATIVE_PREFIX}{source_slug}.md",
+                    frontmatter_completion=completion,
                     **scan_fields,
                 )
             # process_now with identical ready content: continue orchestration without rewrite.
@@ -900,6 +1275,7 @@ def commit_upload(
                     "schedule_linkedin_distribution",
                     "complete_flow_a_ready_path",
                 ],
+                frontmatter_completion=completion,
                 source_relative_path=f"{READY_RELATIVE_PREFIX}{source_slug}.md",
             )
         else:
@@ -954,6 +1330,7 @@ def commit_upload(
             planned_linkedin_schedule=preview.planned_linkedin_schedule,
             planned_steps=steps,
             audit=audit,
+            frontmatter_completion=completion,
             source_relative_path=f"{READY_RELATIVE_PREFIX}{source_slug}.md",
             next_safe_step=(
                 "Confirm commit to leave the article in ready for the next Flow A scan."
@@ -1006,6 +1383,7 @@ def commit_upload(
                     campaign_id=preview.campaign_id,
                     content_hash=preview.content_hash,
                     audit=audit,
+                    frontmatter_completion=completion,
                     source_relative_path=rel,
                     **scan_fields,
                 )
@@ -1072,6 +1450,7 @@ def commit_upload(
                     }
                 ],
                 audit=audit,
+                frontmatter_completion=completion,
                 source_relative_path=rel,
                 **scan_fields,
             )
@@ -1171,6 +1550,7 @@ def _run_process_now(
                 content_hash=preview.content_hash,
                 timeline=timeline,
                 audit=audit,
+                frontmatter_completion=preview.frontmatter_completion,
                 error_code=err,
                 error=_operator_message(err),
                 errors=list(publish_dict.get("errors") or [err]),
@@ -1199,6 +1579,7 @@ def _run_process_now(
             campaign_id=campaign_id,
             timeline=timeline,
             audit=audit,
+            frontmatter_completion=preview.frontmatter_completion,
             error_code=ERROR_PROCESS_NOW_FAILED,
             error=_operator_message(ERROR_PROCESS_NOW_FAILED),
             incomplete=True,
@@ -1229,6 +1610,7 @@ def _run_process_now(
             campaign_id=campaign_id,
             timeline=timeline,
             audit=audit,
+            frontmatter_completion=preview.frontmatter_completion,
             error_code=err,
             error=_operator_message(err),
             errors=list(package_dict.get("errors") or [err]),
@@ -1259,6 +1641,7 @@ def _run_process_now(
             campaign_id=campaign_id,
             timeline=timeline,
             audit=audit,
+            frontmatter_completion=preview.frontmatter_completion,
             error_code=ERROR_PROCESS_NOW_FAILED,
             error=_operator_message(ERROR_PROCESS_NOW_FAILED),
             incomplete=True,
@@ -1286,6 +1669,7 @@ def _run_process_now(
             campaign_id=campaign_id,
             timeline=timeline,
             audit=audit,
+            frontmatter_completion=preview.frontmatter_completion,
             error_code=err,
             error=_operator_message(err),
             errors=list(schedule_dict.get("errors") or [err]),
@@ -1317,6 +1701,7 @@ def _run_process_now(
             campaign_id=campaign_id,
             timeline=timeline,
             audit=audit,
+            frontmatter_completion=preview.frontmatter_completion,
             error_code=ERROR_PROCESS_NOW_FAILED,
             error=_operator_message(ERROR_PROCESS_NOW_FAILED),
             incomplete=True,
@@ -1341,6 +1726,7 @@ def _run_process_now(
             campaign_id=campaign_id,
             timeline=timeline,
             audit=audit,
+            frontmatter_completion=preview.frontmatter_completion,
             error_code=ERROR_PROCESS_NOW_FAILED,
             error=_operator_message(ERROR_PROCESS_NOW_FAILED),
             errors=list(complete_dict.get("errors") or []),
@@ -1378,6 +1764,7 @@ def _run_process_now(
         planned_steps=list(preview.planned_steps),
         timeline=timeline,
         audit=audit,
+        frontmatter_completion=preview.frontmatter_completion,
         source_relative_path=source_relative_path,
         incomplete=complete_status == "partial",
         next_safe_step=(

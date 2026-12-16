@@ -62,6 +62,7 @@ export function Filters() {
             <option value="all">All</option>
             <option value="blog">Blog</option>
             <option value="linkedin">LinkedIn</option>
+            <option value="x">X</option>
           </select>
         </div>
 

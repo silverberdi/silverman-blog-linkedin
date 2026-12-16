@@ -15,11 +15,13 @@ import {
 } from "./errors";
 import {
   CANCEL_PATH,
+  CANCEL_X_POST_PATH,
   CORRECT_PATH,
   DEFER_PATH,
   CALENDAR_GAPS_PATH,
   EDITORIAL_CONTENT_BACKLOG_PATH,
   GAP_OPERATOR_SETTINGS_PATH,
+  GENERATE_X_DISTRIBUTION_PATH,
   INCOMPLETE_CAMPAIGN_RECOVERY_BASE,
   INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH,
   INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH,
@@ -29,11 +31,18 @@ import {
   PENDING_APPROVAL_DRAFTS_PATH,
   PENDING_SUPERVISION_PATH,
   PUBLISH_DUE_PATH,
+  PUBLISH_X_DUE_POSTS_PATH,
+  QUEUE_LINKEDIN_PUBLICATION_PATH,
+  REPAIR_CAMPAIGN_SCHEDULE_PATH,
   REOPEN_PATH,
   REPLAN_CADENCE_PATH,
+  RESCHEDULE_X_POST_PATH,
   SCHEDULE_VISIBILITY_PATH,
+  UPDATE_X_POST_TEXT_PATH,
   UPDATE_CALENDAR_SCHEDULE_PATH,
+  X_HEALTH_PATH,
   type CalendarGapsResponse,
+  type CancelXPostRequest,
   type CancelVariantRequest,
   type CalendarScheduleUpdateResult,
   type CorrectVariantRequest,
@@ -53,6 +62,8 @@ import {
   type FlowBRejectDraftRequest,
   type GapOperatorSettingsPutRequest,
   type GapOperatorSettingsResponse,
+  type GenerateXDistributionRequest,
+  type GenerateXDistributionResult,
   type IncompleteCampaignCancelRequest,
   type IncompleteCampaignRepairRequest,
   type IncompleteCampaignResumeRequest,
@@ -63,13 +74,23 @@ import {
   type PendingSupervisionResponse,
   type PublishDueVariantRequest,
   type PublishDueVariantResult,
+  type PublishXDuePostsRequest,
+  type PublishXDuePostsResult,
+  type QueueLinkedInPublicationRequest,
+  type QueueLinkedInPublicationResult,
+  type RepairCampaignScheduleRequest,
+  type RepairCampaignScheduleResult,
   type ReopenVariantRequest,
   type ReplanCadenceConflictsRequest,
   type ReplanCadenceConflictsResult,
+  type RescheduleXPostRequest,
   type ScheduleVisibilityResponse,
+  type UpdateXPostTextRequest,
   type UpdateCalendarItemScheduleRequest,
   ARTICLE_UPLOAD_COMMIT_PATH,
   ARTICLE_UPLOAD_PREVIEW_PATH,
+  type XHealthResponse,
+  type XPublicationPostResultDto,
 } from "./types";
 
 export type { ApiError };
@@ -278,6 +299,35 @@ export class SupervisionApiClient {
     return result;
   }
 
+  /**
+   * US-115 campaign repair — replans pending/queued campaign variants without publishing.
+   */
+  async repairLinkedInCampaignSchedule(
+    body: RepairCampaignScheduleRequest,
+  ): Promise<RepairCampaignScheduleResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<RepairCampaignScheduleResult>(
+      REPAIR_CAMPAIGN_SCHEDULE_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      const codes = Array.isArray(result.errors) ? result.errors : [];
+      const fromTargets = (result.targets || []).flatMap((row) =>
+        Array.isArray(row.errors) ? row.errors : [],
+      );
+      throw businessFailureError(codes.length ? codes : fromTargets);
+    }
+    return result;
+  }
+
   async cancelVariant(body: CancelVariantRequest): Promise<MutationResult> {
     return this.postMutation(CANCEL_PATH, body);
   }
@@ -317,6 +367,151 @@ export class SupervisionApiClient {
       throw businessFailureError(
         codes.length ? codes : [...fromResults, ...fromAuto],
       );
+    }
+    return result;
+  }
+
+  async generateXDistribution(
+    body: GenerateXDistributionRequest,
+  ): Promise<GenerateXDistributionResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<GenerateXDistributionResult>(
+      GENERATE_X_DISTRIBUTION_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async publishXDuePosts(
+    body: PublishXDuePostsRequest,
+  ): Promise<PublishXDuePostsResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<PublishXDuePostsResult>(
+      PUBLISH_X_DUE_POSTS_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      const codes = Array.isArray(result.errors) ? result.errors : [];
+      const fromResults = (result.results || []).flatMap((row) =>
+        Array.isArray(row.errors) ? row.errors : [],
+      );
+      throw businessFailureError(codes.length ? codes : fromResults);
+    }
+    return result;
+  }
+
+  async rescheduleXPost(
+    body: RescheduleXPostRequest,
+  ): Promise<XPublicationPostResultDto> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<XPublicationPostResultDto>(
+      RESCHEDULE_X_POST_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async updateXPostText(
+    body: UpdateXPostTextRequest,
+  ): Promise<XPublicationPostResultDto> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<XPublicationPostResultDto>(
+      UPDATE_X_POST_TEXT_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async cancelXPost(body: CancelXPostRequest): Promise<XPublicationPostResultDto> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<XPublicationPostResultDto>(
+      CANCEL_X_POST_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async getXHealth(): Promise<XHealthResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<XHealthResponse>(X_HEALTH_PATH, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        ...headers,
+      },
+    });
+  }
+
+  async queueLinkedInPublication(
+    body: QueueLinkedInPublicationRequest,
+  ): Promise<QueueLinkedInPublicationResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<QueueLinkedInPublicationResult>(
+      QUEUE_LINKEDIN_PUBLICATION_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
     }
     return result;
   }
@@ -724,7 +919,20 @@ export class SupervisionApiClient {
       throw httpError(response.status);
     }
 
-    return (await response.json()) as T;
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      throw networkError(
+        "La consola recibió una respuesta no JSON desde la API. Revisa el proxy de la UI para esta ruta.",
+      );
+    }
+
+    try {
+      return (await response.json()) as T;
+    } catch {
+      throw networkError(
+        "La API respondió con JSON inválido. Refresca y revisa Sistema si persiste.",
+      );
+    }
   }
 
   /** US-113 — preview Markdown upload (non-mutating). */

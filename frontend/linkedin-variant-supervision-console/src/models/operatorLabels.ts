@@ -6,13 +6,20 @@
 export const OPERATOR_ENTITY = {
   article: "Artículo",
   linkedInPublication: "Publicación LinkedIn",
+  xPublication: "Publicación X",
   technicalId: "ID técnico",
   flowState: "Estado del flujo",
 } as const;
 
 /** US-111 — operator channel cue (not raw wire `blog` / `linkedin` alone). */
-export function scheduleChannelLabel(channel: "blog" | "linkedin"): string {
-  return channel === "blog" ? "Blog" : "LinkedIn";
+export function scheduleChannelLabel(channel: "blog" | "linkedin" | "x"): string {
+  if (channel === "blog") {
+    return "Blog";
+  }
+  if (channel === "x") {
+    return "X";
+  }
+  return "LinkedIn";
 }
 
 /** Attention / system framing labels (map only when evidence exists). */

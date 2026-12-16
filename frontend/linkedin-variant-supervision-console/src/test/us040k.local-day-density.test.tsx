@@ -300,7 +300,7 @@ describe("US-040K Week/Month density cues", () => {
     });
     const col = screen.getByTestId(`week-day-${day}`);
     expect(within(col).getByTestId("day-density-full")).toHaveTextContent(
-      /Full \(2\)/,
+      /Lleno \(2\)/,
     );
     expect(col).toHaveClass("day-density-full");
     expect(within(col).queryByTestId("day-density-over")).toBeNull();
@@ -343,7 +343,7 @@ describe("US-040K Week/Month density cues", () => {
     });
     const col = screen.getByTestId(`week-day-${day}`);
     expect(within(col).getByTestId("day-density-over")).toHaveTextContent(
-      /Over capacity \(3\)/,
+      /Sobrecupo \(3\)/,
     );
     expect(col).toHaveClass("day-density-over");
     expect(within(col).getAllByTestId("week-event-chip")).toHaveLength(3);
@@ -388,7 +388,7 @@ describe("US-040K Week/Month density cues", () => {
     });
     const cell = screen.getByTestId(`calendar-day-${day}`);
     expect(within(cell).getByTestId("day-density-full")).toHaveTextContent(
-      /Full \(2\)/,
+      /Lleno \(2\)/,
     );
     expect(cell).toHaveClass("day-density-full");
   });

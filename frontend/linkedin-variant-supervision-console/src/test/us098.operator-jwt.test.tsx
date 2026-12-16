@@ -168,9 +168,9 @@ describe("US-098 operator JWT console path", () => {
 
   it("expired-session banner preserves unsaved-edit guidance (US-040D hold)", () => {
     const text = sessionBannerText("expired", { googleAuthEnabled: true });
-    expect(text).toMatch(/Session expired/i);
-    expect(text).toMatch(/unsaved schedule drafts/i);
-    expect(text).toMatch(/not discarded/i);
+    expect(text).toMatch(/Sesión expirada/i);
+    expect(text).toMatch(/borradores sin guardar/i);
+    expect(text).toMatch(/permanecen en memoria/i);
   });
 
   it("MemoryBearer is not default when Google auth enabled", () => {

@@ -62,41 +62,23 @@ export function sessionBannerText(
   switch (state) {
     case "anonymous":
       return google
-        ? "Not authenticated. Sign in with Google to load pending / queued " +
-            "supervision data. Only allowlisted Google accounts may authenticate. " +
-            "Pending, cancelled, flow_a_complete, and blog handoff are not LinkedIn API published."
-        : "Not authenticated. Sign in with your worker API key for this browser " +
-          "session to load pending / queued supervision data. Pending, cancelled, " +
-          "flow_a_complete, and blog handoff are not LinkedIn API published.";
+        ? "Sesión no iniciada. Inicia sesión con Google para cargar pendientes y programación. Solo las cuentas permitidas pueden operar."
+        : "Sesión no iniciada. Ingresa la credencial del worker para esta sesión del navegador y cargar pendientes/programación.";
     case "authenticated":
       return google
-        ? "Authenticated with an allowlisted Google identity and operator " +
-          "session credential for this browser session. Mutations use worker " +
-          "HTTP only (ADR-0001). Pending, queued, cancelled, flow_a_complete, " +
-          "and blog handoff are not LinkedIn API published."
-        : "Authenticated for this browser session. Mutations use worker HTTP only " +
-          "(ADR-0001). Pending, queued, cancelled, flow_a_complete, and blog " +
-          "handoff are not LinkedIn API published.";
+        ? "Sesión iniciada con una cuenta Google permitida. Las acciones usan el worker por HTTP según ADR-0001. Pendiente/en cola no equivale a publicado en LinkedIn."
+        : "Sesión iniciada para este navegador. Las acciones usan el worker por HTTP según ADR-0001. Pendiente/en cola no equivale a publicado en LinkedIn.";
     case "expired":
       return (
-        "Session expired (unauthorized). Re-authenticate to continue — your " +
-        "operator credential is no longer accepted. Visible list/calendar " +
-        "context may be stale. Unsaved schedule drafts are kept in memory — " +
-        "they are not discarded by expiry alone."
+        "Sesión expirada. Inicia sesión de nuevo para continuar. La lista/calendario puede estar desactualizada; los borradores sin guardar permanecen en memoria."
       );
     case "forbidden":
       return google
-        ? "Forbidden: your Google account authenticated at Google but is not on " +
-          "the operator allowlist. This console will not grant a mutable session. " +
-          "This is not an authenticated supervision session."
-        : "Forbidden (not authorized for this action). Your credential was " +
-          "accepted for identity but the worker rejected authorization. This is " +
-          "not a successful schedule or content change.";
+        ? "Acceso no permitido: tu cuenta Google no está en la lista de operadores autorizados."
+        : "Acceso no permitido: la credencial fue reconocida, pero el worker rechazó la autorización.";
     case "service_unavailable":
       return (
-        "Service unavailable: the worker did not respond successfully " +
-        "(network failure or HTTP 5xx). This is distinct from missing or " +
-        "expired authentication. Retry after the worker is reachable."
+        "Servicio no disponible: el worker no respondió correctamente. Intenta de nuevo cuando el servicio esté accesible."
       );
     default: {
       const _exhaustive: never = state;

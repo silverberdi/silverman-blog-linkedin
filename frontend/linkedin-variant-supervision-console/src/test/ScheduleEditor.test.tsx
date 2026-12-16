@@ -269,7 +269,7 @@ describe("ScheduleEditor US-040C / US-040G", () => {
     await user.click(screen.getByTestId("schedule-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("toast").textContent).toMatch(
-        /Preview only \(dry-run\).*schedule change validated/i,
+        /Vista previa.*cambio de agenda validado/i,
       );
     });
     expect(deferBodies[0]).toMatchObject({
@@ -330,9 +330,9 @@ describe("ScheduleEditor US-040C / US-040G", () => {
     await user.click(screen.getByTestId("schedule-submit"));
     await waitFor(() => {
       const text = screen.getByTestId("toast").textContent || "";
-      expect(text).toMatch(/Previous: 2026-07-19T11:00:00Z/);
-      expect(text).toMatch(/New: 2026-08-01T14:00:00Z/);
-      expect(text).toMatch(/separate overrides/);
+      expect(text).toMatch(/Anterior: 2026-07-19T11:00:00Z/);
+      expect(text).toMatch(/Nueva: 2026-08-01T14:00:00Z/);
+      expect(text).toMatch(/ajustes separados/);
     });
   });
 

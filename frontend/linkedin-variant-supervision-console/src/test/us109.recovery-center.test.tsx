@@ -84,6 +84,16 @@ const healthyOAuth = {
   errors: [] as string[],
 };
 
+function jsonResponse(body: unknown, init: ResponseInit = {}) {
+  return new Response(JSON.stringify(body), {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+}
+
 function inspectFixture(
   overrides: Partial<IncompleteCampaignRecoveryResult> = {},
 ): IncompleteCampaignRecoveryResult {
@@ -164,20 +174,20 @@ function fetchFor(opts?: {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.includes("/linkedin/oauth/status")) {
-      return new Response(JSON.stringify(healthyOAuth), { status: 200 });
+      return jsonResponse(healthyOAuth, { status: 200 });
     }
     if (url.includes("/linkedin/oauth/authorize")) {
-      return new Response(
-        JSON.stringify({ status: "ok", authorization_url: "https://example/oauth" }),
+      return jsonResponse(
+        { status: "ok", authorization_url: "https://example/oauth" },
         { status: 200 },
       );
     }
     if (url.includes("/flow-a/linkedin-variants/pending-supervision")) {
-      return new Response(JSON.stringify(emptyPending), { status: 200 });
+      return jsonResponse(emptyPending, { status: 200 });
     }
     if (url.includes("/flow-a/schedule-visibility")) {
-      return new Response(
-        JSON.stringify({
+      return jsonResponse(
+        {
           status: "ok",
           observed_at_utc: NOW,
           read_only: false,
@@ -192,7 +202,7 @@ function fetchFor(opts?: {
               : item,
           ),
           issues: scheduleIssues,
-        }),
+        },
         { status: 200 },
       );
     }
@@ -204,7 +214,7 @@ function fetchFor(opts?: {
         typeof opts?.inspect === "function"
           ? opts.inspect()
           : (opts?.inspect ?? inspectFixture());
-      return new Response(JSON.stringify(payload), { status: 200 });
+      return jsonResponse(payload, { status: 200 });
     }
     if (url.includes("/flow-a/incomplete-campaign-recovery/")) {
       const body = JSON.parse(String(init?.body ?? "{}")) as Record<
@@ -212,12 +222,12 @@ function fetchFor(opts?: {
         unknown
       >;
       if (opts?.mutationHandler) {
-        return new Response(JSON.stringify(opts.mutationHandler(url, body)), {
+        return jsonResponse(opts.mutationHandler(url, body), {
           status: 200,
         });
       }
-      return new Response(
-        JSON.stringify(
+      return jsonResponse(
+        (
           inspectFixture({
             dry_run: body.dry_run === true,
             outcome: "ok",
@@ -239,11 +249,11 @@ function fetchFor(opts?: {
       url.includes("/flow-b/calendar-gaps") ||
       url.includes("/editorial/content-backlog")
     ) {
-      return new Response(JSON.stringify({ status: "ok", items: [], drafts: [], gaps: [] }), {
+      return jsonResponse({ status: "ok", items: [], drafts: [], gaps: [] }, {
         status: 200,
       });
     }
-    return new Response(JSON.stringify({ detail: "not found" }), {
+    return jsonResponse({ detail: "not found" }, {
       status: 404,
     });
   });
@@ -461,10 +471,10 @@ describe("US-109 Recovery Center UI", () => {
       initialWorkArea: "inicio",
       fetchImpl: fetchFor(),
     });
-    const inboxItem = await screen.findByTestId(
-      "action-inbox-item-stale_incomplete_article",
+    const recoveryAction = await screen.findByTestId(
+      "action-inbox-activate-incomplete:schedule:camp-recover-1",
     );
-    await user.click(within(inboxItem).getByRole("button"));
+    await user.click(recoveryAction);
     expect(await screen.findByTestId("recovery-center-panel")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId("recovery-detail")).toHaveAttribute(

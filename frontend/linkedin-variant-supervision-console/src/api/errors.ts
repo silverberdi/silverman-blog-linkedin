@@ -65,6 +65,42 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
     "This day already has 2 publications. Choose another local day with capacity.",
   calendar_schedule_local_day_density:
     "This day already has 2 publications. Choose another local day with capacity.",
+  x_publication_not_enabled:
+    "La publicación en X está apagada. Activa SILVERMAN_X_PUBLICATION_ENABLED solo cuando Buffer esté configurado.",
+  x_buffer_api_key_missing:
+    "Falta la API key de Buffer. Configura SILVERMAN_BUFFER_API_KEY en el worker.",
+  x_buffer_channel_missing:
+    "Falta el canal X de Buffer. Configura SILVERMAN_BUFFER_X_CHANNEL_ID.",
+  x_buffer_api_error:
+    "Buffer no completó la solicitud. Reintenta o revisa el estado del proveedor.",
+  x_buffer_content_invalid:
+    "Buffer rechazó el contenido. Si el proveedor dice que no puede leer la imagen, valida que x-assets.silverman.pro responda 200 para esa imagen y reintenta.",
+  x_buffer_permission_denied:
+    "Buffer denegó permisos para este canal X. Revisa el canal conectado y la API key.",
+  x_buffer_rate_limited:
+    "Buffer aplicó rate limit. Espera unos minutos y reintenta.",
+  x_buffer_unauthorized:
+    "Buffer rechazó la autenticación. Revisa la API key sin exponerla en consola.",
+  x_public_image_url_missing:
+    "La publicación X no tiene imagen pública. Revisa la publicación del asset en x-assets.silverman.pro antes de enviar.",
+  x_public_image_handoff_failed:
+    "No se pudo publicar la imagen X. Revisa el gateway público de assets o la configuración anterior del repo público.",
+  x_public_asset_config_invalid:
+    "Falta configuración del gateway público de imágenes X. Revisa SILVERMAN_X_PUBLIC_ASSET_* y SILVERMAN_MINIO_*.",
+  x_public_asset_bucket_failed:
+    "No se pudo preparar el bucket MinIO de imágenes X. Revisa credenciales MinIO y el bucket silverman-x-public.",
+  x_public_asset_upload_failed:
+    "No se pudo subir la imagen X a MinIO. Reintenta o revisa el estado de MinIO.",
+  x_image_generation_failed:
+    "No se pudo generar la imagen X. Revisa ComfyUI y vuelve a generar la distribución.",
+  x_draft_invalid:
+    "El texto X es inválido: debe estar dentro del límite y contener exactamente una URL del blog.",
+  x_post_not_publishable:
+    "Esta publicación X no está en un estado publicable.",
+  x_post_not_due:
+    "La publicación X todavía no vence. Usa Publicar ahora solo si quieres enviarla de inmediato.",
+  x_schedule_time_invalid:
+    "La nueva fecha de X no es válida. Elige una fecha futura en formato correcto.",
   operator_timezone_required:
     "Operator timezone is required. Schedule was not changed.",
   operator_timezone_invalid:

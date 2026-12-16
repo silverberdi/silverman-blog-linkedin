@@ -5,6 +5,8 @@
  * Preserves US-093 absolute-base path and US-097/US-098 auth vocabulary.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { GoogleOidcAuthProvider, MemoryBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
 import {
@@ -111,6 +113,31 @@ describe("US-099 same-origin private hop config", () => {
       expect(result.message).not.toMatch(/eyJ|sk-|tunnel|Bearer /i);
       expect(result.message).toContain(OPERATOR_UI_API_BASE_URL_KEY);
     }
+  });
+
+  it("proxies Authority Manager upload routes through the private worker hop", () => {
+    const template = readFileSync(
+      resolve(process.cwd(), "docker/nginx.conf.template"),
+      "utf8",
+    );
+    expect(template).toContain("location /authority-manager/");
+    expect(template).toMatch(
+      /location \/authority-manager\/ \{[\s\S]*proxy_pass http:\/\/\$\{SILVERMAN_OPERATOR_UI_WORKER_UPSTREAM_HOSTPORT\}/,
+    );
+    expect(template).toMatch(
+      /location \/authority-manager\/ \{[\s\S]*proxy_read_timeout 120s;/,
+    );
+  });
+
+  it("proxies root LinkedIn recovery queue mutations through the private worker hop", () => {
+    const template = readFileSync(
+      resolve(process.cwd(), "docker/nginx.conf.template"),
+      "utf8",
+    );
+    expect(template).toMatch(
+      /location ~ \^\/\([\s\S]*queue-linkedin-publication[\s\S]*publish-linkedin-due-variants[\s\S]*proxy_pass http:\/\/\$\{SILVERMAN_OPERATOR_UI_WORKER_UPSTREAM_HOSTPORT\}/,
+    );
+    expect(template).toContain("repair-linkedin-campaign-schedule");
   });
 });
 

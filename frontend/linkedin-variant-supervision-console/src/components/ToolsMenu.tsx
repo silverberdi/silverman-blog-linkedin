@@ -1,95 +1,202 @@
 /**
- * Secondary settings overflow (US-101 / US-106).
- * Gap settings remain here; Drafts IA and Backlog are first-class nav destinations.
+ * Explicit operational configuration surface. This intentionally lives in Sistema:
+ * execution mode and channel actions are not global navigation.
  */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { explainErrorCodes, type ApiError } from "../api/errors";
+import { publicationStateLabel } from "../models/supervision";
+import { useSupervisionStore } from "../models/store";
+import { GapSettingsModal } from "./GapSettingsModal";
 
-type ToolsMenuProps = {
-  gapSettingsOpen: boolean;
-  onOpenGapSettings: () => void;
-  /** When set, show quiet publish-guard detail inside the menu. */
-  enablementDetail?: string | null;
-};
+export function OperationsSettingsPanel() {
+  const [gapSettingsOpen, setGapSettingsOpen] = useState(false);
+  const [xBusyId, setXBusyId] = useState<string | null>(null);
+  const {
+    canMutate,
+    client,
+    dryRunDefault,
+    setDryRunDefault,
+    refreshAll,
+    scheduleSnapshot,
+    pushToast,
+  } = useSupervisionStore();
 
-export function ToolsMenu({
-  gapSettingsOpen,
-  onOpenGapSettings,
-  enablementDetail,
-}: ToolsMenuProps) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const menuId = useId();
+  const xCandidates = useMemo(
+    () =>
+      (scheduleSnapshot?.items ?? [])
+        .filter(
+          (item) =>
+            item.channel === "x" &&
+            !item.blocked &&
+            !item.critical &&
+            item.publicationState !== "published" &&
+            item.publicationState !== "cancelled",
+        )
+        .sort((a, b) =>
+          (a.scheduledAtUtc ?? "").localeCompare(b.scheduledAtUtc ?? ""),
+        )
+        .slice(0, 3),
+    [scheduleSnapshot?.items],
+  );
 
-  const close = useCallback(() => setOpen(false), []);
-
-  useEffect(() => {
-    if (!open) {
+  async function publishXNow(
+    campaignId: string | null,
+    xPostId: string | null,
+    dryRun: boolean,
+  ) {
+    if (!campaignId || !xPostId || !canMutate) {
+      pushToast({
+        kind: "error",
+        text: "No hay permisos o falta el identificador de la publicación X.",
+      });
       return;
     }
-    const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        close();
+    if (!dryRun && !window.confirm("Enviar ahora esta publicación X por Buffer?")) {
+      return;
+    }
+    const busyKey = `${campaignId}:${xPostId}:${dryRun ? "preview" : "real"}`;
+    setXBusyId(busyKey);
+    try {
+      const result = await client.publishXDuePosts({
+        campaign_id: campaignId,
+        x_post_id: xPostId,
+        dry_run: dryRun,
+        publish_now: true,
+      });
+      const published = (result.results ?? []).some(
+        (row) => row.status === "completed" && row.publish_state === "published",
+      );
+      if (dryRun) {
+        pushToast({
+          kind: "info",
+          text: `Vista previa X lista para ${xPostId}: no se llamó a Buffer.`,
+        });
+        return;
       }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        close();
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, close]);
+      pushToast({
+        kind: published ? "ok" : "info",
+        text: published
+          ? `Publicación X enviada por Buffer: ${xPostId}.`
+          : `Buffer respondió sin evidencia final para ${xPostId}; revisa Sistema > X Health.`,
+      });
+      await refreshAll({ preserveActionBanner: true });
+    } catch (err) {
+      const apiErr = err as ApiError;
+      const text =
+        apiErr?.codes?.length
+          ? explainErrorCodes(apiErr.codes)
+          : apiErr?.message || String(err);
+      pushToast({ kind: "error", text });
+    } finally {
+      setXBusyId(null);
+    }
+  }
 
   return (
-    <div className="tools-menu" ref={rootRef} data-testid="tools-menu">
-      <button
-        type="button"
-        className="icon-button tools-menu-trigger"
-        data-testid="header-tools-btn"
-        aria-label="Tools menu"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        Tools
-      </button>
-      {open ? (
-        <div
-          id={menuId}
-          className="tools-menu-panel"
-          role="menu"
-          data-testid="tools-menu-panel"
-        >
+    <section className="operation-settings-panel" data-testid="operation-settings-panel">
+      <header className="operation-settings-header">
+        <div>
+          <p className="eyebrow">Operación</p>
+          <h3>Modo de ejecución y canales</h3>
+          <p className="meta">
+            Los cambios reales se activan aquí; cada acción conserva además su propia vista previa.
+          </p>
+        </div>
+        <div className="mode-toggle">
+          <input
+            type="checkbox"
+            id="system-dry-run-default"
+            data-testid="shell-dry-run-default"
+            checked={dryRunDefault}
+            onChange={(event) => setDryRunDefault(event.target.checked)}
+          />
+          <label htmlFor="system-dry-run-default">
+            {dryRunDefault ? "Vista previa" : "Cambios reales"}
+          </label>
+        </div>
+      </header>
+      <div className="operation-settings-grid">
+        <section className="operation-settings-card">
+          <h4>Planificación editorial</h4>
+          <p className="meta">Define cómo se detectan huecos para los borradores de IA.</p>
           <button
             type="button"
-            role="menuitem"
-            className="tools-menu-item"
-            aria-label="Flow B gap operator settings"
-            aria-haspopup="dialog"
-            aria-expanded={gapSettingsOpen}
             data-testid="header-gap-settings-btn"
             onClick={() => {
-              close();
-              onOpenGapSettings();
+              setGapSettingsOpen(true);
             }}
           >
-            Gap settings
+            Configurar huecos
           </button>
-          {enablementDetail ? (
-            <p
-              className="tools-menu-enablement"
-              data-testid="tools-enablement-detail"
-            >
-              {enablementDetail}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+        </section>
+        <section className="operation-settings-card" data-testid="tools-x-section">
+            <h4>X / Buffer</h4>
+            <p className="meta">La consola controla la agenda; Buffer solo recibe un envío al momento de publicar.</p>
+            {xCandidates.length === 0 ? (
+              <p className="meta">
+                No hay publicaciones X programadas en el rango cargado.
+              </p>
+            ) : (
+              <ul className="tools-x-list">
+                {xCandidates.map((item) => {
+                  const baseBusy = `${item.campaignId}:${item.variantId}`;
+                  const label = item.title || item.variantId || "Publicación X";
+                  return (
+                    <li key={item.itemId} className="tools-x-item">
+                      <div>
+                        <strong>{label}</strong>
+                        <span className="meta">
+                          {publicationStateLabel(
+                            item.publicationState,
+                            item.linkedinApiPublished,
+                            item.channel,
+                          )}
+                          {item.scheduledAtUtc
+                            ? ` · ${new Date(item.scheduledAtUtc).toLocaleString()}`
+                            : ""}
+                        </span>
+                      </div>
+                      <div className="tools-x-actions">
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={xBusyId === `${baseBusy}:preview`}
+                          onClick={() =>
+                            void publishXNow(item.campaignId, item.variantId, true)
+                          }
+                        >
+                          Probar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            !canMutate ||
+                            dryRunDefault ||
+                            xBusyId === `${baseBusy}:real`
+                          }
+                          title={
+                            dryRunDefault
+                              ? "Cambia a Aplicar cambios para enviar real"
+                              : undefined
+                          }
+                          onClick={() =>
+                            void publishXNow(item.campaignId, item.variantId, false)
+                          }
+                        >
+                          Enviar X
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+        </section>
+      </div>
+      <GapSettingsModal
+        open={gapSettingsOpen}
+        onClose={() => setGapSettingsOpen(false)}
+      />
+    </section>
   );
 }

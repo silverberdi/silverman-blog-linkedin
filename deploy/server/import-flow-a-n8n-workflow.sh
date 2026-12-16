@@ -7,7 +7,7 @@ set -euo pipefail
 WORKFLOW_SOURCE_JSON="${WORKFLOW_SOURCE_JSON:-/home/silverman/n8n-imports/silverman-blog-linkedin-flow-a-publish.source.json}"
 WORKFLOW_PREPARED_JSON="${WORKFLOW_PREPARED_JSON:-/home/silverman/n8n-imports/silverman-blog-linkedin-flow-a-publish.prepared.json}"
 WORKER_ENV_FILE="${WORKER_ENV_FILE:-/home/silverman/silverman-blog-linkedin-worker/.env}"
-WORKER_BASE_URL="${WORKER_BASE_URL:-http://192.168.0.194:8010}"
+WORKER_BASE_URL="${WORKER_BASE_URL:-http://silverman-blog-linkedin-worker:8000}"
 
 WORKFLOW_NAME="Silverman Blog LinkedIn Flow A Publish"
 WORKFLOW_ID="silvermanFlowAPublish01"

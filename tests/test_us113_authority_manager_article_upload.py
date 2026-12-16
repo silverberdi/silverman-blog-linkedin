@@ -67,6 +67,29 @@ def _valid_md() -> bytes:
     return (_frontmatter() + _body()).encode("utf-8")
 
 
+def _minimal_md() -> bytes:
+    return (
+        "---\n"
+        "title: Search Without Authorization Can Be Unsafe\n"
+        "subtitle: Why search is an access-control surface in document-centered systems.\n"
+        "audience: C-level, architects, security-minded leaders, engineering managers.\n"
+        "type: blog-post\n"
+        "language: en\n"
+        "status: draft\n"
+        "---\n\n"
+        "# Search Without Authorization Can Be Unsafe\n\n"
+        "Search is an access-control surface in document-centered systems.\n"
+    ).encode("utf-8")
+
+
+def _no_frontmatter_md() -> bytes:
+    return (
+        "# Not Every Aggregate Needs Events on Day One\n\n"
+        "Aggregates do not need events on day one. This article explains when "
+        "event modeling helps and when it adds noise.\n"
+    ).encode("utf-8")
+
+
 def _editorial_base(tmp_path: Path) -> Path:
     base = tmp_path / "editorial"
     for relative in (
@@ -111,6 +134,48 @@ def test_preview_valid_md_no_durable_ready_write(tmp_path: Path) -> None:
     assert result.campaign_id is not None
     assert result.target_intake_location is not None
     assert not (base / "blog-posts" / "ready" / f"{SOURCE_SLUG}.md").exists()
+
+
+def test_preview_autocompletes_console_markdown_frontmatter(tmp_path: Path) -> None:
+    base = _editorial_base(tmp_path)
+    result = build_preview(
+        base,
+        raw_bytes=_minimal_md(),
+        original_filename="07-search-without-authorization-can-be-unsafe.md",
+        environ={"SILVERMAN_OPERATOR_TIMEZONE": "America/Bogota"},
+    )
+    assert result.ok is True
+    assert result.error_code is None
+    assert result.public_slug == "search-without-authorization-can-be-unsafe"
+    assert result.publication_date
+    assert result.frontmatter_completion["layout"] == "system_default"
+    assert result.frontmatter_completion["date"] == "operator_calendar"
+    assert result.frontmatter_completion["image"] == "flow_a_canonical_image"
+    assert result.frontmatter_completion["description"] == "content_inference"
+    assert "tags" in result.frontmatter_completion
+    assert not (
+        base / "blog-posts" / "ready" / "07-search-without-authorization-can-be-unsafe.md"
+    ).exists()
+
+
+def test_preview_autocompletes_markdown_without_frontmatter_block(tmp_path: Path) -> None:
+    base = _editorial_base(tmp_path)
+    result = build_preview(
+        base,
+        raw_bytes=_no_frontmatter_md(),
+        original_filename="08-not-every-aggregate-needs-events-on-day-one.md",
+        environ={"SILVERMAN_OPERATOR_TIMEZONE": "America/Bogota"},
+    )
+    assert result.ok is True
+    assert result.error_code is None
+    assert result.title == "Not Every Aggregate Needs Events on Day One"
+    assert result.public_slug == "not-every-aggregate-needs-events-on-day-one"
+    assert result.frontmatter_completion["audience"] == "system_default"
+    assert result.frontmatter_completion["image"] == "flow_a_canonical_image"
+    assert result.frontmatter_completion["description"] == "content_inference"
+    assert not (
+        base / "blog-posts" / "ready" / "08-not-every-aggregate-needs-events-on-day-one.md"
+    ).exists()
 
 
 def test_preview_rejects_png_and_client_path(tmp_path: Path) -> None:
@@ -159,6 +224,9 @@ def test_ready_only_dry_run_no_write_commit_writes(tmp_path: Path) -> None:
     assert real.status == STATUS_COMMITTED
     assert real.mode == MODE_READY_ONLY
     assert (base / "blog-posts" / "ready" / f"{SOURCE_SLUG}.md").is_file()
+    assert (
+        (base / "blog-posts" / "ready" / f"{SOURCE_SLUG}.md").stat().st_mode & 0o777
+    ) == 0o644
     assert real.audit is not None
     assert real.audit["operator"] == "tester@example.com"
     assert real.audit["mode"] == MODE_READY_ONLY
@@ -167,6 +235,57 @@ def test_ready_only_dry_run_no_write_commit_writes(tmp_path: Path) -> None:
     assert real.expected_next_scan_known is True
     assert real.expected_next_scan_at_utc
     assert "09:00" in (real.expected_next_scan_note or "")
+
+
+def test_ready_only_commit_writes_markdown_without_frontmatter_with_normal_metadata(
+    tmp_path: Path,
+) -> None:
+    base = _editorial_base(tmp_path)
+    real = commit_upload(
+        base,
+        raw_bytes=_no_frontmatter_md(),
+        original_filename="08-not-every-aggregate-needs-events-on-day-one.md",
+        mode=MODE_READY_ONLY,
+        dry_run=False,
+        operator="tester@example.com",
+        environ={"SILVERMAN_OPERATOR_TIMEZONE": "America/Bogota"},
+    )
+    assert real.ok is True
+    dest = (
+        base
+        / "blog-posts"
+        / "ready"
+        / "08-not-every-aggregate-needs-events-on-day-one.md"
+    )
+    written = dest.read_text(encoding="utf-8")
+    assert "title: Not Every Aggregate Needs Events on Day One" in written
+    assert "audience: Software architects and engineering leaders" in written
+    assert "image: /assets/images/not-every-aggregate-needs-events-on-day-one.png" in written
+    assert "frontmatter_completion" not in written
+
+
+def test_ready_only_commit_writes_normalized_markdown_without_ui_marks(tmp_path: Path) -> None:
+    base = _editorial_base(tmp_path)
+    real = commit_upload(
+        base,
+        raw_bytes=_minimal_md(),
+        original_filename="07-search-without-authorization-can-be-unsafe.md",
+        mode=MODE_READY_ONLY,
+        dry_run=False,
+        operator="tester@example.com",
+        environ={"SILVERMAN_OPERATOR_TIMEZONE": "America/Bogota"},
+    )
+    assert real.ok is True
+    dest = base / "blog-posts" / "ready" / "07-search-without-authorization-can-be-unsafe.md"
+    written = dest.read_text(encoding="utf-8")
+    assert "layout: post" in written
+    assert "date:" in written
+    assert "categories:" in written
+    assert "tags:" in written
+    assert "description:" in written
+    assert "image: /assets/images/search-without-authorization-can-be-unsafe.png" in written
+    assert "Inferido" not in written
+    assert "frontmatter_completion" not in written
 
 
 def test_ready_only_idempotent_same_content(tmp_path: Path) -> None:
@@ -203,6 +322,13 @@ def test_duplicate_slug_collision(tmp_path: Path) -> None:
     )
     assert result.ok is False
     assert result.error_code == ERROR_DUPLICATE_SLUG
+    assert result.normalized_filename == f"{SOURCE_SLUG}.md"
+    assert result.title == TITLE
+    assert result.slug == SOURCE_SLUG
+    assert result.public_slug == SOURCE_SLUG
+    assert result.publication_date == PUBLICATION_DATE
+    assert result.target_intake_location == "blog-posts/ready/"
+    assert "ya existe" in (result.next_safe_step or "").lower()
 
 
 def test_process_now_dry_run_no_side_effects_and_mocked_commit(tmp_path: Path) -> None:
@@ -467,3 +593,7 @@ def test_calendar_campaign_collision(tmp_path: Path) -> None:
     )
     assert result2.ok is False
     assert result2.error_code == ERROR_DUPLICATE_SLUG
+    assert result2.campaign_id == campaign_id
+    assert result2.slug == SOURCE_SLUG
+    assert result2.public_slug == SOURCE_SLUG
+    assert result2.publication_date == PUBLICATION_DATE

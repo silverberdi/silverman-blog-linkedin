@@ -49,12 +49,19 @@ function previewOk() {
       "executive-recruiter": "2026-08-05T14:00:00Z",
     },
     planned_steps: ["validate_ready", "publish_blog"],
+    frontmatter_completion: {
+      layout: "system_default",
+      date: "operator_calendar",
+      image: "flow_a_canonical_image",
+    },
   };
 }
 
 function fetchFor(opts?: {
   preview?: Record<string, unknown>;
+  previewStatus?: number;
   commit?: Record<string, unknown>;
+  commitStatus?: number;
 }) {
   const mutateSpy = vi.fn();
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -77,7 +84,7 @@ function fetchFor(opts?: {
     }
     if (url.includes("/authority-manager/articles/upload/preview")) {
       return new Response(JSON.stringify(opts?.preview ?? previewOk()), {
-        status: 200,
+        status: opts?.previewStatus ?? 200,
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -100,7 +107,10 @@ function fetchFor(opts?: {
             next_safe_step: "Scheduled scan will process this article.",
           },
         ),
-        { status: 200, headers: { "Content-Type": "application/json" } },
+        {
+          status: opts?.commitStatus ?? 200,
+          headers: { "Content-Type": "application/json" },
+        },
       );
     }
     if (url.includes("linkedin/oauth/status")) {
@@ -168,6 +178,12 @@ describe("US-113 Artículos Markdown upload", () => {
     });
     expect(screen.getByText("us113-upload-article.md")).toBeInTheDocument();
     expect(screen.getByTestId("article-upload-planned-schedule")).toBeInTheDocument();
+    expect(screen.getByTestId("article-upload-frontmatter-completion")).toHaveTextContent(
+      /solo de consola/i,
+    );
+    expect(screen.getByTestId("article-upload-frontmatter-completion")).toHaveTextContent(
+      /image/i,
+    );
 
     await user.click(screen.getByTestId("article-upload-continue-mode"));
     expect(screen.getByTestId("article-upload-step-mode")).toBeInTheDocument();
@@ -202,6 +218,12 @@ describe("US-113 Artículos Markdown upload", () => {
         error_code: "duplicate_slug",
         error: "An article with this slug already exists (duplicate/collision).",
         errors: ["duplicate_slug"],
+        campaign_id: "flow-a-2026-08-05-dup",
+        publication_date: "2026-08-05",
+        normalized_filename: "dup.md",
+        title: "Duplicated Article",
+        slug: "dup",
+        public_slug: "dup",
       },
     });
     await renderConsole(fetchImpl);
@@ -211,8 +233,110 @@ describe("US-113 Artículos Markdown upload", () => {
     await user.upload(input, file);
     await user.click(screen.getByTestId("article-upload-run-preview"));
     await waitFor(() => {
-      expect(screen.getByTestId("article-upload-error")).toHaveTextContent(/duplicate/i);
+      expect(screen.getByTestId("article-upload-preview-guidance")).toHaveTextContent(
+        /Ya existe un artículo con este slug/i,
+      );
     });
+    expect(screen.queryByTestId("article-upload-error")).not.toBeInTheDocument();
+    expect(screen.getByTestId("article-upload-open-existing")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("article-upload-open-existing-calendar"),
+    ).toBeInTheDocument();
+  });
+
+  it("explains commit timeout as a long-running Flow A operation", async () => {
+    const user = userEvent.setup();
+    const { fetchImpl } = fetchFor({
+      commit: { detail: "upstream timeout" },
+      commitStatus: 504,
+    });
+    await renderConsole(fetchImpl);
+
+    await user.click(screen.getByTestId("articulos-upload-markdown"));
+    const input = screen.getByTestId("article-upload-file-input") as HTMLInputElement;
+    const file = new File(["---\ntitle: X\n---\n# X\n"], "us113-upload-article.md", {
+      type: "text/markdown",
+    });
+    await user.upload(input, file);
+    await user.click(screen.getByTestId("article-upload-run-preview"));
+    await waitFor(() => {
+      expect(screen.getByTestId("article-upload-step-preview")).toBeInTheDocument();
+    });
+    await user.click(screen.getByTestId("article-upload-continue-mode"));
+    await user.click(screen.getByTestId("article-upload-dry-run-toggle"));
+    await user.click(screen.getByTestId("article-upload-mode-process"));
+    await user.click(screen.getByTestId("article-upload-confirm-commit"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("article-upload-error")).toHaveTextContent(
+        /tardó demasiado/i,
+      );
+    });
+    expect(screen.getByTestId("article-upload-error")).toHaveTextContent(
+      /revisa Artículos, Calendario o Centro de recuperación/i,
+    );
+  });
+
+  it("names required frontmatter fields when Markdown validation fails", async () => {
+    const user = userEvent.setup();
+    const { fetchImpl } = fetchFor({
+      preview: {
+        status: "preview_failed",
+        dry_run: true,
+        ok: false,
+        error_code: "invalid_markdown_frontmatter",
+        error: "The Markdown frontmatter is invalid or missing required fields.",
+        errors: ["frontmatter_required_field_missing"],
+      },
+    });
+    await renderConsole(fetchImpl);
+    await user.click(screen.getByTestId("articulos-upload-markdown"));
+    const input = screen.getByTestId("article-upload-file-input");
+    const file = new File(["---\ntitle: X\n---\n# X\n"], "missing-frontmatter.md", {
+      type: "text/markdown",
+    });
+    await user.upload(input, file);
+    await user.click(screen.getByTestId("article-upload-run-preview"));
+    await waitFor(() => {
+      const error = screen.getByTestId("article-upload-preview-guidance");
+      expect(error).toHaveTextContent(/layout: post/i);
+      expect(error).toHaveTextContent(/date/i);
+      expect(error).toHaveTextContent(/image/i);
+    });
+  });
+
+  it("does not render object placeholders for structured upload errors", async () => {
+    const user = userEvent.setup();
+    const { fetchImpl } = fetchFor({
+      previewStatus: 422,
+      preview: {
+        detail: {
+          errors: [
+            {
+              code: "frontmatter_required_field_missing",
+              message:
+                "Frontmatter is missing required fields: layout, date, categories, tags, description, image.",
+            },
+          ],
+        },
+      },
+    });
+    await renderConsole(fetchImpl);
+    await user.click(screen.getByTestId("articulos-upload-markdown"));
+    const input = screen.getByTestId("article-upload-file-input");
+    const file = new File(["---\ntitle: X\n---\n# X\n"], "missing-frontmatter.md", {
+      type: "text/markdown",
+    });
+    await user.upload(input, file);
+    await user.click(screen.getByTestId("article-upload-run-preview"));
+    await waitFor(() => {
+      expect(screen.getByTestId("article-upload-error")).toHaveTextContent(
+        /frontmatter del Markdown es inválido/i,
+      );
+    });
+    expect(screen.getByTestId("article-upload-error")).not.toHaveTextContent(
+      "[object Object]",
+    );
   });
 
   it("routes process-now failure to Recovery Center affordance", async () => {
@@ -362,8 +486,10 @@ describe("US-113 Artículos Markdown upload", () => {
     });
     await user.click(screen.getByTestId("article-upload-nav-linkedin"));
     await waitFor(() => {
-      expect(screen.getByTestId("linkedin-health-entry")).toBeInTheDocument();
-      expect(screen.getByTestId("work-area-title")).toHaveTextContent(/LinkedIn/i);
+      expect(screen.getByTestId("nav-calendario")).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
     });
   });
 });

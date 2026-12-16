@@ -79,7 +79,8 @@ const TOAST_MAX_VISIBLE = 3;
  * US-105 — documented default interval for authenticated periodic
  * schedule-visibility + pending-supervision refresh (reads only).
  */
-export const SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS = 60_000;
+/** Read-only refresh while the tab is visible. Publishing is never triggered here. */
+export const SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS = 120_000;
 
 function newToastId(): string {
   if (
@@ -283,6 +284,10 @@ function itemMatchesMetric(item: ScheduleItem, metric: MetricFocusKey, nowMs: nu
   return false;
 }
 
+function normalizeWorkArea(area: WorkArea): WorkArea {
+  return area === "linkedin" ? "calendario" : area;
+}
+
 export function SupervisionStoreProvider({
   children,
   client = apiClient,
@@ -304,9 +309,12 @@ export function SupervisionStoreProvider({
   const [snapshot, setSnapshot] = useState<SupervisionSnapshot | null>(null);
   const [scheduleSnapshot, setScheduleSnapshot] =
     useState<ScheduleSnapshot | null>(null);
-  const [activeWorkArea, setActiveWorkArea] = useState<WorkArea>(
-    initialWorkArea ?? "inicio",
+  const [activeWorkArea, setActiveWorkAreaState] = useState<WorkArea>(
+    initialWorkArea ? normalizeWorkArea(initialWorkArea) : "inicio",
   );
+  const setActiveWorkArea = useCallback((area: WorkArea) => {
+    setActiveWorkAreaState(normalizeWorkArea(area));
+  }, []);
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
     initialArticleId ?? null,
   );
@@ -428,7 +436,7 @@ export function SupervisionStoreProvider({
       return;
     }
     setOperatorEmail(client.getEmail());
-    pushToast({ kind: "ok", text: "Signed in" });
+    pushToast({ kind: "ok", text: "Sesión iniciada" });
   }, [client, sessionState, pushToast]);
 
   const bumpAuth = useCallback(() => {
@@ -450,7 +458,7 @@ export function SupervisionStoreProvider({
     setOperatorEmail(null);
     setStatusBanner({
       kind: "info",
-      text: "Credential cleared for this browser session. Sign in again to load or mutate. Visible context and unsaved drafts are kept until you discard them.",
+      text: "Sesión local cerrada. Inicia sesión de nuevo para cargar datos o aplicar cambios. El contexto visible y borradores no guardados se conservan hasta que los descartes.",
     });
   }, [client, bumpAuth]);
 
@@ -461,12 +469,12 @@ export function SupervisionStoreProvider({
     if (ok || identity === "authenticated") {
       setSessionState("authenticated");
       setOperatorEmail(client.getEmail());
-      pushToast({ kind: "ok", text: "Signed in" });
+      pushToast({ kind: "ok", text: "Sesión iniciada" });
       setStatusBanner({
         kind: "ok",
         text: googleAuthEnabled
-          ? "Signed in with Google. Refresh to reload pending and schedule data. Unsaved schedule drafts remain available."
-          : "Signed in. Refresh to reload pending and schedule data. Unsaved schedule drafts remain available.",
+          ? "Sesión iniciada con Google. Actualiza para recargar pendientes y calendario. Los borradores sin guardar siguen disponibles."
+          : "Sesión iniciada. Actualiza para recargar pendientes y calendario. Los borradores sin guardar siguen disponibles.",
       });
       return true;
     }
@@ -476,8 +484,8 @@ export function SupervisionStoreProvider({
       setStatusBanner({
         kind: "warn",
         text:
-          "Google sign-in denied: this Google account is not on the operator allowlist. " +
-          "Mutating console capabilities remain blocked.",
+          "Inicio de sesión rechazado: esta cuenta Google no está en la lista de operadores. " +
+          "Las acciones siguen bloqueadas.",
       });
       return false;
     }
@@ -486,8 +494,8 @@ export function SupervisionStoreProvider({
     setStatusBanner({
       kind: "warn",
       text: googleAuthEnabled
-        ? "Redirecting to Google sign-in, or sign-in was cancelled. Still not authenticated."
-        : "Sign-in cancelled or empty credential. Still not authenticated.",
+        ? "Redirección a Google iniciada o cancelada. La sesión aún no está iniciada."
+        : "Inicio de sesión cancelado o credencial vacía. La sesión aún no está iniciada.",
     });
     return false;
   }, [client, bumpAuth, googleAuthEnabled, pushToast]);
@@ -503,7 +511,7 @@ export function SupervisionStoreProvider({
       }
       if (unsavedScheduleDraft) {
         const ok = window.confirm(
-          "You have an unsaved schedule draft. Switch views and discard it?",
+          "Tienes una programación sin guardar. ¿Cambiar de vista y descartarla?",
         );
         if (!ok) {
           return;

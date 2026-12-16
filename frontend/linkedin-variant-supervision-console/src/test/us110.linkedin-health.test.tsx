@@ -497,20 +497,18 @@ describe("US-110 LinkedIn Health panel", () => {
         errors: ["linkedin_oauth_reauthorization_required"],
       },
     });
-    const inbox = await screen.findByTestId("action-inbox-list");
-    const tokenRow = within(inbox)
-      .getAllByRole("button")
-      .find((el) => el.textContent?.includes("reautorización") || el.textContent?.includes("LinkedIn"));
-    expect(tokenRow).toBeTruthy();
-    await user.click(tokenRow!);
+    expect(await screen.findByTestId("inicio-top-priority")).toHaveTextContent(
+      "LinkedIn requiere reautorización",
+    );
+    await user.click(screen.getByTestId("inicio-open-top-priority"));
     expect(await screen.findByTestId("linkedin-health-panel")).toBeInTheDocument();
   });
 
-  it("LinkedIn work area exposes entry to the same Health panel", async () => {
+  it("legacy LinkedIn destination lands on Calendar instead of a blank page", async () => {
     const user = userEvent.setup();
     renderAuthed({ initialWorkArea: "linkedin" });
-    expect(await screen.findByTestId("linkedin-health-entry")).toBeInTheDocument();
-    await user.click(screen.getByTestId("linkedin-open-health"));
+    expect(await screen.findByTestId("work-area-title")).toHaveTextContent("Calendario");
+    await user.click(screen.getByTestId("nav-sistema"));
     expect(await screen.findByTestId("linkedin-health-panel")).toBeInTheDocument();
   });
 

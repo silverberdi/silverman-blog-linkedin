@@ -259,6 +259,31 @@ def test_empty_calendar_still_returns_linkedin_items(schedule_base: Path):
     assert result.items[0].channel == "linkedin"
 
 
+def test_linkedin_items_prefer_article_title_over_audience(schedule_base: Path):
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "engineering-leadership",
+                audience="engineering managers",
+                article_title="Search Without Authorization Can Be Unsafe",
+            )
+        ],
+    )
+
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+
+    item = result.items[0]
+    assert item.channel == "linkedin"
+    assert item.title == "Search Without Authorization Can Be Unsafe"
+    assert item.audience == "engineering managers"
+
+
 def test_month_windowing_excludes_other_months(schedule_base: Path):
     _write_calendar(
         schedule_base,
@@ -292,6 +317,90 @@ def test_enablement_off_maps_pending_to_blocked_without_published_claim(
     assert item.publication_state == DISPLAY_BLOCKED
     assert item.blocked is True
     assert item.linkedin_api_published is False
+
+
+def test_schedule_visibility_uses_separate_linkedin_and_x_enablement_flags(
+    schedule_base: Path,
+):
+    _write_campaign(
+        schedule_base,
+        variants=[_variant("engineering-leadership", publish_state="pending")],
+    )
+    campaign_path = schedule_base / "metadata/campaigns" / f"{CAMPAIGN_ID}.json"
+    campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
+    campaign["x_distribution"] = {
+        "provider": "buffer",
+        "posts": [
+            {
+                "x_post_id": "angle-01-principle",
+                "angle": "principio",
+                "text": "Texto X https://silverman.pro/post/",
+                "source_public_url": "https://silverman.pro/post/",
+                "public_image_url": "https://silverman.pro/assets/images/x/post.png",
+                "scheduled_at_utc": "2026-07-20T15:00:00Z",
+                "publish_state": "scheduled",
+                "provider": "buffer",
+            }
+        ],
+    }
+    campaign_path.write_text(json.dumps(campaign, indent=2) + "\n", encoding="utf-8")
+
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={
+            "SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true",
+            "SILVERMAN_X_PUBLICATION_ENABLED": "false",
+        },
+    )
+
+    by_channel = {item.channel: item for item in result.items}
+    assert by_channel["linkedin"].publication_state == DISPLAY_PENDING
+    assert by_channel["linkedin"].blocked is False
+    assert by_channel["x"].publication_state == DISPLAY_BLOCKED
+    assert by_channel["x"].blocked is True
+
+
+def test_schedule_visibility_http_uses_x_publication_environment(
+    schedule_base: Path, monkeypatch: pytest.MonkeyPatch
+):
+    _write_campaign(schedule_base, variants=[])
+    campaign_path = schedule_base / "metadata/campaigns" / f"{CAMPAIGN_ID}.json"
+    campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
+    campaign["x_distribution"] = {
+        "provider": "buffer",
+        "posts": [
+            {
+                "x_post_id": "angle-01-principle",
+                "angle": "principio",
+                "text": "Texto X https://silverman.pro/post/",
+                "source_public_url": "https://silverman.pro/post/",
+                "public_image_url": "https://silverman.pro/assets/images/x/post.png",
+                "scheduled_at_utc": "2026-07-20T15:00:00Z",
+                "publish_state": "scheduled",
+                "provider": "buffer",
+            }
+        ],
+    }
+    campaign_path.write_text(json.dumps(campaign, indent=2) + "\n", encoding="utf-8")
+    monkeypatch.setenv("SILVERMAN_X_PUBLICATION_ENABLED", "true")
+    monkeypatch.setenv("SILVERMAN_BUFFER_API_KEY", "secret-buffer-key")
+    monkeypatch.setenv("SILVERMAN_BUFFER_X_CHANNEL_ID", "x-channel")
+
+    client = TestClient(create_app(make_settings(schedule_base)))
+    response = client.get(
+        SCHEDULE_API,
+        params={"year": 2026, "month": 7},
+        headers=auth_header(),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    x_item = next(item for item in body["items"] if item["channel"] == "x")
+    assert x_item["publication_state"] == DISPLAY_PENDING
+    assert x_item["blocked"] is False
+    assert "secret-buffer-key" not in json.dumps(body)
 
 
 def test_read_does_not_mutate_files(schedule_base: Path):
@@ -423,6 +532,62 @@ def test_schedule_editable_hints_and_fingerprint(schedule_base: Path):
     assert pending.channel == "linkedin"
     assert pending.linkedin_api_published is False
     assert published.linkedin_api_published is True
+
+
+def test_failed_linkedin_item_exposes_recovery_context(schedule_base: Path):
+    _write_calendar(schedule_base, [])
+    artifact = (
+        schedule_base
+        / "linkedin-posts/generated"
+        / CAMPAIGN_ID
+        / "technical-architect.md"
+    )
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("Exact failed LinkedIn draft body\n", encoding="utf-8")
+    _write_campaign(
+        schedule_base,
+        variants=[
+            _variant(
+                "technical-architect",
+                publish_state="failed",
+                scheduled_at_utc="2026-07-30T14:00:00Z",
+                artifact_relative_path=(
+                    "linkedin-posts/generated/"
+                    f"{CAMPAIGN_ID}/technical-architect.md"
+                ),
+                derivative_content_sha256="abc123",
+                linkedin_publication={
+                    "last_error_code": "linkedin_publish_api_error",
+                    "http_status": None,
+                    "last_failed_at": "2026-07-30T14:00:01Z",
+                    "retryable": True,
+                },
+                linkedin_publication_attempts=[
+                    {
+                        "attempt_number": 1,
+                        "outcome": "failed",
+                    }
+                ],
+            ),
+        ],
+    )
+
+    before = _snapshot_tree(schedule_base)
+    result = get_flow_a_schedule_visibility(schedule_base, year=2026, month=7)
+    after = _snapshot_tree(schedule_base)
+    assert before == after
+
+    item = result.items[0]
+    assert item.publication_state == DISPLAY_FAILED
+    assert item.schedule_editable is False
+    assert item.failed_recovery is not None
+    recovery = item.failed_recovery
+    assert recovery["draft_content"] == "Exact failed LinkedIn draft body\n"
+    assert recovery["last_error_code"] == "linkedin_publish_api_error"
+    assert recovery["http_status"] is None
+    assert recovery["recovery_classification"] == "uncertain"
+    assert recovery["required_confirmation"] == "linkedin_post_absence_verified"
+    assert recovery["publication_attempt_count"] == 1
 
 
 def test_schedule_visibility_exposes_cancellation_context_and_reopen_eligible(

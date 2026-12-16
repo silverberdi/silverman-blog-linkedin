@@ -14,7 +14,6 @@ export const WORK_AREAS: readonly WorkArea[] = [
   "inicio",
   "calendario",
   "articulos",
-  "linkedin",
   "drafts-ia",
   "backlog",
   "sistema",
@@ -25,13 +24,13 @@ export const WORK_AREA_LABEL: Record<WorkArea, string> = {
   calendario: "Calendario",
   articulos: "Artículos",
   linkedin: "LinkedIn",
-  "drafts-ia": "Drafts IA",
-  backlog: "Backlog",
+  "drafts-ia": "Borradores IA",
+  backlog: "Reserva",
   sistema: "Sistema",
 };
 
 export function isCalendarWorkArea(area: WorkArea): boolean {
-  return area === "calendario" || area === "linkedin";
+  return area === "calendario";
 }
 
 export function workAreaTestId(area: WorkArea): string {

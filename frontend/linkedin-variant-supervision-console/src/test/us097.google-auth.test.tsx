@@ -99,7 +99,9 @@ describe("US-097 Google OIDC AuthProvider", () => {
     );
     expect(screen.getByTestId("probe-session")).toHaveTextContent("authenticated");
     expect(screen.getByTestId("probe-mutate")).toHaveTextContent("true");
-    expect(screen.getByTestId("probe-banner").textContent).toMatch(/allowlisted Google/i);
+    expect(screen.getByTestId("probe-banner").textContent).toMatch(
+      /cuenta Google permitida/i,
+    );
 
     await userEvent.click(screen.getByTestId("probe-clear"));
     await waitFor(() => {
@@ -144,8 +146,8 @@ describe("US-097 Google OIDC AuthProvider", () => {
       </SupervisionStoreProvider>,
     );
     const banner = screen.getByTestId("session-banner");
-    expect(banner.textContent).toMatch(/not on the operator allowlist/i);
-    expect(banner.textContent).not.toMatch(/Authenticated with an allowlisted/i);
+    expect(banner.textContent).toMatch(/no está en la lista/i);
+    expect(banner.textContent).not.toMatch(/Sesión iniciada/i);
     expect(screen.getByTestId("sign-in-btn")).toBeInTheDocument();
   });
 
@@ -156,7 +158,7 @@ describe("US-097 Google OIDC AuthProvider", () => {
     const caps = effectiveCapabilities(false, false, "anonymous");
     expect(caps.canMutate).toBe(false);
     expect(sessionBannerText("anonymous", { googleAuthEnabled: true })).toMatch(
-      /Sign in with Google/i,
+      /Inicia sesión con Google/i,
     );
   });
 

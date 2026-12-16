@@ -2,12 +2,11 @@
  * US-101 — Collapse secondary header actions into Tools menu.
  */
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
-import { clickHeaderSecondary } from "./headerTools";
 
 const emptyPending = {
   status: "ok",
@@ -82,22 +81,21 @@ function okFetch() {
   });
 }
 
-describe("US-101 secondary header actions in Tools menu", () => {
-  it("keeps primary affordances visible without opening Tools", async () => {
+describe("US-101 operational controls have an explicit home", () => {
+  it("keeps the global header limited to account and moves calendar controls beside the calendar", async () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
     render(<App client={client}  initialWorkArea="calendario" />);
 
     expect(screen.getByTestId("affordance-nav")).toBeInTheDocument();
-    expect(screen.getByTestId("header-filters-btn")).toBeInTheDocument();
     expect(screen.getByTestId("load-btn")).toBeInTheDocument();
-    expect(screen.getByTestId("shell-dry-run-default")).toBeInTheDocument();
-    expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
+    expect(screen.getByTestId("header-filters-btn")).toBeInTheDocument();
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();
+    expect(screen.queryByTestId("shell-dry-run-default")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("header-tools-btn")).not.toBeInTheDocument();
     expect(document.querySelector(".session-strip")).toBeNull();
 
-    // Secondary peers are not permanent header buttons.
     expect(screen.queryByTestId("header-gap-settings-btn")).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("header-content-backlog-btn"),
@@ -105,35 +103,30 @@ describe("US-101 secondary header actions in Tools menu", () => {
     expect(screen.queryByTestId("header-flow-b-drafts-btn")).not.toBeInTheDocument();
   });
 
-  it("opens Gap settings from Tools; Drafts IA and Backlog from primary nav", async () => {
+  it("opens operational settings from Sistema; Drafts IA and Backlog remain primary destinations", async () => {
     const user = userEvent.setup();
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId("enablement-chip")).toBeInTheDocument();
-    });
-    const chip = screen.getByTestId("enablement-chip");
-    expect(chip).toHaveTextContent(/^Guard on$/);
-    expect(chip.textContent).not.toMatch(/console supervises only/i);
-
-    await clickHeaderSecondary(user, "header-gap-settings-btn");
+    await user.click(screen.getByTestId("nav-sistema"));
+    expect(await screen.findByTestId("operation-settings-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("shell-dry-run-default")).toBeInTheDocument();
+    await user.click(screen.getByTestId("header-gap-settings-btn"));
     expect(await screen.findByTestId("gap-settings-modal")).toBeInTheDocument();
     await user.click(screen.getByTestId("gap-settings-modal-close"));
 
-    await clickHeaderSecondary(user, "header-content-backlog-btn");
+    await user.click(screen.getByTestId("nav-backlog"));
     expect(await screen.findByTestId("work-area-backlog")).toBeInTheDocument();
     await user.click(screen.getByTestId("nav-calendario"));
 
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     expect(await screen.findByTestId("work-area-drafts-ia")).toBeInTheDocument();
     await user.click(screen.getByTestId("nav-calendario"));
   });
 
-  it("shows enablement detail inside Tools and keeps env badge without educational strip", async () => {
-    const user = userEvent.setup();
+  it("keeps the environment badge and does not render a generic tools overflow", async () => {
     const auth = new MemoryBearerAuthProvider();
     auth.setTokenForTests("test-key");
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
@@ -145,15 +138,8 @@ describe("US-101 secondary header actions in Tools menu", () => {
     expect(document.querySelector(".session-strip")).toBeNull();
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByTestId("enablement-chip")).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId("header-tools-btn"));
-    const panel = screen.getByTestId("tools-menu-panel");
-    expect(within(panel).getByTestId("tools-enablement-detail")).toHaveTextContent(
-      /Publish guard on/i,
-    );
-    expect(within(panel).getByTestId("header-gap-settings-btn")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("account-menu")).toBeInTheDocument());
+    expect(screen.queryByTestId("tools-menu-panel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("header-tools-btn")).not.toBeInTheDocument();
   });
 });

@@ -18,6 +18,21 @@ import {
 import { OPERATOR_ENTITY } from "../models/operatorLabels";
 import { useSupervisionStore } from "../models/store";
 import { ArticleUploadModal } from "./ArticleUploadModal";
+import { OperationalMessage, StatusBadge, type OperationalTone } from "./OperationalMessage";
+import { Button, Panel, cn } from "./ui";
+
+function toneForArticle(article: ArticleRecord): OperationalTone {
+  if (article.requiresAttention) {
+    return article.attentionLabel?.includes("Fallida") ? "danger" : "warning";
+  }
+  if (article.linkedInPackageScheduleLabel === "Publicada en LinkedIn") {
+    return "success";
+  }
+  if (article.linkedInPackageScheduleLabel === "Programada") {
+    return "info";
+  }
+  return "neutral";
+}
 
 export function ArticulosWorkArea() {
   const {
@@ -75,6 +90,20 @@ export function ArticulosWorkArea() {
     return articles.find((a) => a.campaignId === selectedArticleId) ?? null;
   }, [articles, selectedArticleId]);
 
+  const articleSummary = useMemo(
+    () => ({
+      total: articles.length,
+      attention: articles.filter((a) => a.requiresAttention).length,
+      scheduled: articles.filter((a) =>
+        /Programada|En espera/.test(a.linkedInPackageScheduleLabel),
+      ).length,
+      live: articles.filter(
+        (a) => a.linkedInPackageScheduleLabel === "Publicada en LinkedIn",
+      ).length,
+    }),
+    [articles],
+  );
+
   useEffect(() => {
     if (!selectedArticleId) {
       return;
@@ -111,7 +140,7 @@ export function ArticulosWorkArea() {
   }
 
   function openPublication(itemId: string, scheduledAtUtc: string | null) {
-    setActiveWorkArea("linkedin");
+    setActiveWorkArea("calendario");
     const day = localDayKey(scheduledAtUtc);
     if (day) {
       setActiveView("week");
@@ -143,40 +172,60 @@ export function ArticulosWorkArea() {
 
   const detailClass =
     mobileShowDetail && selected
-      ? "articulos-detail articulos-detail-visible"
-      : "articulos-detail";
+      ? "articulos-detail articulos-detail-visible min-w-0"
+      : "articulos-detail min-w-0";
 
   return (
     <section
-      className="articulos-work-area"
+      className="articulos-work-area grid min-w-0 gap-3"
       data-testid="work-area-articulos"
       aria-label="Artículos"
     >
-      <header className="articulos-header">
-        <div className="articulos-header-row">
+      <Panel className="articulos-header operational-hero">
+        <div className="articulos-header-row flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2>Artículos</h2>
-            <p className="meta">
+            <p className="eyebrow">Artículos</p>
+            <h2 className="text-2xl font-black text-ink">Artículos</h2>
+            <p className="meta max-w-3xl">
               Cada {OPERATOR_ENTITY.article.toLowerCase()} agrupa el post del blog y
               sus {OPERATOR_ENTITY.linkedInPublication.toLowerCase()}s — sin jerga de
               campaña.
             </p>
           </div>
-          <button
+          <Button
             type="button"
             className="articulos-upload-primary"
             data-testid="articulos-upload-markdown"
             onClick={() => setUploadOpen(true)}
           >
             Subir Markdown
-          </button>
+          </Button>
         </div>
-      </header>
+      </Panel>
+
+      <div className="articulos-summary operational-metric-grid grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="articulos-operational-summary">
+        <div className="rounded-control border border-border bg-surface px-3 py-2">
+          <span className="block text-[0.68rem] font-black uppercase text-muted">Total</span>
+          <strong className="text-xl font-black">{articleSummary.total}</strong>
+        </div>
+        <div className={cn("rounded-control border px-3 py-2", articleSummary.attention > 0 ? "metric-warning border-warning/50 bg-warning-soft" : "border-border bg-surface")}>
+          <span className="block text-[0.68rem] font-black uppercase text-muted">Requieren atención</span>
+          <strong className="text-xl font-black">{articleSummary.attention}</strong>
+        </div>
+        <div className="rounded-control border border-border bg-surface px-3 py-2">
+          <span className="block text-[0.68rem] font-black uppercase text-muted">Programadas / espera</span>
+          <strong className="text-xl font-black">{articleSummary.scheduled}</strong>
+        </div>
+        <div className="rounded-control border border-success/50 bg-success-soft px-3 py-2">
+          <span className="block text-[0.68rem] font-black uppercase text-muted">LinkedIn live</span>
+          <strong className="text-xl font-black">{articleSummary.live}</strong>
+        </div>
+      </div>
 
       <ArticleUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
 
-      <div className="articulos-filters" data-testid="articulos-filters">
-        <label className="articulos-filter-field">
+      <Panel className="articulos-filters grid grid-cols-1 gap-2 md:grid-cols-[minmax(12rem,1.4fr)_minmax(9rem,0.8fr)_minmax(8rem,0.7fr)_auto_minmax(8rem,0.7fr)_minmax(8rem,0.7fr)_auto] md:items-end" data-testid="articulos-filters">
+        <label className="articulos-filter-field grid gap-1">
           <span className="meta">Buscar</span>
           <input
             type="search"
@@ -188,7 +237,7 @@ export function ArticulosWorkArea() {
             }
           />
         </label>
-        <label className="articulos-filter-field">
+        <label className="articulos-filter-field grid gap-1">
           <span className="meta">Estado</span>
           <select
             data-testid="articulos-filter-status"
@@ -210,7 +259,7 @@ export function ArticulosWorkArea() {
             <option value="attention">Requiere atención</option>
           </select>
         </label>
-        <label className="articulos-filter-field">
+        <label className="articulos-filter-field grid gap-1">
           <span className="meta">Origen</span>
           <select
             data-testid="articulos-filter-origin"
@@ -228,7 +277,7 @@ export function ArticulosWorkArea() {
             <option value="unknown">Desconocido</option>
           </select>
         </label>
-        <label className="articulos-filter-check">
+        <label className="articulos-filter-check flex min-h-touch items-center gap-2 text-sm font-bold text-muted">
           <input
             type="checkbox"
             data-testid="articulos-filter-attention"
@@ -242,7 +291,7 @@ export function ArticulosWorkArea() {
           />
           Solo atención requerida
         </label>
-        <label className="articulos-filter-field">
+        <label className="articulos-filter-field grid gap-1">
           <span className="meta">Desde (UTC)</span>
           <input
             type="date"
@@ -257,7 +306,7 @@ export function ArticulosWorkArea() {
             }
           />
         </label>
-        <label className="articulos-filter-field">
+        <label className="articulos-filter-field grid gap-1">
           <span className="meta">Hasta (UTC)</span>
           <input
             type="date"
@@ -272,14 +321,16 @@ export function ArticulosWorkArea() {
             }
           />
         </label>
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           data-testid="articulos-refresh"
           onClick={() => void refreshAll()}
         >
           Actualizar
-        </button>
-      </div>
+        </Button>
+      </Panel>
 
       {articleNotFoundId ? (
         <div
@@ -293,7 +344,7 @@ export function ArticulosWorkArea() {
         </div>
       ) : null}
 
-      <div className="articulos-layout">
+      <div className="articulos-layout grid min-w-0 gap-3 xl:grid-cols-[minmax(28rem,0.9fr)_minmax(0,1.6fr)]">
         <div
           className={
             mobileShowDetail && selected
@@ -304,7 +355,7 @@ export function ArticulosWorkArea() {
         >
           {filtered.length === 0 ? (
             <div
-              className="articulos-empty"
+              className="articulos-empty rounded-panel border border-border bg-surface p-5"
               data-testid="articulos-empty"
             >
               <p className="articulos-empty-title">
@@ -319,22 +370,32 @@ export function ArticulosWorkArea() {
               </p>
             </div>
           ) : (
-            <ul className="articulos-card-list">
+            <ul className="articulos-card-list grid gap-1.5">
               {filtered.map((rec) => (
                 <li key={rec.campaignId}>
                   <button
                     type="button"
-                    className={
+                    className={cn(
+                      "articulos-card grid w-full min-w-0 gap-2 rounded-control border bg-surface px-3 py-2 text-left transition hover:border-accent/60",
                       selectedArticleId === rec.campaignId
-                        ? "articulos-card selected"
-                        : "articulos-card"
-                    }
+                        ? "selected border-accent/80 bg-accent/[0.08]"
+                        : "border-border",
+                    )}
                     data-testid={`articulos-row-${rec.campaignId}`}
                     data-attention={rec.attention}
                     onClick={() => selectArticle(rec.campaignId)}
                   >
-                    <strong className="articulos-card-title">{rec.title}</strong>
-                    <div className="articulos-card-statuses">
+                    <div className="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                      <strong className="articulos-card-title truncate text-base font-black text-ink">{rec.title}</strong>
+                      <span className="text-xs font-bold text-accent">Abrir</span>
+                    </div>
+                    <div className="articulos-card-badges flex flex-wrap gap-1.5">
+                      <StatusBadge tone={toneForArticle(rec)}>
+                        {rec.attentionLabel ?? rec.linkedInPackageScheduleLabel}
+                      </StatusBadge>
+                      <StatusBadge tone="neutral">{rec.originLabel}</StatusBadge>
+                    </div>
+                    <div className="articulos-card-statuses grid gap-1 text-sm sm:grid-cols-3">
                       <span
                         className="articulos-status-blog"
                         data-testid={`articulos-blog-status-${rec.campaignId}`}
@@ -347,13 +408,23 @@ export function ArticulosWorkArea() {
                       >
                         LinkedIn: {rec.linkedInPackageScheduleLabel}
                       </span>
+                      <span
+                        className="articulos-status-li"
+                        data-testid={`articulos-x-status-${rec.campaignId}`}
+                      >
+                        X: {rec.xScheduleLabel}
+                      </span>
                     </div>
-                    <div className="articulos-card-meta meta">
-                      <span>{rec.originLabel}</span>
+                    <div className="articulos-card-meta meta flex flex-wrap gap-x-3 gap-y-1 text-xs">
                       <span>
                         {rec.linkedInPublicationCount}{" "}
                         {OPERATOR_ENTITY.linkedInPublication.toLowerCase()}
                         {rec.linkedInPublicationCount === 1 ? "" : "es"}
+                      </span>
+                      <span>
+                        {rec.xPublicationCount}{" "}
+                        {OPERATOR_ENTITY.xPublication.toLowerCase()}
+                        {rec.xPublicationCount === 1 ? "" : "es"}
                       </span>
                       {rec.nextScheduledAtUtc ? (
                         <span>
@@ -370,9 +441,10 @@ export function ArticulosWorkArea() {
                         </span>
                       ) : null}
                     </div>
-                    <span className="articulos-card-id meta">
-                      {OPERATOR_ENTITY.technicalId}: {rec.campaignId}
-                    </span>
+                    <details className="articulos-card-id meta text-xs">
+                      <summary className="cursor-pointer font-bold text-muted">ID técnico</summary>
+                      <span className="break-all">{rec.campaignId}</span>
+                    </details>
                   </button>
                 </li>
               ))}
@@ -380,7 +452,7 @@ export function ArticulosWorkArea() {
           )}
         </div>
 
-        <div className={detailClass} data-testid="articulos-detail">
+        <Panel className={detailClass} data-testid="articulos-detail">
           {selected ? (
             <ArticleDetail
               article={selected}
@@ -393,12 +465,12 @@ export function ArticulosWorkArea() {
               onRefresh={() => void refreshAll()}
             />
           ) : (
-            <div className="articulos-detail-placeholder meta" data-testid="articulos-detail-placeholder">
+            <div className="articulos-detail-placeholder meta min-h-40" data-testid="articulos-detail-placeholder">
               Selecciona un {OPERATOR_ENTITY.article.toLowerCase()} para ver el
-              pipeline y las publicaciones LinkedIn.
+              pipeline y las publicaciones LinkedIn/X.
             </div>
           )}
-        </div>
+        </Panel>
       </div>
     </section>
   );
@@ -424,23 +496,81 @@ function ArticleDetail({
   onRefresh: () => void;
 }) {
   return (
-    <div data-testid={`articulos-detail-${article.campaignId}`}>
-      <button
+    <div className="grid min-w-0 gap-3" data-testid={`articulos-detail-${article.campaignId}`}>
+      <Button
         type="button"
-        className="articulos-back"
+        variant="ghost"
+        size="sm"
+        className="articulos-back justify-self-start xl:hidden"
         data-testid="articulos-detail-back"
         onClick={onBack}
       >
-        ← Lista
-      </button>
-      <h3 className="articulos-detail-title">{article.title}</h3>
-      <p className="meta">{article.originLabel}</p>
-      <div className="articulos-detail-statuses">
-        <p data-testid="articulos-detail-blog-status">
+        Lista
+      </Button>
+      <div className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+        <div className="min-w-0">
+          <h3 className="articulos-detail-title truncate text-xl font-black text-ink">{article.title}</h3>
+          <p className="meta">Pipeline de blog, LinkedIn, X, recuperación y agenda.</p>
+        </div>
+        <div className="articulos-actions flex flex-wrap gap-2 md:justify-end" data-testid="articulos-actions">
+          <Button
+            type="button"
+            size="sm"
+            data-testid="articulos-open-calendar"
+            disabled={!article.nextScheduledAtUtc && !article.activityAtUtc}
+            onClick={() =>
+              onOpenCalendar(article.nextScheduledAtUtc ?? article.activityAtUtc)
+            }
+          >
+            Calendario
+          </Button>
+          {article.requiresAttention ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              data-testid="articulos-open-recovery"
+              onClick={onOpenRecovery}
+            >
+              Recuperar
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="articulos-detail-refresh"
+            onClick={onRefresh}
+          >
+            Actualizar
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="articulos-view-diagnostics"
+            onClick={onToggleDiagnostics}
+            aria-expanded={diagnosticsOpen}
+          >
+            {diagnosticsOpen ? "Ocultar diag." : "Diagnósticos"}
+          </Button>
+        </div>
+      </div>
+      <div className="articulos-detail-badges flex flex-wrap gap-1.5">
+        <StatusBadge tone={toneForArticle(article)}>
+          {article.attentionLabel ?? article.linkedInPackageScheduleLabel}
+        </StatusBadge>
+        <StatusBadge tone="neutral">{article.originLabel}</StatusBadge>
+      </div>
+      <div className="articulos-detail-statuses grid gap-2 md:grid-cols-3">
+        <p className="rounded-control border border-border bg-surface-raised p-2 text-sm" data-testid="articulos-detail-blog-status">
           <strong>Blog:</strong> {article.blogStatusLabel}
         </p>
-        <p data-testid="articulos-detail-li-status">
+        <p className="rounded-control border border-border bg-surface-raised p-2 text-sm" data-testid="articulos-detail-li-status">
           <strong>LinkedIn:</strong> {article.linkedInPackageScheduleLabel}
+        </p>
+        <p className="rounded-control border border-border bg-surface-raised p-2 text-sm" data-testid="articulos-detail-x-status">
+          <strong>X:</strong> {article.xScheduleLabel}
         </p>
         {article.attentionLabel ? (
           <p
@@ -452,16 +582,47 @@ function ArticleDetail({
         ) : null}
       </div>
 
-      <h4>Pipeline</h4>
-      <ol className="articulos-pipeline" data-testid="articulos-pipeline">
+      <OperationalMessage
+        tone={toneForArticle(article)}
+        title={
+          article.requiresAttention
+            ? "Este artículo requiere una decisión"
+            : "Estado del artículo"
+        }
+        what={
+          article.requiresAttention
+            ? article.attentionLabel ?? "Hay una señal operativa pendiente."
+            : `${article.blogStatusLabel}. ${article.linkedInPackageScheduleLabel}.`
+        }
+        why={
+          article.requiresAttention
+            ? "Puede bloquear publicación, programación o recuperación hasta que se atienda."
+            : "Permite distinguir blog publicado, LinkedIn programado y LinkedIn realmente publicado."
+        }
+        next={
+          article.requiresAttention
+            ? "Abre Recovery Center o la publicación relacionada desde esta vista."
+            : "Revisa el pipeline o abre calendario/publicaciones si necesitas ajustar programación."
+        }
+        notAutomatic="La consola no marcará LinkedIn como live sin evidencia de publicación real."
+        testId="articulos-detail-operational-message"
+      />
+
+      <h4 className="text-sm font-black uppercase tracking-wide text-muted">Pipeline</h4>
+      <ol className="articulos-pipeline grid gap-1.5 md:grid-cols-2 xl:grid-cols-3" data-testid="articulos-pipeline">
         {article.pipeline.map((stage) => (
           <li
             key={stage.id}
             data-testid={`articulos-pipeline-${stage.id}`}
             data-evidenced={stage.evidenced ? "true" : "false"}
-            className={stage.evidenced ? "evidenced" : "pending-stage"}
+            className={cn(
+              "rounded-control border p-2 text-sm",
+              stage.evidenced
+                ? "evidenced border-success/40 bg-success-soft"
+                : "pending-stage border-border bg-surface-raised",
+            )}
           >
-            <span>{stage.label}</span>
+            <span className="font-black text-ink">{stage.label}</span>
             {stage.evidenced && stage.detail ? (
               <span className="meta"> — {stage.detail}</span>
             ) : (
@@ -471,72 +632,69 @@ function ArticleDetail({
         ))}
       </ol>
 
-      <h4>Publicaciones LinkedIn</h4>
+      <h4 className="text-sm font-black uppercase tracking-wide text-muted">Publicaciones LinkedIn</h4>
       {article.publications.length === 0 ? (
         <p className="meta" data-testid="articulos-pubs-empty">
           Sin publicaciones LinkedIn evidencias en el rango cargado.
         </p>
       ) : (
-        <ul className="articulos-pubs" data-testid="articulos-pubs">
+        <ul className="articulos-pubs grid gap-1.5" data-testid="articulos-pubs">
           {article.publications.map((pub) => (
-            <li key={pub.itemId} data-testid={`articulos-pub-${pub.itemId}`}>
-              <strong>{pub.title ?? pub.variantId ?? pub.itemId}</strong>
-              <span className="meta"> · {pub.operatorStateLabel}</span>
-              <p className="meta">{pub.nextAction}</p>
-              <button
+            <li className="grid gap-2 rounded-control border border-border bg-surface-raised p-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center" key={pub.itemId} data-testid={`articulos-pub-${pub.itemId}`}>
+              <div className="min-w-0">
+                <strong className="block truncate">{pub.title ?? pub.variantId ?? pub.itemId}</strong>
+                <span className="meta"> {pub.operatorStateLabel}</span>
+                <p className="meta text-xs">{pub.nextAction}</p>
+              </div>
+              <Button
                 type="button"
+                size="sm"
+                variant="secondary"
                 data-testid={`articulos-open-pub-${pub.itemId}`}
                 onClick={() =>
                   onOpenPublication(pub.itemId, pub.scheduledAtUtc)
                 }
               >
-                Abrir publicación
-              </button>
+                Abrir
+              </Button>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="articulos-actions" data-testid="articulos-actions">
-        <button
-          type="button"
-          data-testid="articulos-open-calendar"
-          disabled={!article.nextScheduledAtUtc && !article.activityAtUtc}
-          onClick={() =>
-            onOpenCalendar(article.nextScheduledAtUtc ?? article.activityAtUtc)
-          }
-        >
-          Abrir hueco de calendario
-        </button>
-        {article.requiresAttention ? (
-          <button
-            type="button"
-            data-testid="articulos-open-recovery"
-            onClick={onOpenRecovery}
-          >
-            Abrir Recovery Center
-          </button>
-        ) : null}
-        <button
-          type="button"
-          data-testid="articulos-detail-refresh"
-          onClick={onRefresh}
-        >
-          Actualizar
-        </button>
-        <button
-          type="button"
-          data-testid="articulos-view-diagnostics"
-          onClick={onToggleDiagnostics}
-          aria-expanded={diagnosticsOpen}
-        >
-          {diagnosticsOpen ? "Ocultar diagnósticos" : "Ver diagnósticos"}
-        </button>
-      </div>
+      <h4 className="text-sm font-black uppercase tracking-wide text-muted">Publicaciones X</h4>
+      {article.xPublications.length === 0 ? (
+        <p className="meta" data-testid="articulos-x-pubs-empty">
+          Sin publicaciones X evidenciadas en el rango cargado.
+        </p>
+      ) : (
+        <ul className="articulos-pubs grid gap-1.5" data-testid="articulos-x-pubs">
+          {article.xPublications.map((pub) => (
+            <li className="grid gap-2 rounded-control border border-border bg-surface-raised p-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center" key={pub.itemId} data-testid={`articulos-x-pub-${pub.itemId}`}>
+              <div className="min-w-0">
+                <strong className="block truncate">{pub.title ?? pub.variantId ?? pub.itemId}</strong>
+                <span className="meta"> {pub.operatorStateLabel}</span>
+                <p className="meta text-xs">{pub.nextAction}</p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                data-testid={`articulos-open-x-pub-${pub.itemId}`}
+                onClick={() =>
+                  onOpenPublication(pub.itemId, pub.scheduledAtUtc)
+                }
+              >
+                Abrir
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {diagnosticsOpen ? (
         <div
-          className="articulos-diagnostics"
+          className="articulos-diagnostics rounded-control border border-border bg-surface-raised p-3"
           data-testid="articulos-diagnostics"
         >
           <h4>Diagnósticos avanzados</h4>

@@ -106,7 +106,7 @@ describe("US-083 action availability matrix", () => {
     expect(byId.cancel_pending?.available).toBe(true);
     expect(byId.reschedule?.available).toBe(true);
     expect(byId.publish_now?.available).toBe(true);
-    expect(byId.publish_now?.reason).toMatch(/publish_now|auto_queue/i);
+    expect(byId.publish_now?.reason).toMatch(/Publicar ahora|Encola/i);
     expect(byId.cancel_queued).toBeUndefined();
   });
 
@@ -123,12 +123,12 @@ describe("US-083 action availability matrix", () => {
     });
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
     expect(byId.reschedule?.available).toBe(true);
-    expect(byId.reschedule?.label).toMatch(/Postpone/i);
+    expect(byId.reschedule?.label).toMatch(/Aplazar|reprogramar/i);
     expect(byId.cancel_queued?.available).toBe(true);
-    expect(byId.cancel_queued?.reason).toMatch(/will not send|Withdraw/i);
+    expect(byId.cancel_queued?.reason).toMatch(/retira|no se enviará/i);
     expect(byId.cancel_queued?.reason).not.toMatch(/not available yet/i);
     expect(byId.publish_now?.available).toBe(true);
-    expect(byId.publish_now?.reason).toMatch(/En espera de envío|publish_now/i);
+    expect(byId.publish_now?.reason).toMatch(/En espera de envío|Publicar ahora/i);
     expect(byId.edit?.available).toBe(false);
   });
 
@@ -158,9 +158,9 @@ describe("US-083 action availability matrix", () => {
       hasSupervisionJoin: true,
       canMutate: false,
     });
-    expect(rows.find((r) => r.id === "edit")?.reason).toMatch(/cannot mutate/i);
+    expect(rows.find((r) => r.id === "edit")?.reason).toMatch(/no puede hacer cambios/i);
     expect(rows.find((r) => r.id === "reschedule")?.reason).toMatch(
-      /cannot mutate/i,
+      /no puede hacer cambios/i,
     );
   });
 });
@@ -168,37 +168,37 @@ describe("US-083 action availability matrix", () => {
 describe("US-083 preview vs real outcome copy", () => {
   it("dry-run toast cannot be read as saved or live", () => {
     const text = mutationOutcomeToast("Edit", true, "c1 / v1");
-    expect(text).toMatch(/Preview only/i);
-    expect(text).toMatch(/No lasting change/i);
-    expect(text).toMatch(/Not live on LinkedIn/i);
-    expect(text).not.toMatch(/Saved:/);
+    expect(text).toMatch(/Vista previa/i);
+    expect(text).toMatch(/No se guardó/i);
+    expect(text).toMatch(/No está publicado en LinkedIn/i);
+    expect(text).not.toMatch(/Guardado:/);
     expect(text).not.toMatch(/went live/i);
     expect(text).not.toMatch(/Publicada en LinkedIn/);
   });
 
   it("real toast states saved without false LinkedIn live claim", () => {
     const text = mutationOutcomeToast("Cancel", false, "c1 / v1");
-    expect(text).toMatch(/^Saved:/);
-    expect(text).toMatch(/committed/);
-    expect(text).toMatch(/Cancelled|will not send/i);
-    expect(text).toMatch(/Not live on LinkedIn/i);
-    expect(text).not.toMatch(/Preview only/i);
+    expect(text).toMatch(/^Guardado:/);
+    expect(text).toMatch(/confirmada/);
+    expect(text).toMatch(/cancelada|no se enviará/i);
+    expect(text).toMatch(/No está publicada en LinkedIn/i);
+    expect(text).not.toMatch(/Vista previa/i);
   });
 
   it("cancel preview toast cannot be read as Cancelled for real", () => {
     const text = mutationOutcomeToast("Cancel", true, "c1 / v1");
-    expect(text).toMatch(/Preview only/i);
-    expect(text).toMatch(/Not Cancelled for real/i);
-    expect(text).not.toMatch(/^Saved:/);
+    expect(text).toMatch(/Vista previa/i);
+    expect(text).toMatch(/No quedó cancelado en real/i);
+    expect(text).not.toMatch(/^Guardado:/);
   });
 
   it("schedule preview vs saved copy stays honest", () => {
     expect(scheduleOutcomeToast(true, "item-1", "")).toMatch(
-      /Schedule was not saved/i,
+      /La agenda no se guardó/i,
     );
-    expect(scheduleOutcomeToast(false, "item-1", "New: t.")).toMatch(/^Saved:/);
-    expect(dryRunModeBanner(true)).toMatch(/Preview/);
-    expect(dryRunModeBanner(false)).toMatch(/Make real change/);
+    expect(scheduleOutcomeToast(false, "item-1", "Nueva: t.")).toMatch(/^Guardado:/);
+    expect(dryRunModeBanner(true)).toMatch(/vista previa/i);
+    expect(dryRunModeBanner(false)).toMatch(/cambio real/i);
   });
 });
 
@@ -323,7 +323,7 @@ describe("US-083 EventModal matrix UI", () => {
       "true",
     );
     expect(screen.getByTestId("action-matrix-publish_now")).toHaveTextContent(
-      /Available/i,
+      /Disponible/i,
     );
   });
 
@@ -371,14 +371,14 @@ describe("US-083 EventModal matrix UI", () => {
       "true",
     );
     expect(screen.getByTestId("row-defer")).toHaveTextContent(
-      /Postpone \/ reschedule/i,
+      /Mover/i,
     );
     expect(screen.getByTestId("action-matrix-cancel_queued")).toHaveAttribute(
       "data-available",
       "true",
     );
     expect(screen.getByTestId("action-matrix-cancel_queued")).toHaveTextContent(
-      /will not send|Withdraw/i,
+      /Retira|no se enviará/i,
     );
     expect(screen.getByTestId("row-cancel")).toBeInTheDocument();
   });

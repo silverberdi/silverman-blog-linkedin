@@ -24,6 +24,7 @@ import {
   confirmRealMutation,
   confirmRecoveryCancel,
 } from "./ConfirmationFlow";
+import { Badge, Button, Panel, cn } from "./ui";
 
 export function RecoveryCenterPanel() {
   const {
@@ -32,6 +33,7 @@ export function RecoveryCenterPanel() {
     snapshot,
     dryRunDefault,
     refreshAll,
+    sessionState,
     sistemaRecoveryFocus,
     setSistemaRecoveryFocus,
     selectedRecoveryCampaignId,
@@ -49,6 +51,7 @@ export function RecoveryCenterPanel() {
   const [lastMutationNote, setLastMutationNote] = useState<string | null>(null);
   const [localDryRun, setLocalDryRun] = useState(dryRunDefault);
   const [techOpen, setTechOpen] = useState(false);
+  const [emptyRefreshRequested, setEmptyRefreshRequested] = useState(false);
 
   useEffect(() => {
     setLocalDryRun(dryRunDefault);
@@ -85,6 +88,27 @@ export function RecoveryCenterPanel() {
     });
     return seeds.map(candidateViewFromSeed);
   }, [scheduleIssues, pendingIssues, articles, selectedRecoveryCampaignId]);
+
+  useEffect(() => {
+    if (
+      sessionState !== "authenticated" ||
+      emptyRefreshRequested ||
+      candidates.length > 0 ||
+      scheduleSnapshot ||
+      snapshot
+    ) {
+      return;
+    }
+    setEmptyRefreshRequested(true);
+    void refreshAll({ quiet: true, preserveActionBanner: true });
+  }, [
+    candidates.length,
+    emptyRefreshRequested,
+    refreshAll,
+    scheduleSnapshot,
+    sessionState,
+    snapshot,
+  ]);
 
   const runInspect = useCallback(
     async (campaignId: string) => {
@@ -209,24 +233,35 @@ export function RecoveryCenterPanel() {
   const actions = display?.actions;
 
   return (
-    <section
-      className="recovery-center-panel"
+    <Panel
+      className="grid min-w-0 gap-4 overflow-hidden"
       data-testid="recovery-center-panel"
       aria-label="Centro de recuperación"
     >
-      <header className="recovery-center-header recovery-center-primary">
-        <h3>Centro de recuperación</h3>
-        <p className="meta">
-          Artículos con procesamiento incompleto, detenido o inconsistente.
-          Usa inspect/resume/repair/cancel del worker — sin mover archivos desde
-          el navegador ni editar JSON.
+      <header className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <div className="min-w-0">
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+            Recuperación
+          </p>
+          <h3 className="mt-1 text-xl font-black text-ink">
+            Centro de recuperación
+          </h3>
+          <p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted">
+            Artículos con procesamiento incompleto, detenido o inconsistente.
+            Usa inspect/resume/repair/cancel del worker, sin mover archivos desde
+            el navegador ni editar JSON.
+          </p>
+        </div>
+        <p
+          className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
+          data-testid="recovery-dry-run-badge"
+        >
+          Modo: <strong className="text-ink">{mutationModeLabel(localDryRun)}</strong>
+          {dryRunDefault ? " · global" : ""}
         </p>
-        <p className="meta" data-testid="recovery-dry-run-badge">
-          Modo mutación: <strong>{mutationModeLabel(localDryRun)}</strong>
-          {dryRunDefault ? " (dry-run global activo)" : ""}
-        </p>
-        <label className="recovery-dry-run-toggle">
+        <label className="flex min-w-0 items-center gap-2 text-sm font-bold text-muted lg:col-span-2">
           <input
+            className="size-4 accent-accent"
             type="checkbox"
             data-testid="recovery-dry-run-toggle"
             checked={localDryRun}
@@ -237,21 +272,28 @@ export function RecoveryCenterPanel() {
       </header>
 
       {candidates.length === 0 ? (
-        <p className="meta" data-testid="recovery-empty">
-          No hay candidatos de recuperación evidenciados en Issues / Artículos.
+        <div
+          className="rounded-control border border-border bg-surface-raised p-4 text-sm text-muted"
+          data-testid="recovery-empty"
+        >
+          No hay candidatos de recuperación evidenciados en issues o artículos.
           Deep-links por ID técnico aún pueden inspeccionarse cuando existan.
-        </p>
+        </div>
       ) : (
-        <ul className="recovery-candidate-list" data-testid="recovery-candidate-list">
+        <ul
+          className="grid min-w-0 gap-3 2xl:grid-cols-2"
+          data-testid="recovery-candidate-list"
+        >
           {candidates.map((c) => (
             <li key={c.campaignId}>
               <button
                 type="button"
-                className={
+                className={cn(
+                  "grid w-full min-w-0 gap-2 rounded-control border bg-surface-raised p-3 text-left transition hover:border-accent/60",
                   selectedId === c.campaignId
-                    ? "recovery-candidate selected"
-                    : "recovery-candidate"
-                }
+                    ? "border-accent shadow-[0_0_0_1px_var(--color-accent)]"
+                    : "border-border",
+                )}
                 data-testid={`recovery-candidate-${c.campaignId}`}
                 data-operator-class={c.operatorClass}
                 onClick={() => {
@@ -259,13 +301,19 @@ export function RecoveryCenterPanel() {
                   setSelectedRecoveryCampaignId(c.campaignId);
                 }}
               >
-                <strong>{c.title}</strong>
-                <span className="recovery-label">{c.operatorLabel}</span>
-                <span className="meta">Riesgo: {c.risk}</span>
-                <span className="meta">{c.whyStuck}</span>
-                <span className="meta">Recomendado: {c.recommendedActionLabel}</span>
-                <span className="meta">Si se confirma: {c.commitEffect}</span>
-                <span className="meta">
+                <strong className="truncate text-base text-ink">{c.title}</strong>
+                <span className="flex flex-wrap gap-2">
+                  <Badge tone={c.risk === "blocked" || c.risk === "high" ? "warning" : "neutral"}>
+                    {c.operatorLabel}
+                  </Badge>
+                  <Badge tone="neutral">Riesgo: {c.risk}</Badge>
+                </span>
+                <span className="text-sm text-muted">{c.whyStuck}</span>
+                <span className="text-sm font-bold text-ink">
+                  Recomendado: {c.recommendedActionLabel}
+                </span>
+                <span className="text-sm text-muted">Si se confirma: {c.commitEffect}</span>
+                <span className="text-xs font-bold uppercase tracking-wide text-muted">
                   {OPERATOR_ENTITY.technicalId}: {c.campaignId}
                 </span>
               </button>
@@ -276,57 +324,60 @@ export function RecoveryCenterPanel() {
 
       {selectedId ? (
         <div
-          className="recovery-detail"
+          className="grid min-w-0 gap-4 rounded-control border border-border bg-surface-raised p-4"
           data-testid="recovery-detail"
           data-campaign-id={selectedId}
         >
-          <h4>Inspección</h4>
+          <h4 className="text-lg font-black text-ink">Inspección</h4>
           {inspectLoading ? (
-            <p className="meta">Cargando inspect…</p>
+            <p className="text-sm text-muted">Cargando inspect...</p>
           ) : null}
           {inspectError ? (
-            <p className="error" data-testid="recovery-inspect-error">
+            <p
+              className="rounded-control border border-danger/50 bg-danger-soft p-3 text-sm font-bold text-danger"
+              data-testid="recovery-inspect-error"
+            >
               {inspectError}
             </p>
           ) : null}
           {display ? (
             <>
-              <dl className="recovery-inspect-fields">
+              <dl className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <div>
-                  <dt>Estado</dt>
-                  <dd data-testid="recovery-operator-label">
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Estado</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-operator-label">
                     {display.operatorLabel}
                   </dd>
                 </div>
                 <div>
-                  <dt>Última etapa válida</dt>
-                  <dd data-testid="recovery-last-valid-stage">
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Última etapa válida</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-last-valid-stage">
                     {display.lastValidStage ?? "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt>Acción recomendada</dt>
-                  <dd data-testid="recovery-recommended-action">
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Acción recomendada</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-recommended-action">
                     {display.recommendedActionLabel}
                   </dd>
                 </div>
                 <div>
-                  <dt>Motivo</dt>
-                  <dd data-testid="recovery-reason-code">{display.reasonCode}</dd>
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Motivo</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-reason-code">{display.reasonCode}</dd>
                 </div>
                 <div>
-                  <dt>Resumen</dt>
-                  <dd data-testid="recovery-summary">{display.summary}</dd>
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Resumen</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-summary">{display.summary}</dd>
                 </div>
                 <div>
-                  <dt>Siguiente etapa</dt>
-                  <dd data-testid="recovery-next-stage">
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Siguiente etapa</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-next-stage">
                     {display.nextStage ?? "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt>Si se confirma</dt>
-                  <dd data-testid="recovery-commit-effect">
+                  <dt className="text-xs font-black uppercase tracking-wide text-muted">Si se confirma</dt>
+                  <dd className="mt-1 font-bold text-ink" data-testid="recovery-commit-effect">
                     {display.commitEffect}
                   </dd>
                 </div>
@@ -334,7 +385,7 @@ export function RecoveryCenterPanel() {
 
               {actions?.nextSafeStep ? (
                 <p
-                  className="recovery-next-safe"
+                  className="rounded-control border border-warning/50 bg-warning-soft p-3 text-sm font-bold text-warning"
                   data-testid="recovery-next-safe-step"
                 >
                   {actions.nextSafeStep}
@@ -342,22 +393,23 @@ export function RecoveryCenterPanel() {
               ) : null}
 
               <div
-                className="recovery-actions"
+                className="flex flex-wrap gap-2"
                 data-testid="recovery-actions"
               >
                 {actions?.resume ? (
-                  <button
+                  <Button
                     type="button"
                     data-testid="recovery-action-resume"
                     disabled={mutationBusy}
                     onClick={() => void onMutate("resume")}
                   >
                     Reanudar (resume)
-                  </button>
+                  </Button>
                 ) : null}
                 {actions?.repair ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     data-testid="recovery-action-repair"
                     disabled={mutationBusy}
                     onClick={() =>
@@ -365,11 +417,12 @@ export function RecoveryCenterPanel() {
                     }
                   >
                     Reparar ubicación (repair)
-                  </button>
+                  </Button>
                 ) : null}
                 {actions?.clearStaleClaim ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     data-testid="recovery-action-clear-stale"
                     disabled={mutationBusy}
                     onClick={() =>
@@ -380,24 +433,24 @@ export function RecoveryCenterPanel() {
                     }
                   >
                     Liberar claim obsoleto
-                  </button>
+                  </Button>
                 ) : null}
                 {actions?.cancel ? (
-                  <button
+                  <Button
                     type="button"
-                    className="danger"
+                    variant="danger"
                     data-testid="recovery-action-cancel"
                     disabled={mutationBusy}
                     onClick={() => void onMutate("cancel")}
                   >
                     Cancelar recuperación
-                  </button>
+                  </Button>
                 ) : null}
                 {!actions?.resume &&
                 !actions?.repair &&
                 !actions?.clearStaleClaim &&
                 !actions?.cancel ? (
-                  <p className="meta" data-testid="recovery-actions-blocked">
+                  <p className="text-sm font-bold text-muted" data-testid="recovery-actions-blocked">
                     No hay mutaciones seguras disponibles.
                   </p>
                 ) : null}
@@ -405,7 +458,7 @@ export function RecoveryCenterPanel() {
 
               {lastMutationNote ? (
                 <p
-                  className="recovery-mutation-note"
+                  className="rounded-control border border-accent/50 bg-accent/[0.12] p-3 text-sm font-bold text-accent"
                   data-testid="recovery-mutation-note"
                 >
                   {lastMutationNote}
@@ -413,24 +466,25 @@ export function RecoveryCenterPanel() {
               ) : null}
 
               <div
-                className="recovery-attempts"
+                className="grid min-w-0 gap-2"
                 data-testid="recovery-attempts"
               >
-                <h5>Intentos recientes</h5>
+                <h5 className="text-base font-black text-ink">Intentos recientes</h5>
                 {display.attemptsNewestFirst.length === 0 ? (
-                  <p className="meta">Sin intentos registrados.</p>
+                  <p className="text-sm text-muted">Sin intentos registrados.</p>
                 ) : (
-                  <ol>
+                  <ol className="grid gap-2">
                     {display.attemptsNewestFirst.map((a, idx) => (
                       <li
+                        className="rounded-control border border-border bg-surface p-3 text-sm text-muted"
                         key={a.attempt_id ?? `${a.recorded_at}-${idx}`}
                         data-testid={`recovery-attempt-${idx}`}
                       >
-                        <strong>
+                        <strong className="text-ink">
                           {a.executed_recovery_action ?? a.operation ?? "attempt"}
                         </strong>{" "}
                         · {a.outcome ?? "—"} · {a.summary ?? ""}
-                        <span className="meta">
+                        <span className="block text-xs font-bold uppercase tracking-wide text-muted">
                           {" "}
                           {a.recorded_at ?? ""} {a.reason_code ?? ""}
                         </span>
@@ -441,32 +495,32 @@ export function RecoveryCenterPanel() {
               </div>
 
               <details
-                className="recovery-tech"
+                className="rounded-control border border-border bg-surface p-3 text-sm text-muted"
                 data-testid="recovery-tech-details"
                 open={techOpen}
                 onToggle={(e) =>
                   setTechOpen((e.target as HTMLDetailsElement).open)
                 }
               >
-                <summary>Detalles técnicos</summary>
-                <dl>
+                <summary className="cursor-pointer font-bold text-ink">Detalles técnicos</summary>
+                <dl className="mt-3 grid gap-2 md:grid-cols-2">
                   <div>
-                    <dt>recovery_classification</dt>
-                    <dd>{display.classification}</dd>
+                    <dt className="text-xs font-black uppercase tracking-wide text-muted">recovery_classification</dt>
+                    <dd className="font-mono text-xs text-ink">{display.classification}</dd>
                   </div>
                   <div>
-                    <dt>recommended_recovery_action</dt>
-                    <dd>{display.recommendedAction ?? "—"}</dd>
+                    <dt className="text-xs font-black uppercase tracking-wide text-muted">recommended_recovery_action</dt>
+                    <dd className="font-mono text-xs text-ink">{display.recommendedAction ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt>outcome</dt>
-                    <dd>{display.outcome}</dd>
+                    <dt className="text-xs font-black uppercase tracking-wide text-muted">outcome</dt>
+                    <dd className="font-mono text-xs text-ink">{display.outcome}</dd>
                   </div>
                   {(display.technicalStaleNote ||
                     selectedCandidate?.technicalStaleNote) && (
                     <div>
-                      <dt>stale / claim</dt>
-                      <dd data-testid="recovery-stale-tech">
+                      <dt className="text-xs font-black uppercase tracking-wide text-muted">stale / claim</dt>
+                      <dd className="font-mono text-xs text-ink" data-testid="recovery-stale-tech">
                         {display.technicalStaleNote ??
                           selectedCandidate?.technicalStaleNote}
                       </dd>
@@ -477,20 +531,21 @@ export function RecoveryCenterPanel() {
             </>
           ) : null}
 
-          <p className="meta">
-            <button
+          <div className="flex flex-wrap gap-2">
+            <Button
               type="button"
+              variant="secondary"
               data-testid="recovery-open-articulos"
               onClick={() => {
                 setActiveWorkArea("articulos");
               }}
             >
               Ver en Artículos
-            </button>
-          </p>
+            </Button>
+          </div>
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 

@@ -207,6 +207,9 @@ from silverman_blog_linkedin.linkedin_publication_flow import (
     publish_linkedin_due_variants,
     queue_linkedin_publication,
 )
+from silverman_blog_linkedin.linkedin_campaign_schedule_repair import (
+    repair_linkedin_campaign_schedule,
+)
 from silverman_blog_linkedin.linkedin_cadence_replan import (
     replan_linkedin_cadence_conflicts,
 )
@@ -236,6 +239,14 @@ from silverman_blog_linkedin.run_metadata import (
     generate_run_id,
     utc_now_iso,
     write_run_metadata,
+)
+from silverman_blog_linkedin.x_publication_flow import (
+    cancel_x_post,
+    generate_x_distribution,
+    get_x_publication_health,
+    publish_x_due_posts,
+    reschedule_x_post,
+    update_x_post_text,
 )
 
 logger = logging.getLogger(__name__)
@@ -565,6 +576,160 @@ class PublishLinkedInDueVariantsRequest(BaseModel):
         return self
 
 
+class GenerateXDistributionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    dry_run: bool = True
+    start_at_utc: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("start_at_utc")
+    @classmethod
+    def validate_start_at_utc(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("start_at_utc must not be empty")
+        return validate_canonical_utc_timestamp(stripped)
+
+
+class PublishXDuePostsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str | None = None
+    x_post_id: str | None = None
+    dry_run: bool = True
+    publish_now: bool = False
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("x_post_id")
+    @classmethod
+    def validate_x_post_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("x_post_id must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("x_post_id must be a safe token")
+        return stripped
+
+    @model_validator(mode="after")
+    def validate_post_requires_campaign(self) -> PublishXDuePostsRequest:
+        if self.x_post_id is not None and self.campaign_id is None:
+            raise ValueError("x_post_id requires campaign_id")
+        return self
+
+
+class RescheduleXPostRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    x_post_id: str
+    new_scheduled_at_utc: str
+    dry_run: bool = True
+    reason: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("x_post_id")
+    @classmethod
+    def validate_x_post_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("x_post_id must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("x_post_id must be a safe token")
+        return stripped
+
+    @field_validator("new_scheduled_at_utc")
+    @classmethod
+    def validate_new_scheduled_at_utc(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("new_scheduled_at_utc must not be empty")
+        return validate_canonical_utc_timestamp(stripped)
+
+
+class UpdateXPostTextRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    x_post_id: str
+    text: str
+    dry_run: bool = True
+    reason: str | None = None
+
+    @field_validator("campaign_id", "x_post_id")
+    @classmethod
+    def validate_safe_token(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("identifier must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("identifier must be a safe token")
+        return stripped
+
+    @field_validator("text")
+    @classmethod
+    def validate_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("text must not be empty")
+        return stripped
+
+
+class CancelXPostRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    x_post_id: str
+    dry_run: bool = True
+    reason: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("x_post_id")
+    @classmethod
+    def validate_x_post_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("x_post_id must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("x_post_id must be a safe token")
+        return stripped
+
+
 class CancelLinkedInPublicationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -808,6 +973,35 @@ class ReplanLinkedInCadenceConflictsRequest(BaseModel):
     @field_validator("operator_timezone")
     @classmethod
     def validate_operator_timezone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class RepairLinkedInCampaignScheduleRequest(BaseModel):
+    """US-115: repair one blocked Flow A LinkedIn campaign schedule."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    dry_run: bool = True
+    operator_timezone: str | None = None
+    actor: str | None = None
+    source: str | None = None
+    reason: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("operator_timezone", "actor", "source", "reason")
+    @classmethod
+    def validate_optional_string(cls, value: str | None) -> str | None:
         if value is None:
             return None
         stripped = value.strip()
@@ -2801,6 +2995,129 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return result.to_dict()
 
+    @app.post("/generate-x-distribution")
+    def generate_x_distribution_endpoint(
+        body: GenerateXDistributionRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = generate_x_distribution(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            dry_run=body.dry_run,
+            start_at_utc=body.start_at_utc,
+            environ=os.environ,
+        )
+        logger.info(
+            "generate-x-distribution status=%s campaign_id=%s dry_run=%s posts=%s",
+            result.status,
+            result.campaign_id,
+            result.dry_run,
+            len(result.posts),
+        )
+        return result.to_dict()
+
+    @app.post("/publish-x-due-posts")
+    def publish_x_due_posts_endpoint(
+        body: PublishXDuePostsRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = publish_x_due_posts(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            dry_run=body.dry_run,
+            publish_now=body.publish_now,
+            environ=os.environ,
+        )
+        published = sum(
+            1
+            for item in result.results
+            if item.status == "completed" and item.publish_state == "published"
+        )
+        logger.info(
+            "publish-x-due-posts status=%s dry_run=%s publish_now=%s published=%s results=%s",
+            result.status,
+            result.dry_run,
+            result.publish_now,
+            published,
+            len(result.results),
+        )
+        return result.to_dict()
+
+    @app.post("/reschedule-x-post")
+    def reschedule_x_post_endpoint(
+        body: RescheduleXPostRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = reschedule_x_post(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            new_scheduled_at_utc=body.new_scheduled_at_utc,
+            dry_run=body.dry_run,
+            reason=body.reason,
+        )
+        logger.info(
+            "reschedule-x-post status=%s campaign_id=%s x_post_id=%s dry_run=%s",
+            result.status,
+            result.campaign_id,
+            result.x_post_id,
+            result.dry_run,
+        )
+        return result.to_dict()
+
+    @app.post("/update-x-post-text")
+    def update_x_post_text_endpoint(
+        body: UpdateXPostTextRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = update_x_post_text(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            text=body.text,
+            dry_run=body.dry_run,
+            reason=body.reason,
+        )
+        logger.info(
+            "update-x-post-text status=%s campaign_id=%s x_post_id=%s dry_run=%s",
+            result.status,
+            result.campaign_id,
+            result.x_post_id,
+            result.dry_run,
+        )
+        return result.to_dict()
+
+    @app.post("/cancel-x-post")
+    def cancel_x_post_endpoint(
+        body: CancelXPostRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = cancel_x_post(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            dry_run=body.dry_run,
+            reason=body.reason,
+        )
+        logger.info(
+            "cancel-x-post status=%s campaign_id=%s x_post_id=%s dry_run=%s",
+            result.status,
+            result.campaign_id,
+            result.x_post_id,
+            result.dry_run,
+        )
+        return result.to_dict()
+
+    @app.get("/x/health")
+    def x_publication_health_endpoint(
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        return get_x_publication_health(
+            settings.base_path,
+            environ=os.environ,
+        ).to_dict()
+
     @app.post("/cancel-linkedin-publication")
     def cancel_linkedin_publication_endpoint(
         body: CancelLinkedInPublicationRequest,
@@ -2902,6 +3219,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "replan-linkedin-cadence-conflicts status=%s dry_run=%s "
             "targets=%s metadata_written=%s",
             result.status,
+            result.dry_run,
+            len(result.targets),
+            result.metadata_written,
+        )
+        return result.to_dict()
+
+    @app.post("/repair-linkedin-campaign-schedule")
+    def repair_linkedin_campaign_schedule_endpoint(
+        body: RepairLinkedInCampaignScheduleRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """US-115: preview/apply a campaign-level LinkedIn schedule repair."""
+        result = repair_linkedin_campaign_schedule(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            dry_run=body.dry_run,
+            operator_timezone=body.operator_timezone,
+            actor=body.actor,
+            source=body.source,
+            reason=body.reason,
+            environ=os.environ,
+        )
+        logger.info(
+            "repair-linkedin-campaign-schedule status=%s campaign_id=%s "
+            "dry_run=%s targets=%s metadata_written=%s",
+            result.status,
+            result.campaign_id,
             result.dry_run,
             len(result.targets),
             result.metadata_written,
@@ -3159,6 +3503,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.base_path,
             year=year,
             month=month,
+            environ=os.environ,
         )
         logger.info(
             "flow-a/schedule-visibility status=%s year=%s month=%s "

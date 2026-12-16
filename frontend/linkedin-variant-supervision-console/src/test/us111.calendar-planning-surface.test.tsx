@@ -289,7 +289,7 @@ describe("US-111 calendar operational planning surface", () => {
     await waitFor(() => {
       expect(screen.getByTestId("hidden-critical-banner")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("status-hidden-critical")).toBeInTheDocument();
+    expect(screen.queryByTestId("status-hidden-critical")).toBeNull();
   });
 
   it("distinguishes empty day vs filter-hidden agenda", async () => {

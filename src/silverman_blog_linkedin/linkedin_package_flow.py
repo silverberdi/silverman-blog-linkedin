@@ -433,12 +433,16 @@ def _check_orphan_artifacts(
     *,
     variant_ids: list[str],
     package_idempotency_key: str,
+    recovered_orphan_variant_ids: set[str] | None = None,
 ) -> str | None:
     metadata_map = _get_variant_metadata_map(campaign)
+    recovered = recovered_orphan_variant_ids or set()
     for variant_id in variant_ids:
         artifact_relative = _artifact_relative_path(campaign["campaign_id"], variant_id)
         artifact_path = base_path / artifact_relative
         if not artifact_path.exists():
+            continue
+        if variant_id in recovered:
             continue
         entry = metadata_map.get(variant_id)
         if entry is None:
@@ -449,6 +453,54 @@ def _check_orphan_artifacts(
         if entry.get("derivative_content_sha256") != on_disk_hash:
             return LINKEDIN_PACKAGE_TARGET_EXISTS
     return None
+
+
+def _recover_orphan_artifact_entries(
+    base_path: Path,
+    campaign: dict[str, Any],
+    *,
+    variant_ids: list[str],
+    source_public_url: str,
+    article_preview: LinkedInArticlePreviewMetadata,
+) -> tuple[list[dict[str, Any]] | None, str | None]:
+    """Recover safe partial package artifacts after an interrupted process-now."""
+    if campaign.get("state") != STATE_DERIVATIVES_PENDING:
+        return [], None
+    if campaign.get("linkedin_package"):
+        return [], None
+
+    metadata_map = _get_variant_metadata_map(campaign)
+    recovered: list[dict[str, Any]] = []
+    for variant_id in variant_ids:
+        artifact_relative = _artifact_relative_path(campaign["campaign_id"], variant_id)
+        artifact_path = base_path / artifact_relative
+        if not artifact_path.exists():
+            continue
+        if metadata_map.get(variant_id):
+            continue
+        if not artifact_path.is_file():
+            return None, LINKEDIN_PACKAGE_TARGET_EXISTS
+        try:
+            raw_bytes = artifact_path.read_bytes()
+            content = raw_bytes.decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            return None, LINKEDIN_PACKAGE_TARGET_EXISTS
+        if _count_url_occurrences(content, source_public_url) != 1:
+            return None, LINKEDIN_PACKAGE_TARGET_EXISTS
+        recovered.append(
+            _variant_metadata_entry(
+                variant_id=variant_id,
+                campaign=campaign,
+                source_public_url=source_public_url,
+                artifact_relative_path=artifact_relative,
+                derivative_content_sha256=hashlib.sha256(raw_bytes).hexdigest(),
+                generated_at=utc_now_iso(),
+                provider=PROVIDER_DEEPSEEK,
+                model="deepseek-recovered",
+                article_preview=article_preview,
+            )
+        )
+    return recovered, None
 
 
 def _generate_variant_content(
@@ -672,11 +724,24 @@ def generate_linkedin_package(
             preview_warnings=preview_warnings,
         )
 
+    recovered_entries, recovered_error = _recover_orphan_artifact_entries(
+        base_path,
+        campaign,
+        variant_ids=variant_ids,
+        source_public_url=source_public_url,
+        article_preview=article_preview,
+    )
+    if recovered_error:
+        return _failed_result(campaign=campaign, errors=[recovered_error])
+    recovered_entries = recovered_entries or []
+    recovered_by_variant = {entry["variant"]: entry for entry in recovered_entries}
+
     orphan_error = _check_orphan_artifacts(
         base_path,
         campaign,
         variant_ids=variant_ids,
         package_idempotency_key=package_idempotency_key,
+        recovered_orphan_variant_ids=set(recovered_by_variant),
     )
     if orphan_error:
         return _failed_result(campaign=campaign, errors=[orphan_error])
@@ -685,13 +750,18 @@ def generate_linkedin_package(
     if dir_error:
         return _failed_result(campaign=campaign, errors=[dir_error])
 
-    deepseek_load = load_deepseek_settings(environ)
-    if deepseek_load.config_invalid or deepseek_load.settings is None:
-        return _failed_result(campaign=campaign, errors=["deepseek_config_invalid"])
+    missing_variant_ids = [
+        variant_id for variant_id in variant_ids if variant_id not in recovered_by_variant
+    ]
+    deepseek_settings: DeepSeekSettings | None = None
+    if missing_variant_ids:
+        deepseek_load = load_deepseek_settings(environ)
+        if deepseek_load.config_invalid or deepseek_load.settings is None:
+            return _failed_result(campaign=campaign, errors=["deepseek_config_invalid"])
 
-    deepseek_settings = deepseek_load.settings
-    if not deepseek_settings.is_configured:
-        return _failed_result(campaign=campaign, errors=["deepseek_api_key_missing"])
+        deepseek_settings = deepseek_load.settings
+        if not deepseek_settings.is_configured:
+            return _failed_result(campaign=campaign, errors=["deepseek_api_key_missing"])
 
     ensure_error = _ensure_generated_dirs(base_path, resolved_campaign_id)
     if ensure_error:
@@ -727,11 +797,14 @@ def generate_linkedin_package(
                 or LINKEDIN_PACKAGE_METADATA_WRITE_FAILED,
             )
 
-    generated_entries: list[dict[str, Any]] = []
+    generated_entries: list[dict[str, Any]] = list(recovered_entries)
     generated_at = utc_now_iso()
-    model_name = deepseek_settings.model
+    model_name = deepseek_settings.model if deepseek_settings else "deepseek-recovered"
 
     for variant_id in variant_ids:
+        if variant_id in recovered_by_variant:
+            continue
+        assert deepseek_settings is not None
         content, gen_error = _generate_variant_content(
             markdown_content=markdown_content,
             variant_id=variant_id,

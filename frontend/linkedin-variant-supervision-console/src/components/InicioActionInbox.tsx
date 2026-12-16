@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   buildActionInboxItems,
   nextScheduledPublications,
-  SEVERITY_LABEL,
   sessionExpiryInboxWording,
   type ActionInboxDestination,
   type ActionInboxItem,
@@ -20,6 +19,9 @@ import { publicationStateLabel } from "../models/supervision";
 import { useSupervisionStore } from "../models/store";
 import type { WorkArea } from "../models/workArea";
 import type { FlowBPendingDraftSummary } from "../api/types";
+import { EffectivenessReadinessPanel } from "./EffectivenessReadinessPanel";
+import { OperationalMessage } from "./OperationalMessage";
+import { Badge, Button, MetricTile, Panel, ProgressBar, cn } from "./ui";
 
 export type InicioNavigateHandlers = {
   onSelectWorkArea: (area: WorkArea) => void;
@@ -110,6 +112,21 @@ export function InicioActionInbox({
   }, [client, sessionState, lastScheduleRefreshAt]);
 
   const scheduleItems = scheduleSnapshot?.items ?? [];
+  const xScheduledCount = scheduleItems.filter(
+    (item) =>
+      item.channel === "x" &&
+      item.publicationState !== "published" &&
+      item.publicationState !== "cancelled",
+  ).length;
+  const linkedinScheduledCount = scheduleItems.filter(
+    (item) =>
+      item.channel === "linkedin" &&
+      item.publicationState !== "published" &&
+      item.publicationState !== "cancelled",
+  ).length;
+  const blogPublishedCount = scheduleItems.filter(
+    (item) => item.channel === "blog" && item.publicationState === "completed",
+  ).length;
 
   const inboxItems = useMemo(
     () =>
@@ -142,6 +159,49 @@ export function InicioActionInbox({
   const upcoming = useMemo(
     () => nextScheduledPublications(scheduleItems),
     [scheduleItems],
+  );
+  const periodBars = useMemo(() => {
+    const buckets = new Map<string, { label: string; linkedin: number; x: number; blog: number }>();
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    for (let i = 0; i < 4; i += 1) {
+      const from = new Date(today);
+      from.setDate(today.getDate() + i * 7);
+      const to = new Date(from);
+      to.setDate(from.getDate() + 6);
+      const key = String(i);
+      buckets.set(key, {
+        label: i === 0 ? "7 días" : `${from.getDate()}/${from.getMonth() + 1}`,
+        linkedin: 0,
+        x: 0,
+        blog: 0,
+      });
+      for (const item of scheduleItems) {
+        if (!item.scheduledAtUtc) {
+          continue;
+        }
+        const scheduled = new Date(item.scheduledAtUtc);
+        if (scheduled < from || scheduled > to) {
+          continue;
+        }
+        const row = buckets.get(key);
+        if (!row) {
+          continue;
+        }
+        if (item.channel === "linkedin") {
+          row.linkedin += 1;
+        } else if (item.channel === "x") {
+          row.x += 1;
+        } else if (item.channel === "blog") {
+          row.blog += 1;
+        }
+      }
+    }
+    return Array.from(buckets.values());
+  }, [scheduleItems]);
+  const maxPeriodBar = Math.max(
+    1,
+    ...periodBars.map((bar) => bar.linkedin + bar.x + bar.blog),
   );
 
   const freshnessLabel = quietRefreshInFlight
@@ -228,8 +288,9 @@ export function InicioActionInbox({
           }
           return;
         case "publication": {
-          setActiveWorkArea(dest.workArea ?? "linkedin");
-          onSelectWorkArea(dest.workArea ?? "linkedin");
+          setActiveWorkArea("calendario");
+          onSelectWorkArea("calendario");
+          setActiveView("week");
           if (dest.itemId) {
             const row = scheduleItems.find((s) => s.itemId === dest.itemId);
             const day = localDayKey(row?.scheduledAtUtc ?? null);
@@ -271,188 +332,487 @@ export function InicioActionInbox({
     sessionState !== "authenticated"
       ? sessionExpiryInboxWording(sessionState)
       : null;
+  const topCriticalCount = inboxItems.filter(
+    (item) => item.severity === "critical" || item.severity === "high",
+  ).length;
+  const topInboxItem = inboxItems[0] ?? null;
+  const secondaryInboxItems = topInboxItem ? inboxItems.slice(1, 4) : inboxItems.slice(0, 3);
+  const secondaryInboxCount = Math.max(0, inboxItems.length - (topInboxItem ? 1 : 0));
+
+  function actionLabelFor(item: ActionInboxItem): string {
+    switch (item.destination.kind) {
+      case "publication":
+        return item.type === "due_sequence_cadence" || item.type === "blocked_publication"
+          ? "Abrir publicación"
+          : "Revisar publicación";
+      case "sistema_linkedin_health":
+        return "Revisar conexión";
+      case "sistema_recovery":
+        return "Abrir Recovery";
+      case "drafts_ia":
+        return "Revisar borrador";
+      case "articulos":
+        return "Abrir artículo";
+      case "calendar_day":
+        return "Abrir día";
+      case "backlog":
+        return "Abrir reserva";
+      case "show_hidden_critical":
+        return "Mostrar ocultos";
+      default:
+        return "Abrir";
+    }
+  }
+
+  function operatorHintFor(item: ActionInboxItem): string {
+    switch (item.type) {
+      case "critical_failure":
+        return "Primero abre el detalle, revisa el error y usa Recuperar, Cancelar o Publicar ahora solo si el modal lo habilita.";
+      case "blocked_publication":
+        return "Abre el detalle para ver el bloqueo exacto. Si es agenda/cadencia, usa Reparar programación; si es credencial, ve a Sistema.";
+      case "due_sequence_cadence":
+        return "Abre la publicación. Si aparece Reparar programación, valida y luego aplica la agenda; si hay una variante anterior, resuélvela primero.";
+      case "linkedin_auth_token":
+        return "Reautoriza LinkedIn desde Sistema y luego actualiza la agenda.";
+      case "stale_incomplete_article":
+        return "Abre Recovery para ver si hay trabajo parcial antes de reintentar.";
+      case "ai_draft_approval":
+        return "Revisa, aprueba o rechaza el borrador IA.";
+      case "calendar_gap":
+        return "Abre el día sin cobertura y decide si generar contenido o dejar el hueco.";
+      case "hidden_critical":
+        return "Muestra los críticos ocultos para limpiar filtros antes de operar.";
+      default:
+        return "Abre el detalle operativo y decide con la evidencia visible.";
+    }
+  }
+
+  function destinationLabelFor(item: ActionInboxItem): string {
+    switch (item.destination.kind) {
+      case "publication":
+        return "Calendario / publicación";
+      case "sistema_linkedin_health":
+        return "Sistema / LinkedIn Health";
+      case "sistema_recovery":
+        return "Sistema / Recuperación";
+      case "drafts_ia":
+        return "Borradores IA";
+      case "articulos":
+        return "Artículos";
+      case "calendar_day":
+        return "Calendario / día";
+      case "backlog":
+        return "Reserva";
+      case "show_hidden_critical":
+        return "Calendario / críticos ocultos";
+      default:
+        return "Operación";
+    }
+  }
+
+  function goTo(area: WorkArea) {
+    setActiveWorkArea(area);
+    onSelectWorkArea(area);
+  }
 
   return (
     <section
-      className="inicio-action-inbox"
+      className="grid min-w-0 gap-4"
       data-testid="work-area-inicio"
-      aria-label="Inicio — bandeja de acciones"
+      aria-label="Inicio — centro de control"
     >
-      <div className="inicio-layout">
-        <div className="inicio-inbox-column">
-          <header className="inicio-header">
-            <h2>Bandeja de acciones</h2>
-            <p className="meta">
-              Qué requiere atención ahora — antes de explorar Calendario o listas.
-            </p>
-          </header>
+      <header className="grid min-w-0 gap-4 rounded-panel border border-border bg-surface p-4 shadow-panel lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="min-w-0">
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+            Inicio
+          </p>
+          <h2 className="mt-1 text-2xl font-black text-ink sm:text-3xl">
+            Centro de control
+          </h2>
+          <p className="mt-2 max-w-4xl text-sm text-muted">
+            Estado operativo, cobertura, riesgos y efectividad lista para medir.
+          </p>
+        </div>
+        <div
+          className="flex min-w-0 flex-wrap gap-2 lg:justify-end"
+          data-testid="inicio-hero-badges"
+        >
+          <Badge tone={topCriticalCount > 0 ? "danger" : "success"}>
+            {topCriticalCount > 0
+              ? `${topCriticalCount} urgente${topCriticalCount === 1 ? "" : "s"}`
+              : "Sin urgencias"}
+          </Badge>
+          <Badge tone={quietRefreshInFlight ? "accent" : "neutral"}>
+            {quietRefreshInFlight ? "Actualizando" : "Datos listos"}
+          </Badge>
+        </div>
+      </header>
 
-          {sessionNote ? (
-            <div
-              className="inicio-session-note"
-              data-testid="inicio-session-note"
-              role="status"
-            >
-              {sessionNote}
+      <div
+        className="flex min-w-0 flex-wrap gap-2"
+        data-testid="inicio-quick-actions"
+      >
+        <Button type="button" onClick={() => goTo("articulos")}>
+          Subir Markdown
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => goTo("calendario")}>
+          Ver calendario
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => goTo("sistema")}>
+          Revisar sistema
+        </Button>
+      </div>
+
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(22rem,0.8fr)]">
+        <div className="grid min-w-0 gap-4">
+          <Panel className="min-w-0 overflow-hidden" aria-label="Publicaciones por periodo">
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+                  Cobertura
+                </p>
+                <h3 className="mt-1 text-xl font-black text-ink">
+                  Publicaciones próximas
+                </h3>
+              </div>
+              <Badge tone="accent">Preparado para efectividad</Badge>
             </div>
-          ) : null}
+            <div className="mt-5 grid gap-4" data-testid="inicio-period-chart">
+              {periodBars.map((bar) => {
+                const total = bar.linkedin + bar.x + bar.blog;
+                return (
+                  <div
+                    className="grid grid-cols-[4rem_minmax(0,1fr)_2rem] items-center gap-3"
+                    key={bar.label}
+                  >
+                    <span className="text-sm font-bold text-muted">{bar.label}</span>
+                    <div
+                      className="flex h-2 overflow-hidden rounded-full bg-surface-elevated"
+                      aria-label={`${total} publicaciones`}
+                    >
+                      <span
+                        className="h-full bg-channel-linkedin"
+                        style={{ width: `${(bar.linkedin / maxPeriodBar) * 100}%` }}
+                      />
+                      <span
+                        className="h-full bg-channel-x"
+                        style={{ width: `${(bar.x / maxPeriodBar) * 100}%` }}
+                      />
+                      <span
+                        className="h-full bg-channel-blog"
+                        style={{ width: `${(bar.blog / maxPeriodBar) * 100}%` }}
+                      />
+                    </div>
+                    <strong className="text-right text-sm text-ink">{total}</strong>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-5 flex flex-wrap gap-4 text-sm text-muted">
+              <span className="before:mr-2 before:inline-block before:size-2 before:rounded-full before:bg-channel-linkedin">
+                LinkedIn
+              </span>
+              <span className="before:mr-2 before:inline-block before:size-2 before:rounded-full before:bg-channel-x">
+                X
+              </span>
+              <span className="before:mr-2 before:inline-block before:size-2 before:rounded-full before:bg-channel-blog">
+                Blog
+              </span>
+            </div>
+          </Panel>
 
-          {inboxItems.length === 0 ? (
-            <div
-              className="inicio-empty"
-              data-testid="action-inbox-empty"
+          {topInboxItem ? (
+            <Panel
+              className={cn(
+                "min-w-0 overflow-hidden border-l-4",
+                topInboxItem.severity === "critical" ||
+                  topInboxItem.severity === "high"
+                  ? "border-l-danger"
+                  : "border-l-warning",
+              )}
+              data-testid="inicio-top-priority"
+              aria-label="Prioridad principal"
             >
-              <p className="inicio-empty-title">Nada urgente por ahora</p>
-              <p className="meta">
+              <div
+                className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)] 2xl:items-start"
+                data-testid={`action-inbox-item-${topInboxItem.type}`}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+                    Prioridad principal
+                  </p>
+                  <h3 className="mt-1 text-xl font-black text-ink">
+                    {topInboxItem.title}
+                  </h3>
+                  <p className="mt-3 text-xs font-black uppercase tracking-wide text-muted">
+                    Qué pasó
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">
+                    {topInboxItem.reason}
+                  </p>
+                </div>
+                <div className="min-w-0 rounded-control border border-border bg-surface-raised p-3">
+                  <Badge tone="accent">Qué hacer ahora</Badge>
+                  <p className="mt-3 text-sm font-bold leading-relaxed text-ink">
+                    {operatorHintFor(topInboxItem)}
+                  </p>
+                  <p className="mt-2 text-sm text-muted">{topInboxItem.nextStep}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 2xl:col-span-2">
+                  <span className="text-sm font-bold text-accent">Ver detalle</span>
+                  <Badge tone="neutral">Destino: {destinationLabelFor(topInboxItem)}</Badge>
+                  <Button
+                    type="button"
+                    data-testid="inicio-open-top-priority"
+                    onClick={() => activateItem(topInboxItem)}
+                  >
+                    {actionLabelFor(topInboxItem)}
+                  </Button>
+                </div>
+              </div>
+            </Panel>
+          ) : (
+            <Panel data-testid="action-inbox-empty">
+              <h3 className="text-xl font-black text-ink">Nada urgente por ahora</h3>
+              <p className="mt-2 text-sm text-muted">
                 No hay acciones prioritarias en los datos operativos actuales.
               </p>
               <p
-                className="inicio-freshness"
+                className="mt-3 text-sm font-bold text-accent"
                 data-testid="inicio-empty-freshness"
               >
                 {freshnessLabel}
               </p>
-              <h3>Próximas publicaciones programadas</h3>
-              {upcoming.length === 0 ? (
-                <p className="meta" data-testid="inicio-empty-no-upcoming">
-                  No hay publicaciones Programada / En espera de envío próximas
-                  en el rango cargado.
-                </p>
-              ) : (
-                <ul
-                  className="inicio-upcoming-list"
-                  data-testid="inicio-upcoming-list"
-                >
-                  {upcoming.map((row) => (
-                    <li key={row.itemId}>
-                      <button
-                        type="button"
-                        className="inicio-upcoming-btn"
-                        data-testid={`inicio-upcoming-${row.itemId}`}
-                        onClick={() =>
-                          activateItem({
-                            id: `upcoming:${row.itemId}`,
-                            type: "due_sequence_cadence",
-                            severity: "low",
-                            title: row.title ?? row.itemId,
-                            reason: "",
-                            entityLabel: "",
-                            observedAt: row.scheduledAtUtc,
-                            nextStep: "",
-                            destination: {
-                              kind: "publication",
-                              workArea: "linkedin",
-                              itemId: row.itemId,
-                            },
-                          })
-                        }
-                      >
-                        <span>{row.title ?? row.variantId ?? row.itemId}</span>
-                        <span className="meta">
-                          {publicationStateLabel(row.publicationState)}
-                          {row.scheduledAtUtc
-                            ? ` · ${new Date(row.scheduledAtUtc).toLocaleString()}`
-                            : ""}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : (
-            <ul
-              className="action-inbox-list"
-              data-testid="action-inbox-list"
-            >
-              {inboxItems.map((item, index) => (
-                <li
-                  key={item.id}
-                  className={`action-inbox-item severity-${item.severity}`}
-                  data-testid={`action-inbox-item-${item.type}`}
-                  data-action-id={item.id}
-                  data-severity={item.severity}
-                  data-rank={index}
-                >
-                  <button
-                    type="button"
-                    className="action-inbox-card"
-                    data-testid={`action-inbox-activate-${item.id}`}
-                    onClick={() => activateItem(item)}
-                  >
-                    <div className="action-inbox-card-top">
-                      <span
-                        className={`severity-badge severity-${item.severity}`}
-                        data-testid={`action-inbox-severity-${item.id}`}
-                      >
-                        {SEVERITY_LABEL[item.severity]}
-                      </span>
-                      <span className="action-inbox-type meta">{item.type}</span>
-                    </div>
-                    <strong className="action-inbox-title">{item.title}</strong>
-                    <p className="action-inbox-reason">{item.reason}</p>
-                    <p className="action-inbox-entity meta">{item.entityLabel}</p>
-                    {item.observedAt ? (
-                      <p className="action-inbox-observed meta">
-                        Observado:{" "}
-                        {new Date(item.observedAt).toLocaleString()}
-                      </p>
-                    ) : null}
-                    <p className="action-inbox-next">
-                      Siguiente paso: {item.nextStep}
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            </Panel>
           )}
+
+          <Panel
+            className="min-w-0 overflow-hidden"
+            data-testid="action-inbox-list"
+            aria-label="Resumen de prioridades"
+          >
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+                  Riesgo operativo
+                </p>
+                <h3 className="mt-1 text-xl font-black text-ink">
+                  {secondaryInboxCount > 0
+                    ? `${secondaryInboxCount} señal${secondaryInboxCount === 1 ? "" : "es"} adicional${secondaryInboxCount === 1 ? "" : "es"}`
+                    : "Sin señales adicionales"}
+                </h3>
+                <p className="mt-2 text-sm text-muted">
+                  Cada señal abre un flujo operativo concreto; Inicio no resuelve a ciegas.
+                </p>
+              </div>
+            </div>
+            {secondaryInboxItems.length > 0 ? (
+              <ul className="mt-4 grid gap-3" data-testid="inicio-risk-list">
+                {secondaryInboxItems.map((item) => (
+                  <li
+                    className="grid gap-3 rounded-control border border-border bg-surface-raised p-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+                    data-testid={`action-inbox-item-${item.type}`}
+                    key={item.id}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge
+                          tone={
+                            item.severity === "critical" || item.severity === "high"
+                              ? "danger"
+                              : "warning"
+                          }
+                        >
+                          {item.severity}
+                        </Badge>
+                        <strong className="truncate text-ink">{item.title}</strong>
+                      </div>
+	                      <span className="mt-2 block text-sm text-muted">
+	                        {operatorHintFor(item)}
+	                      </span>
+                      <span className="mt-2 block text-xs font-black uppercase tracking-wide text-accent">
+                        Destino: {destinationLabelFor(item)}
+                      </span>
+                      {item.entityLabel ? (
+                        <span className="mt-1 block truncate text-xs font-bold text-muted">
+                          {item.entityLabel}
+                        </span>
+                      ) : null}
+	                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      data-testid={`action-inbox-activate-${item.id}`}
+                      onClick={() => activateItem(item)}
+                    >
+                      {actionLabelFor(item)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Panel>
+
+          {sessionNote ? (
+            <OperationalMessage
+              tone="warning"
+              title="Sesión requerida"
+              what={sessionNote}
+              why="La consola no puede refrescar ni ejecutar acciones mutables sin sesión válida."
+              next="Inicia sesión de nuevo y luego refresca la operación."
+              compact
+              testId="inicio-session-note"
+            />
+          ) : null}
           {auxLoading ? (
-            <p className="meta" data-testid="inicio-aux-loading">
-              Cargando borradores y huecos…
+            <p className="text-sm text-muted" data-testid="inicio-aux-loading">
+              Cargando borradores y huecos...
             </p>
           ) : null}
         </div>
 
         <aside
-          className="inicio-health-column"
+          className="grid min-w-0 content-start gap-4"
           data-testid="inicio-health-summary"
           aria-label="Resumen operativo"
         >
-          <h3>Salud operativa</h3>
-          <p
-            className="inicio-freshness"
-            data-testid="inicio-freshness"
-          >
-            {freshnessLabel}
-          </p>
-          <ul className="inicio-ops-counts" data-testid="inicio-ops-counts">
-            <li>
-              Fallidas: <strong>{operationalCounts.failed}</strong>
-            </li>
-            <li>
-              Bloqueadas: <strong>{operationalCounts.blocked}</strong>
-            </li>
-            <li>
-              Programadas: <strong>{operationalCounts.pending}</strong>
-            </li>
-            <li>
-              Pronto: <strong>{operationalCounts.dueSoon}</strong>
-            </li>
-            <li>
-              Publicada reciente:{" "}
-              <strong>{operationalCounts.recentlyPublished}</strong>
-            </li>
-          </ul>
-          <p className="meta inicio-ops-disclaimer">
-            Conteos operativos del calendario/pendientes — no métricas de
-            alcance ni engagement.
-          </p>
-          {scheduleSnapshot ? (
-            <p className="meta">
-              Guardia LinkedIn:{" "}
-              {scheduleSnapshot.linkedinPublicationEnabled ? "activa" : "off"}
+          <Panel className="min-w-0 overflow-hidden">
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+                  Estado operativo
+                </p>
+                <h3 className="mt-1 text-xl font-black text-ink">Pulso actual</h3>
+              </div>
+              <p className="text-sm font-bold text-muted" data-testid="inicio-freshness">
+                {freshnessLabel}
+              </p>
+            </div>
+            <div
+              className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2"
+              data-testid="inicio-ops-counts"
+            >
+              <MetricTile
+                label="Fallidas"
+                value={operationalCounts.failed}
+                tone={operationalCounts.failed > 0 ? "danger" : "neutral"}
+              />
+              <MetricTile
+                label="Bloqueadas"
+                value={operationalCounts.blocked}
+                tone={operationalCounts.blocked > 0 ? "warning" : "neutral"}
+              />
+              <MetricTile label="Programadas" value={operationalCounts.pending} />
+              <MetricTile label="Pronto" value={operationalCounts.dueSoon} />
+              <MetricTile
+                label="Publicadas"
+                value={operationalCounts.recentlyPublished}
+                tone="success"
+              />
+            </div>
+          </Panel>
+
+          <Panel className="min-w-0 overflow-hidden">
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+              Actividad por canal
             </p>
-          ) : null}
+            <h3 className="mt-1 text-xl font-black text-ink">Canales</h3>
+            <div
+              className="mt-4 grid gap-3"
+              data-testid="inicio-channel-counts"
+            >
+              <ProgressBar
+                label={`LinkedIn pendientes: ${linkedinScheduledCount}`}
+                value={linkedinScheduledCount}
+                max={Math.max(1, linkedinScheduledCount + xScheduledCount + blogPublishedCount)}
+              />
+              <ProgressBar
+                label={`X pendientes: ${xScheduledCount}`}
+                value={xScheduledCount}
+                max={Math.max(1, linkedinScheduledCount + xScheduledCount + blogPublishedCount)}
+              />
+              <ProgressBar
+                label={`Blog publicado: ${blogPublishedCount}`}
+                value={blogPublishedCount}
+                max={Math.max(1, linkedinScheduledCount + xScheduledCount + blogPublishedCount)}
+              />
+            </div>
+            {scheduleSnapshot ? (
+              <p className="mt-4 text-sm text-muted">
+                Guardia LinkedIn:{" "}
+                <strong className="text-ink">
+                  {scheduleSnapshot.linkedinPublicationEnabled ? "activa" : "apagada"}
+                </strong>
+              </p>
+            ) : null}
+          </Panel>
+
+          <EffectivenessReadinessPanel />
+
+          <Panel className="min-w-0 overflow-hidden" aria-label="Próximos envíos accionables">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+                  Operación
+                </p>
+                <h3 className="mt-1 text-xl font-black text-ink">
+                  Siguientes publicaciones
+                </h3>
+              </div>
+              <Button type="button" size="sm" variant="secondary" onClick={() => goTo("calendario")}>
+                Calendario
+              </Button>
+            </div>
+            {upcoming.length === 0 ? (
+              <p className="mt-4 text-sm text-muted">
+                No hay publicaciones próximas en el rango cargado.
+              </p>
+            ) : (
+              <ul className="mt-4 grid gap-2" data-testid="inicio-upcoming-list">
+                {upcoming.slice(0, 4).map((row) => (
+                  <li key={row.itemId}>
+                    <button
+                      type="button"
+                      className="grid w-full gap-1 rounded-control border border-border bg-surface-raised p-3 text-left transition hover:border-accent/60"
+                      data-testid={`inicio-upcoming-${row.itemId}`}
+                      onClick={() =>
+                        activateItem({
+                          id: `upcoming:${row.itemId}`,
+                          type: "due_sequence_cadence",
+                          severity: "low",
+                          title: row.title ?? row.itemId,
+                          reason: "",
+                          entityLabel: "",
+                          observedAt: row.scheduledAtUtc,
+                          nextStep: "",
+                          destination: {
+                            kind: "publication",
+                            workArea: "calendario",
+                            itemId: row.itemId,
+                          },
+                        })
+                      }
+                    >
+                      <span className="truncate font-black text-ink">
+                        {row.title ?? row.variantId ?? row.itemId}
+                      </span>
+                      <span className="text-sm text-muted">
+                        {publicationStateLabel(
+                          row.publicationState,
+                          row.linkedinApiPublished,
+                          row.channel,
+                        )}
+                        {row.scheduledAtUtc
+                          ? ` · ${new Date(row.scheduledAtUtc).toLocaleString()}`
+                          : ""}
+                      </span>
+                      <strong className="text-sm text-accent">Abrir</strong>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </aside>
       </div>
     </section>

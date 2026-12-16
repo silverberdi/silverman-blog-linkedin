@@ -460,7 +460,7 @@ describe("US-040I viewport matrix (implementation evidence, not Story accepted)"
       const user = userEvent.setup();
       const { unmount } = render(<App client={client}  initialWorkArea="calendario" />);
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
-      expect(screen.getByTestId("week-tz-note").textContent).toMatch(/Local calendar/);
+      expect(screen.getByTestId("week-tz-note").textContent).toMatch(/Hora local/);
       expect(screen.getByTestId("week-tz-note").textContent).not.toMatch(/\(UTC\)/);
       expect(screen.getByTestId("week-label").textContent).not.toMatch(/\(UTC\)/);
 

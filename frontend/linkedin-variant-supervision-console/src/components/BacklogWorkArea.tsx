@@ -29,6 +29,38 @@ const STATUSES: BacklogStatus[] = [
   "dropped",
 ];
 
+const FORMAT_LABEL: Record<BacklogFormat, string> = {
+  blog: "Blog",
+  linkedin: "LinkedIn",
+  both: "Blog + LinkedIn",
+};
+
+const PRIORITY_LABEL: Record<BacklogPriority, string> = {
+  low: "Baja",
+  medium: "Media",
+  high: "Alta",
+};
+
+const STATUS_LABEL: Record<BacklogStatus, string> = {
+  idea: "Idea",
+  planned: "Planificada",
+  in_progress: "En progreso",
+  done: "Terminada",
+  dropped: "Descartada",
+};
+
+function formatLabel(value: string): string {
+  return FORMAT_LABEL[value as BacklogFormat] ?? value;
+}
+
+function priorityLabel(value: string): string {
+  return PRIORITY_LABEL[value as BacklogPriority] ?? value;
+}
+
+function statusLabel(value: string): string {
+  return STATUS_LABEL[value as BacklogStatus] ?? value;
+}
+
 function emptyForm(): EditorialContentBacklogWriteRequest {
   return {
     topic: "",
@@ -75,18 +107,18 @@ function formatApiError(err: unknown): string {
     }
   }
   if (apiErr?.kind === "validation") {
-    return apiErr.message || "Validation failed.";
+    return apiErr.message || "La validación falló.";
   }
   if (apiErr?.kind === "unauthorized" || apiErr?.kind === "auth_missing") {
-    return "Sign in required to load or save the content backlog.";
+    return "Inicia sesión para cargar o guardar la reserva editorial.";
   }
   if (apiErr?.kind === "forbidden" || apiErr?.kind === "mutation_denied") {
-    return "This session cannot create or edit backlog items.";
+    return "Esta sesión no puede crear ni editar elementos de reserva.";
   }
   if (apiErr?.message) {
     return apiErr.message;
   }
-  return "Unable to load or save the content backlog.";
+  return "No se pudo cargar o guardar la reserva editorial.";
 }
 
 function dependencyLabels(
@@ -95,7 +127,7 @@ function dependencyLabels(
 ): string {
   const ids = item.depends_on_item_ids ?? [];
   if (ids.length === 0) {
-    return "none";
+    return "Sin dependencias";
   }
   const byId = new Map(allItems.map((row) => [row.item_id, row.topic]));
   return ids.map((id) => byId.get(id) ?? id).join(", ");
@@ -283,8 +315,8 @@ export function BacklogWorkArea() {
       setItems(response.items);
       setOutcome(
         direction === "earlier"
-          ? "Moved item earlier in the queue."
-          : "Moved item later in the queue.",
+          ? "Tema movido hacia arriba."
+          : "Tema movido hacia abajo.",
       );
     } catch (err) {
       setError(formatApiError(err));
@@ -296,7 +328,7 @@ export function BacklogWorkArea() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!canMutate) {
-      setError("Sign in with write permission to save backlog items.");
+      setError("Inicia sesión con permisos de escritura para guardar.");
       return;
     }
     setSaving(true);
@@ -317,10 +349,10 @@ export function BacklogWorkArea() {
           selectedBacklogItemId,
           payload,
         );
-        setOutcome("Backlog item updated.");
+        setOutcome("Tema actualizado.");
       } else {
         await client.createEditorialContentBacklogItem(payload);
-        setOutcome("Backlog item created.");
+        setOutcome("Tema creado.");
       }
       setMode("list");
       setSelectedBacklogItemId(null);
@@ -356,27 +388,25 @@ export function BacklogWorkArea() {
     <section
       className="backlog-work-area"
       data-testid="work-area-backlog"
-      aria-label="Backlog"
+      aria-label="Reserva editorial"
     >
       <header className="backlog-header">
-        <h2>Backlog</h2>
+        <h2>Reserva editorial</h2>
         <p className="meta" data-testid="content-backlog-optional-note">
-          Optional hand-curated topic queue. Saving here does not publish to
-          LinkedIn and does not start Flow B discovery or gap trigger. Flow B
-          still runs when this backlog is empty. Dependencies and queue order
-          are planning metadata only.
+          Cola curada de temas. Guardar aquí no publica en LinkedIn ni dispara
+          Flow B; solo organiza intención editorial, dependencias y prioridad.
         </p>
       </header>
 
       {needsReauth && (
         <p className="note" data-testid="content-backlog-reauth-note">
-          Sign in required to load or save backlog items.{" "}
+          Inicia sesión para cargar o guardar la reserva editorial.{" "}
           <button
             type="button"
             data-testid="content-backlog-sign-in"
             onClick={() => void signIn()}
           >
-            Sign in
+            Iniciar sesión
           </button>
         </p>
       )}
@@ -399,13 +429,13 @@ export function BacklogWorkArea() {
           data-testid="backlog-not-found"
           role="status"
         >
-          No backlog item «{itemNotFoundId}» in the loaded list.
+          No se encontró «{itemNotFoundId}» en la lista cargada.
         </div>
       ) : null}
 
       <div className="backlog-filters" data-testid="backlog-filters">
         <label className="backlog-filter-field">
-          <span className="meta">Status</span>
+          <span className="meta">Estado</span>
           <select
             data-testid="backlog-filter-status"
             value={filters.status}
@@ -416,16 +446,16 @@ export function BacklogWorkArea() {
               }))
             }
           >
-            <option value="all">All</option>
+            <option value="all">Todos</option>
             {STATUSES.map((value) => (
               <option key={value} value={value}>
-                {value}
+                {STATUS_LABEL[value]}
               </option>
             ))}
           </select>
         </label>
         <label className="backlog-filter-field">
-          <span className="meta">Priority</span>
+          <span className="meta">Prioridad</span>
           <select
             data-testid="backlog-filter-priority"
             value={filters.priority}
@@ -436,16 +466,16 @@ export function BacklogWorkArea() {
               }))
             }
           >
-            <option value="all">All</option>
+            <option value="all">Todas</option>
             {PRIORITIES.map((value) => (
               <option key={value} value={value}>
-                {value}
+                {PRIORITY_LABEL[value]}
               </option>
             ))}
           </select>
         </label>
         <label className="backlog-filter-field">
-          <span className="meta">Target date</span>
+          <span className="meta">Fecha objetivo</span>
           <input
             type="date"
             data-testid="backlog-filter-date"
@@ -461,7 +491,7 @@ export function BacklogWorkArea() {
           data-testid="backlog-filter-clear"
           onClick={() => setFilters(DEFAULT_FILTERS)}
         >
-          Clear filters
+                Limpiar filtros
         </button>
       </div>
 
@@ -481,7 +511,7 @@ export function BacklogWorkArea() {
               disabled={!canMutate}
               onClick={startCreate}
             >
-              New item
+              Nuevo tema
             </button>
             <button
               type="button"
@@ -490,22 +520,22 @@ export function BacklogWorkArea() {
               disabled={loading}
               onClick={() => void loadList()}
             >
-              Refresh
+              Actualizar
             </button>
           </div>
 
           {loading && mode === "list" && (
             <p className="note" data-testid="content-backlog-loading">
-              Loading backlog…
+              Cargando reserva…
             </p>
           )}
 
           {!loading && items.length === 0 ? (
             <div className="backlog-empty" data-testid="content-backlog-empty">
-              <p className="backlog-empty-title">No backlog items yet</p>
+              <p className="backlog-empty-title">Aún no hay temas</p>
               <p className="meta">
-                Create a hand-curated topic when you want planning metadata —
-                this is not required for Flow B and does not block discovery.
+                Crea un tema curado cuando quieras dejar intención editorial,
+                dependencias y prioridad. No bloquea Flow B.
               </p>
               <button
                 type="button"
@@ -513,20 +543,20 @@ export function BacklogWorkArea() {
                 disabled={!canMutate}
                 onClick={startCreate}
               >
-                Create first item
+                Crear primer tema
               </button>
             </div>
           ) : null}
 
           {!loading && items.length > 0 && filtered.length === 0 ? (
             <div className="backlog-empty" data-testid="backlog-filter-empty">
-              <p className="backlog-empty-title">No items match filters</p>
+              <p className="backlog-empty-title">Ningún tema coincide con los filtros</p>
               <button
                 type="button"
                 className="secondary"
                 onClick={() => setFilters(DEFAULT_FILTERS)}
               >
-                Clear filters
+                Limpiar filtros
               </button>
             </div>
           ) : null}
@@ -552,18 +582,18 @@ export function BacklogWorkArea() {
                       >
                         <strong>{item.topic}</strong>
                         <span>
-                          {item.status} · {item.priority} · {item.format} ·
-                          rank {item.queue_rank}
+                          {statusLabel(item.status)} · {priorityLabel(item.priority)} · {formatLabel(item.format)} ·
+                          orden {item.queue_rank}
                         </span>
                         <span>
-                          Depends on: {dependencyLabels(item, items)}
+                          Depende de: {dependencyLabels(item, items)}
                         </span>
                         <span>
                           {item.audience} · {item.objective.slice(0, 80)}
                           {item.objective.length > 80 ? "…" : ""}
                         </span>
                         {item.target_date ? (
-                          <span>Target: {item.target_date}</span>
+                          <span>Fecha objetivo: {item.target_date}</span>
                         ) : null}
                       </button>
                       <div className="content-backlog-rank-actions">
@@ -574,7 +604,7 @@ export function BacklogWorkArea() {
                           disabled={!canMutate || reordering || index <= 0}
                           onClick={() => void moveItem(item.item_id, "earlier")}
                         >
-                          Earlier
+                          Subir
                         </button>
                         <button
                           type="button"
@@ -588,7 +618,7 @@ export function BacklogWorkArea() {
                           }
                           onClick={() => void moveItem(item.item_id, "later")}
                         >
-                          Later
+                          Bajar
                         </button>
                         {item.target_date ? (
                           <button
@@ -599,7 +629,7 @@ export function BacklogWorkArea() {
                               openCalendarForTargetDate(item.target_date)
                             }
                           >
-                            Calendar
+                            Calendario
                           </button>
                         ) : null}
                       </div>
@@ -627,7 +657,7 @@ export function BacklogWorkArea() {
                 onClick={backToList}
                 disabled={saving}
               >
-                Back to list
+                Volver a la lista
               </button>
             ) : null}
             <form
@@ -636,11 +666,11 @@ export function BacklogWorkArea() {
               onSubmit={(e) => void onSubmit(e)}
             >
               <p className="meta-line">
-                {mode === "edit" ? "Edit backlog item" : "Create backlog item"}
+                {mode === "edit" ? "Editar tema" : "Crear tema"}
               </p>
 
               <label className="field">
-                <span>Topic</span>
+                <span>Tema</span>
                 <input
                   type="text"
                   data-testid="content-backlog-topic"
@@ -652,7 +682,7 @@ export function BacklogWorkArea() {
               </label>
 
               <label className="field">
-                <span>Audience</span>
+                <span>Audiencia</span>
                 <input
                   type="text"
                   data-testid="content-backlog-audience"
@@ -666,7 +696,7 @@ export function BacklogWorkArea() {
               </label>
 
               <label className="field">
-                <span>Objective</span>
+                <span>Objetivo</span>
                 <textarea
                   data-testid="content-backlog-objective"
                   value={form.objective}
@@ -680,7 +710,7 @@ export function BacklogWorkArea() {
               </label>
 
               <label className="field">
-                <span>Format</span>
+                <span>Formato</span>
                 <select
                   data-testid="content-backlog-format"
                   value={form.format}
@@ -694,14 +724,14 @@ export function BacklogWorkArea() {
                 >
                   {FORMATS.map((value) => (
                     <option key={value} value={value}>
-                      {value}
+                      {FORMAT_LABEL[value]}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="field">
-                <span>Priority</span>
+                <span>Prioridad</span>
                 <select
                   data-testid="content-backlog-priority"
                   value={form.priority}
@@ -715,14 +745,14 @@ export function BacklogWorkArea() {
                 >
                   {PRIORITIES.map((value) => (
                     <option key={value} value={value}>
-                      {value}
+                      {PRIORITY_LABEL[value]}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="field">
-                <span>Status</span>
+                <span>Estado</span>
                 <select
                   data-testid="content-backlog-status"
                   value={form.status}
@@ -736,14 +766,14 @@ export function BacklogWorkArea() {
                 >
                   {STATUSES.map((value) => (
                     <option key={value} value={value}>
-                      {value}
+                      {STATUS_LABEL[value]}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="field">
-                <span>Target date (optional YYYY-MM-DD)</span>
+                <span>Fecha objetivo (opcional YYYY-MM-DD)</span>
                 <input
                   type="text"
                   data-testid="content-backlog-target-date"
@@ -766,7 +796,7 @@ export function BacklogWorkArea() {
                     openCalendarForTargetDate(String(form.target_date))
                   }
                 >
-                  Open calendar for target date
+                  Abrir fecha en calendario
                 </button>
               ) : null}
 
@@ -774,14 +804,13 @@ export function BacklogWorkArea() {
                 className="content-backlog-dependencies"
                 data-testid="content-backlog-dependencies"
               >
-                <legend>Depends on (optional)</legend>
+                <legend>Depende de (opcional)</legend>
                 <p className="note">
-                  Planning dependencies only — does not gate Flow B or LinkedIn
-                  publish.
+                  Dependencias de planificación. No bloquean Flow B ni LinkedIn.
                 </p>
                 {dependencyCandidates.length === 0 ? (
                   <p className="note" data-testid="content-backlog-deps-empty">
-                    No other backlog items available to depend on yet.
+                    Aún no hay otros temas disponibles.
                   </p>
                 ) : (
                   <ul className="content-backlog-dep-checklist">
@@ -811,10 +840,9 @@ export function BacklogWorkArea() {
               </fieldset>
 
               <fieldset className="content-backlog-derivatives">
-                <legend>LinkedIn derivative planning notes</legend>
+                <legend>Notas para derivados de LinkedIn</legend>
                 <p className="note">
-                  Planning links only — does not package or publish LinkedIn
-                  posts.
+                  Son notas de planificación; no generan ni publican posts.
                 </p>
                 {(form.linkedin_derivatives ?? []).map((note, index) => (
                   <div
@@ -823,7 +851,7 @@ export function BacklogWorkArea() {
                     data-testid={`content-backlog-derivative-${index}`}
                   >
                     <label className="field">
-                      <span>Audience hint</span>
+                      <span>Audiencia sugerida</span>
                       <input
                         type="text"
                         data-testid={`content-backlog-derivative-audience-${index}`}
@@ -837,7 +865,7 @@ export function BacklogWorkArea() {
                       />
                     </label>
                     <label className="field">
-                      <span>Format hint</span>
+                      <span>Formato sugerido</span>
                       <input
                         type="text"
                         data-testid={`content-backlog-derivative-format-${index}`}
@@ -851,7 +879,7 @@ export function BacklogWorkArea() {
                       />
                     </label>
                     <label className="field">
-                      <span>Notes</span>
+                      <span>Notas</span>
                       <textarea
                         data-testid={`content-backlog-derivative-notes-${index}`}
                         value={note.notes}
@@ -874,21 +902,21 @@ export function BacklogWorkArea() {
                   onClick={backToList}
                   disabled={saving}
                 >
-                  Back
+                  Volver
                 </button>
                 <button
                   type="submit"
                   data-testid="content-backlog-save"
                   disabled={!canMutate || saving}
                 >
-                  {saving ? "Saving…" : "Save"}
+                  {saving ? "Guardando…" : "Guardar"}
                 </button>
               </div>
             </form>
           </div>
         ) : (
           <div className="backlog-detail-placeholder meta">
-            Select an item or create one to edit planning fields.
+            Selecciona un tema o crea uno para editar la planificación.
           </div>
         )}
       </div>

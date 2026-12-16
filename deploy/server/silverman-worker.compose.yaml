@@ -53,6 +53,38 @@ services:
       - default
       - local-ai-stack_backend
 
+  # Public read-only generated image gateway for Buffer/X media fetches.
+  # Publish only this service through the x-assets tunnel; do not publish MinIO
+  # itself and do not expose the worker API as a public asset host.
+  silverman-x-public-assets:
+    image: silverman-blog-linkedin-worker:local
+    container_name: silverman-x-public-assets
+    restart: unless-stopped
+    depends_on:
+      - silverman-blog-linkedin-worker
+    command:
+      [
+        "uvicorn",
+        "silverman_blog_linkedin.x_public_asset_gateway:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8012",
+      ]
+    ports:
+      - "${SILVERMAN_X_PUBLIC_ASSET_HOST_PORT:-8012}:8012"
+    env_file:
+      - .env
+    environment:
+      SILVERMAN_X_PUBLIC_ASSET_BASE_URL: ${SILVERMAN_X_PUBLIC_ASSET_BASE_URL:-https://x-assets.silverman.pro}
+      SILVERMAN_X_PUBLIC_ASSET_BUCKET: ${SILVERMAN_X_PUBLIC_ASSET_BUCKET:-silverman-x-public}
+      SILVERMAN_X_PUBLIC_ASSET_PREFIX: ${SILVERMAN_X_PUBLIC_ASSET_PREFIX:-x}
+      SILVERMAN_MINIO_BASE_URL: ${SILVERMAN_MINIO_BASE_URL:-http://minio:9000}
+      SILVERMAN_MINIO_REGION: ${SILVERMAN_MINIO_REGION:-us-east-1}
+    networks:
+      - default
+      - local-ai-stack_backend
+
   # US-093 / US-094 / US-096 / US-099 / BL-034: exclusive supported Silverman Authority Manager
   # console (static SPA on :8011). Worker on :8010 is API-only — former embedded
   # console routes are decommissioned (fail closed). UI does not mount editorial data
