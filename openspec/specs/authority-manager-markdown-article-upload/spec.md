@@ -76,14 +76,40 @@ The operator MUST NOT supply an arbitrary server filesystem path. The worker MUS
 
 ### Requirement: Flow A ready-intake validation and collision checks (US-113)
 
-Uploaded Markdown content MUST be validated with the same required article/frontmatter rules used by Flow A ready intake, including title/slug/date requirements where applicable, canonical slug/filename normalization, duplicate detection, and collision checks against ready, queued, processed, error, public blog, calendar/schedule metadata, and known article/campaign records.
+Uploaded Markdown content MUST be normalized for console upload before ready-intake validation when safe metadata can be derived from the filename, Markdown body, operator calendar context, or Flow A canonical rules.
+
+The console upload path MUST NOT require the operator to provide a hero/social image. Uploaded images remain forbidden; the worker MAY complete the canonical `image` frontmatter value as `/assets/images/<public-slug>.png` because Flow A owns image generation/remediation.
+
+The worker MAY complete missing `layout`, `type`, `language`, `date`, `audience`, `description`, `categories`, `tags`, and `image` before validation. Completion MUST be deterministic or explicitly provider-backed, MUST be visible in the preview/result response for console display, and MUST NOT persist operational labels such as "AI inferred", "autocompleted", or "console generated" into the Markdown, public blog post, LinkedIn package, or LinkedIn publication text.
+
+After normalization, the uploaded Markdown MUST be validated with the same required article/frontmatter rules used by Flow A ready intake, including title/slug/date requirements where applicable, canonical slug/filename normalization, duplicate detection, and collision checks against ready, queued, processed, error, public blog, calendar/schedule metadata, and known article/campaign records.
 
 Validation MUST reuse existing ready-post editorial validation behavior rather than inventing a second validation vocabulary.
 
+#### Scenario: Missing inferable frontmatter is completed before validation
+
+- **WHEN** an authenticated operator uploads Markdown that has a title/H1 and body but omits inferable metadata such as `layout`, `date`, `audience`, `description`, `categories`, `tags`, or `image`
+- **THEN** preview completes safe metadata before validation and returns an operator-visible completion summary
+- **AND** preview remains non-mutating
+- **AND** a real ready-only or process-now commit writes only normal blog frontmatter, without operational completion labels in the Markdown
+
+#### Scenario: Console upload does not require an uploaded image
+
+- **WHEN** an authenticated operator uploads Markdown without `image` frontmatter
+- **THEN** the worker may set the canonical Flow A image path for validation/publication
+- **AND** no uploaded image bytes are accepted or used
+- **AND** Flow A remains responsible for image generation/remediation
+
 #### Scenario: Invalid frontmatter fails validation
 
-- **WHEN** uploaded Markdown fails Flow A ready-intake frontmatter or structural rules
+- **WHEN** uploaded Markdown still fails Flow A ready-intake frontmatter or structural rules after safe normalization
 - **THEN** the worker returns an actionable operator-facing validation failure and does not commit the file to ready or start process-now
+
+#### Scenario: Ordinary prose is not rejected as a placeholder marker
+
+- **WHEN** uploaded Markdown uses the word `placeholder` as ordinary lowercase prose inside a real sentence
+- **THEN** preview MUST NOT reject the article with `content_contains_todo` for that word alone
+- **AND** explicit pending-work markers such as `TODO`, `FIXME`, `TBD`, uppercase `PLACEHOLDER`, or bracketed placeholder markers remain blocking validation errors
 
 #### Scenario: Duplicate slug collision rejected
 
@@ -132,6 +158,8 @@ The workflow MUST provide an explicit **Dejar en ready / próxima corrida** comm
 
 When committed (`dry_run` false), this mode MUST write the validated Markdown only to the existing Flow A ready intake location so the scheduled n8n/Flow A folder process can pick it up.
 
+The written Markdown MUST remain readable from the configured host/operator bind mount so that operators, diagnostics, and the Flow A ready scan can inspect it after upload.
+
 Ready-only commit MUST record audit metadata including at least: operator/session identity when available, original filename, normalized filename, content hash, selected mode, dry-run/commit mode, timestamp, and resulting article/campaign ID when created.
 
 Ready-only commit MUST NOT execute image generation, LinkedIn packaging, LinkedIn scheduling, LinkedIn API publish, or source lifecycle move to processed as part of the same commit action.
@@ -142,6 +170,7 @@ When console global dry-run is active, the mutating ready-only action MUST defau
 
 - **WHEN** an authenticated operator commits ready-only mode with `dry_run` false for a validated Markdown upload
 - **THEN** the worker writes the normalized Markdown into the existing Flow A ready intake and records audit metadata
+- **AND** the written Markdown is host/operator-readable
 
 #### Scenario: Ready-only dry-run does not write
 
@@ -169,10 +198,32 @@ When console global dry-run is active, process-now MUST default to preview and r
 
 Process-now commit MUST record the same class of audit metadata as ready-only, including resulting article/campaign ID when created.
 
+If process-now is interrupted after blog publication or after some LinkedIn draft artifacts have been written, a later retry/recovery MUST NOT send the article back through blog intake as a new article. The worker MUST continue from the existing Flow A campaign and either complete LinkedIn package generation, schedule LinkedIn distribution, and refresh lifecycle/calendar metadata, or return a partial/recovery outcome with a stable operator-facing reason.
+
+When LinkedIn draft artifacts exist without package metadata because a prior process-now request was interrupted, package generation MAY recover those artifacts only if all safety checks pass: the campaign is the same Flow A campaign, state is `derivatives_pending`, no completed `linkedin_package` exists, each recovered artifact belongs to a requested canonical variant, the file is readable UTF-8 Markdown/text, and the public article URL appears exactly once. Valid recovered artifacts MUST be reused without overwrite; missing requested variants MAY be generated normally. Invalid or suspicious orphan artifacts MUST keep failing closed with the existing target-exists/collision behavior.
+
 #### Scenario: Process-now reuses existing Flow A services
 
 - **WHEN** an authenticated operator commits process-now with `dry_run` false for a validated Markdown upload
 - **THEN** the worker runs the existing Flow A ready-path sequence (validate → image generation per configuration → blog handoff per flags → LinkedIn package → strategy schedule → lifecycle/calendar refresh) without inventing a parallel pipeline
+
+#### Scenario: Interrupted process-now resumes without repeating blog publication
+
+- **WHEN** a prior process-now execution already published the blog and left the campaign in `derivatives_pending`
+- **AND** a retry or recovery starts for the same normalized article/content
+- **THEN** the worker continues from the existing campaign toward LinkedIn package generation and distribution scheduling
+- **AND** it does not create a second article identity or re-enter the article as a new ready item
+
+#### Scenario: Valid orphan LinkedIn drafts are recovered safely
+
+- **WHEN** a prior interrupted process-now wrote one or more canonical LinkedIn draft artifacts but did not write `linkedin_package` metadata
+- **AND** each existing artifact passes the canonical recovery checks
+- **THEN** package generation reuses those artifacts, generates missing requested variants, writes package metadata, and allows scheduling to continue
+
+#### Scenario: Suspicious orphan LinkedIn drafts remain blocked
+
+- **WHEN** an orphan LinkedIn draft artifact is unreadable, non-canonical, mismatched, or does not contain the public article URL exactly once
+- **THEN** package generation fails closed with the existing collision/target-exists behavior and does not overwrite the artifact silently
 
 #### Scenario: Process-now does not call LinkedIn API publish
 
@@ -234,14 +285,14 @@ Error messages MUST NOT expose secrets, raw stack traces, local absolute filesys
 
 ### Requirement: US-113 upload evidence expectations
 
-US-113 backend evidence MUST include automated tests for multipart upload validation, dry-run no-mutation, ready-only commit, process-now orchestration with mocked Flow A/image/scheduler dependencies, duplicate/idempotency, path traversal rejection, image/non-md rejection, auth failure, and no direct LinkedIn publish.
+US-113 backend evidence MUST include automated tests for multipart upload validation, dry-run no-mutation, ready-only commit, process-now orchestration with mocked Flow A/image/scheduler dependencies, duplicate/idempotency, interrupted process-now recovery of valid orphan LinkedIn draft artifacts, path traversal rejection, image/non-md rejection, auth failure, and no direct LinkedIn publish.
 
 Story accepted for US-113 still REQUIRES an operator walkthrough covering: valid `.md` preview, ready-only commit, process-now success, duplicate rejection, invalid file rejection, and a process-now failure that routes to a useful next step. Automated tests alone are insufficient for Story accepted.
 
 #### Scenario: Backend test suite covers upload contracts
 
 - **WHEN** the US-113 backend test suite runs
-- **THEN** it covers multipart validation, dry-run no-mutation, ready-only commit, process-now with mocked dependencies, duplicate/idempotency, path traversal, non-md rejection, auth failure, and no direct LinkedIn publish
+- **THEN** it covers multipart validation, dry-run no-mutation, ready-only commit, process-now with mocked dependencies, duplicate/idempotency, interrupted process-now recovery, path traversal, non-md rejection, auth failure, and no direct LinkedIn publish
 
 #### Scenario: Story accepted still needs walkthrough
 

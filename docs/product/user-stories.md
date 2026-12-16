@@ -475,7 +475,7 @@ As a content operator, I want to confirm preview behavior on linkedin, so that p
 
 ### US-025 — Validate LinkedIn Article Preview Rendering: Story 3
 
-**Status:** Accepted (operationally demonstrated 2026-07-17 on a real campaign; operator-accepted 2026-07-17). **BL-009 closed.** No worker code: US-025 is an operator fallback-policy story (docs + canonical procedure-spec only). Demonstrated business outcome caveat: the v1 text post renders no article card — accepted per policy; `content.article` remains a named deferred future-change candidate.
+**Status:** Accepted (operationally demonstrated 2026-07-17 on a real campaign; operator-accepted 2026-07-17). **BL-009 closed.** US-025 itself is an operator fallback-policy story (docs + canonical procedure-spec only). Demonstrated business outcome caveat: the v1 text post rendered no article card — accepted per policy at the time. Corrective implementation added after acceptance: available preview metadata now publishes through explicit REST Posts API `content.article` with a LinkedIn Images API thumbnail upload, and fails closed if the image cannot be read or uploaded instead of silently publishing text-only.
 
 **Description**
 
@@ -2371,7 +2371,7 @@ As a content operator, I want the console to refresh schedule and supervision da
 
 **Business context:** Authority Manager is reachable publicly with Google auth and has working LinkedIn control-center capabilities, but it still reads like a technical supervision console. It exposes “Campaign”, `campaign_id`, `variant_id`, stale/recovery/session/token concepts inconsistently, hides important work areas in Tools, and does not provide a first-screen operational answer to “what needs my attention now?” The next sprint must turn the UI into a product-quality dark operational console for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without rewriting working backend flows.
 
-**Apply order:** US-106 → US-107 → US-108 → US-113 → US-110 → US-109 → US-111 → US-112.
+**Apply order:** US-106 → US-107 → US-108 → US-113 → US-114 → US-115 → US-116 → US-110 → US-109 → US-111 → US-112.
 
 ### US-106 — Reframe Navigation and Operator Language
 
@@ -2464,20 +2464,24 @@ As a content operator, I want to upload one Markdown blog article from Authority
 - [ ] The upload workflow accepts exactly one `.md` / Markdown file per submission.
 - [ ] The upload workflow rejects images, binary files, non-Markdown extensions, multiple files, empty files, oversized files, invalid text encoding, unsafe filenames, path traversal attempts, and filenames/slugs that cannot be normalized safely.
 - [ ] The operator cannot provide an arbitrary server path from the browser. The server chooses the controlled staging or Flow A ready destination.
-- [ ] Uploaded content is validated with the same required article/frontmatter rules used by Flow A ready intake, including title/slug/date requirements where applicable, canonical slug/filename normalization, duplicate detection, and collision checks against ready, queued, processed, error, public blog, calendar/schedule metadata, and known article/campaign records.
+- [ ] Uploaded content is normalized before validation when safe metadata can be derived from the filename, Markdown body, operator calendar context, or Flow A canonical rules. Missing `layout`, `type`, `language`, `date`, `audience`, `description`, `categories`, `tags`, and `image` MAY be completed before validation; the console preview/result must show what was completed, but operational labels such as “inferido por IA” or “autocompletado” MUST NOT be written into the Markdown, public blog post, LinkedIn package, or LinkedIn publication text.
+- [ ] After normalization, uploaded content is validated with the same required article/frontmatter rules used by Flow A ready intake, including title/slug/date requirements where applicable, canonical slug/filename normalization, duplicate detection, and collision checks against ready, queued, processed, error, public blog, calendar/schedule metadata, and known article/campaign records.
 - [ ] The first step supports preview/dry-run. Preview shows the normalized filename, inferred title, slug, publication date, target intake location, selected strategy, expected campaign/artículo technical ID when deterministic, and planned LinkedIn variants/schedule when the existing strategy planner can compute it.
 - [ ] Preview/dry-run MUST NOT write files, generate images, package LinkedIn variants, mutate schedule/calendar metadata, move source files, publish to the blog, publish to LinkedIn, or update recovery state.
 - [ ] The commit step writes the uploaded Markdown only after validation succeeds and records audit metadata with operator/session, original filename, normalized filename, content hash, selected mode, dry-run/commit mode, timestamp, and resulting article/campaign ID when created.
 - [ ] The workflow provides two explicit modes: **Dejar en ready / próxima corrida** and **Procesar ahora**.
 - [ ] **Dejar en ready / próxima corrida** writes the validated Markdown to the existing Flow A ready intake location so it can be picked up by the scheduled n8n/Flow A folder process. The UI explains that the existing daily check is still responsible for execution.
+- [ ] Markdown written by **Dejar en ready / próxima corrida** remains readable from the host/operator environment and Flow A diagnostics; upload implementation MUST NOT leave operator-invisible `0600` files on the bind mount.
 - [ ] **Procesar ahora** invokes the same backend Flow A ready processing path used for files already in ready, preferably the existing `complete_flow_a_ready_path` orchestration or an equivalent shared worker service. It MUST NOT implement a second parser, scheduler, image-generation pipeline, or browser-owned worker.
 - [ ] **Procesar ahora** performs the existing Flow A sequence: validate article, generate the blog image using the existing configured image provider/path, run blog handoff/publication behavior according to current Flow A flags, generate the LinkedIn package, schedule LinkedIn publications according to the configured strategy, move source through the existing processed/error lifecycle, and refresh article/calendar metadata.
-- [ ] Uploaded images are not accepted in this story. Hero/social image generation must use the same automatic image-generation behavior already used by Flow A.
+- [ ] If **Procesar ahora** is interrupted after blog publication or after writing some LinkedIn draft artifacts, retry/recovery continues from the existing Flow A campaign instead of treating the article as a new ready item. Valid orphan LinkedIn draft artifacts may be reused only when they belong to canonical requested variants, are readable, match the same campaign/source, and contain the public article URL exactly once; otherwise the system fails closed with a clear recovery/collision reason.
+- [ ] Uploaded images are not accepted in this story. The operator is not required to provide `image` frontmatter in console upload; the worker may set the canonical Flow A image path, and hero/social image generation must use the same automatic image-generation behavior already used by Flow A.
 - [ ] This story does not publish directly to LinkedIn. It may generate and schedule LinkedIn publications, but real LinkedIn sending remains controlled by the existing due-publication path, cadence/density/sequence rules, LinkedIn OAuth state, and publication enablement guards.
 - [ ] The workflow respects global dry-run/commit semantics. If the console is in dry-run mode, the mutating action defaults to preview and requires an explicit commit affordance before changing files or metadata.
 - [ ] Repeated submissions of the same file/content are idempotent or rejected with a clear duplicate/collision message. A browser refresh/retry after upload must not create duplicate articles or duplicate LinkedIn schedules.
 - [ ] The backend enforces single-flight protection for the same normalized article/slug so two operators or repeated clicks cannot process the same upload concurrently.
-- [ ] Errors are actionable and operator-facing: invalid Markdown/frontmatter, duplicate slug, image generation unavailable, public blog repository/handoff unavailable, strategy cannot find feasible LinkedIn slots, Flow A execution already in progress, authentication/session failure, and unexpected backend failure.
+- [ ] Errors are actionable and operator-facing: invalid Markdown/frontmatter that remains invalid after safe metadata completion, duplicate slug, image generation unavailable, public blog repository/handoff unavailable, strategy cannot find feasible LinkedIn slots, Flow A execution already in progress, authentication/session failure, and unexpected backend failure.
+- [ ] Editorial placeholder validation blocks explicit pending-work markers such as `TODO`, `FIXME`, `TBD`, uppercase `PLACEHOLDER`, or bracketed placeholder markers, but does not reject ordinary lowercase prose such as “a placeholder pretending to be a design decision.”
 - [ ] Error messages must not expose secrets, raw stack traces, local absolute filesystem paths as primary copy, or implementation-only environment values. Technical details may be available only in diagnostics.
 - [ ] After a successful **Procesar ahora**, the UI shows a progress/result timeline and offers direct navigation to the created Article detail, Calendar day/month, generated LinkedIn publications, and Recovery Center if execution ends incomplete or blocked.
 - [ ] After a successful **Dejar en ready / próxima corrida**, the UI shows the ready/intake status, expected next scheduled scan when known, and a link to the Article/diagnostic record if one exists.
@@ -2490,9 +2494,126 @@ As a content operator, I want to upload one Markdown blog article from Authority
 - [ ] Security/auth: upload size, extension, MIME sniffing where practical, content encoding, path normalization, and temporary file cleanup are enforced server-side, not only in the browser.
 - [ ] Implementation preserves existing backend contracts, n8n workflow contracts, cadence/density/sequence logic, Flow B behavior, Recovery Center taxonomy, and LinkedIn enablement semantics.
 - [ ] Implementation does not add n8n Execute Command, expose worker internals publicly, require SSH/manual filesystem copy, or require the operator to understand `campaign_id` before uploading.
-- [ ] Evidence includes backend tests for multipart upload validation, dry-run no-mutation, ready-only commit, process-now orchestration with mocked Flow A/image/scheduler dependencies, duplicate/idempotency, path traversal rejection, image/non-md rejection, auth failure, and no direct LinkedIn publish.
+- [ ] Evidence includes backend tests for multipart upload validation, dry-run no-mutation, ready-only commit, process-now orchestration with mocked Flow A/image/scheduler dependencies, interrupted process-now recovery of valid orphan LinkedIn draft artifacts, duplicate/idempotency, path traversal rejection, image/non-md rejection, auth failure, and no direct LinkedIn publish.
 - [ ] Evidence includes frontend tests for the upload workflow, preview/commit modes, progress/result states, actionable errors, Artículos/Action Inbox refresh, mobile layout, and keyboard-accessible controls.
 - [ ] Evidence includes OpenSpec validation and an operator walkthrough showing: valid `.md` preview, ready-only commit, process-now success, duplicate rejection, invalid file rejection, and a process-now failure that routes to a useful next step.
+
+### US-114 — Redesign Authority Manager for Clear Responsive Operations
+
+**Status:** **Story accepted** — operator-accepted 2026-08-12. OpenSpec archive `2026-08-12-redesign-authority-manager-clear-responsive-operations-us-114`.
+
+**Description**
+
+As a content operator, I want Authority Manager to feel like a modern operational product instead of a technical control panel, so that from laptop or phone I can quickly understand what is happening, identify the most important problem, and take the correct next action without reading backend terms, raw diagnostics, or ambiguous error messages.
+
+**Scope**
+
+This story is a UX/product redesign of the existing Authority Manager surfaces. It includes Inicio, Artículos, the US-113 Markdown upload/process-now workflow, Calendar, LinkedIn Health, Recovery Center, Drafts IA, Backlog, event/publication details, modals/drawers, empty states, error states, and responsive behavior. It may refactor frontend components and copy, and may add narrow read-only/supporting fields or existing-endpoint wiring when required for operator clarity, but it must preserve operational rules.
+
+**Acceptance criteria**
+
+- [ ] The redesign preserves dark theme and modernizes the visual system with consistent spacing, typography hierarchy, badges, chips, segmented controls, status indicators, modals/drawers, progress/timeline components, and responsive layout primitives.
+- [ ] The console uses clear content chunks/sections per surface: high-level status, urgent problems, planned work, details, actions, and diagnostics. A screen must not read as one long technical dump.
+- [ ] Every primary operational message follows a consistent structure: **Qué pasó**, **Por qué importa**, **Qué hacer ahora**, and, when relevant, **Qué no hará el sistema automáticamente**.
+- [ ] Technical diagnostics are available on demand but are visually secondary. Raw IDs, raw paths, backend field names, stack traces, and JSON-like payloads must not dominate the first view of any operational problem.
+- [ ] Severity vocabulary is consistent across the console: **Crítico**, **Requiere atención**, **Bloqueado**, **En espera**, **Listo**, **Procesando**, **Programado**, **Publicado**, **Fallido**, and **Sin acción requerida**.
+- [ ] Severity is communicated with text, iconography, badges, and layout priority, not color alone.
+- [ ] Inicio becomes an operator command center: top urgent items, next scheduled work, LinkedIn readiness, upload/process shortcuts, recovery needs, drafts/backlog attention, freshness, and system warnings are scannable in the first viewport on desktop.
+- [ ] Inicio mobile view shows the most urgent operational items before secondary metrics, with large touch targets and no horizontal scrolling.
+- [ ] Artículos list and detail prioritize article title, state, next action, blog status, LinkedIn schedule/live status, and attention reason. Technical ID remains available only as secondary/diagnostic information.
+- [ ] The US-113 **Subir Markdown** flow is redesigned as a clear modern stepper or focused modal/page: choose file, preview validation, choose ready-only vs process-now, confirm commit, observe result.
+- [ ] US-113 upload messages clearly distinguish **archivo validado**, **dejado en ready**, **procesado ahora**, **imagen generada**, **publicación de blog preparada/publicada según Flow A**, **LinkedIn programado**, and **LinkedIn publicado en vivo**.
+- [ ] US-113 upload errors are plain and actionable: invalid Markdown, duplicate article/slug, image-generation unavailable, Flow A busy, no feasible schedule slot, blog handoff unavailable, auth/session problem, and unexpected failure. Each error includes the next safe action.
+- [ ] Calendar preserves Month and Week views, but improves scanability with clearer day density, selected-day agenda, channel badges, state chips, and contextual actions in detail panels rather than overloading calendar cells.
+- [ ] Calendar must make local date/time obvious enough to avoid UTC confusion, especially when scheduling from mobile.
+- [ ] Publication/Event details use a modal/drawer layout with a concise header, state badge, evidence summary, primary action, secondary actions, and advanced diagnostics. Long explanatory text must be chunked and collapsible.
+- [ ] Sequence/cadence/density blockers must explain the blocking item, affected publication, why the action is blocked, and the exact next step to unblock it.
+- [ ] Failed LinkedIn publication details must show the exact attempted draft text, public blog URL, failed-at time/error evidence, recovery classification, and manual confirmation required before requeue when LinkedIn API evidence is uncertain. The UI must not require the operator to guess what to search for on LinkedIn.
+- [ ] Failed LinkedIn recovery must explicitly avoid scraping and must not depend on unavailable `r_member_social`; when automatic read verification is unavailable, the console must provide copyable evidence and require operator attestation before requeue.
+- [ ] Requeue from a failed LinkedIn publication must use the existing `/queue-linkedin-publication` recovery contract and preserve retry/recovery evidence. The UI must propose a future recovery schedule using visible calendar capacity/preferred operating windows, but the operator must be able to accept that proposal or choose a different local date/time. When the operator selects a new recovery time, the calendar-visible schedule must move to that new time after a real requeue.
+- [ ] LinkedIn Health separates operator session, LinkedIn OAuth/token, publish guard, member identity, permissions, and API publish failures. It must not describe OAuth/token problems as article/campaign expiration.
+- [ ] Recovery Center presents each stuck/incomplete article as a decision card: what is stuck, current risk, recommended action, dry-run/commit mode, expected result, and when manual intervention is required.
+- [ ] Drafts IA and Backlog remain first-class areas and use compact list/detail layouts suited to repeated work, not marketing-style sections or giant cards.
+- [ ] Empty states are useful and specific. They must explain whether there is truly no work, whether filters hid items, whether data is stale, or whether setup/auth is missing.
+- [ ] Loading states use skeletons/progress indicators appropriate to each surface and do not cause layout jumps that hide controls on mobile.
+- [ ] Destructive or irreversible actions use confirmation modals with stronger copy, explicit target naming, and dry-run/commit honesty where applicable.
+- [ ] Routine actions use lightweight buttons, menus, or inline controls and must not require excessive confirmations.
+- [ ] The visual system avoids legacy table/form appearance. Dense data may use tables only when the data benefits from columns and the table is responsive or transforms cleanly on mobile.
+- [ ] Desktop layout uses available width with meaningful split panes, side panels, and detail regions; it must not leave the main operational content squeezed into a narrow column.
+- [ ] Mobile layout uses a compact navigation pattern, bottom sheets/drawers where appropriate, touch targets of at least 44px height, readable text, and no required horizontal scrolling.
+- [ ] All primary workflows remain keyboard accessible: navigation, filters, opening details, upload stepper, modal close/confirm, and primary actions.
+- [ ] The UI remains usable at common viewports: mobile 390px wide, tablet, laptop, and wide desktop.
+- [ ] Copy is primarily Spanish operator language. English backend terms may appear only in diagnostics, code/test IDs, or when quoting an immutable system field.
+- [ ] The redesign must not introduce a new publication pipeline, browser-owned schedulers, direct LinkedIn publish paths, Flow A/Flow B rule changes, n8n Execute Command, public worker exposure, scraping, or a dependency on unavailable LinkedIn read permissions.
+- [ ] Existing capabilities from US-106–US-113 remain reachable and functionally equivalent unless this story explicitly improves only their presentation/interaction.
+- [ ] Evidence includes frontend tests for navigation reachability, critical message vocabulary, severity badges, upload stepper clarity, event modal/drawer structure, responsive behavior, and no primary “Campaign” terminology.
+- [ ] Evidence includes screenshot or Playwright visual walkthroughs for desktop and mobile covering Inicio, Artículos, US-113 upload/process result, Calendar month/detail, LinkedIn Health, Recovery Center, Drafts IA, Backlog, empty state, and at least one blocker/error state.
+- [ ] Evidence includes `openspec validate --specs --strict` and a short operator acceptance walkthrough proving that a non-developer can answer: what needs attention, what is scheduled, what failed, what can be fixed now, and what remains outside console automation.
+
+### US-115 — Repair Blocked LinkedIn Campaign Schedule From Authority Manager
+
+**Status:** **Story accepted** — operator-accepted 2026-08-12. OpenSpec archive `2026-08-12-repair-blocked-linkedin-campaign-schedule-us-115`. Evidence: backend pytest `tests/test_linkedin_campaign_schedule_repair.py`; frontend Vitest `us115.repair-campaign-schedule.test.ts` and `us099.front-only-private-hop.test.tsx`; `npm run build`; `openspec validate repair-blocked-linkedin-campaign-schedule-us-115 --strict`; `openspec validate --specs --strict`; LAN deploy 2026-08-12 `BUILD_REVISION=1786541857`, worker verification `OVERALL: PASS`, OpenAPI exposes `/repair-linkedin-campaign-schedule`, and separated UI private-hop POST returns worker auth `401` instead of nginx `405`.
+
+**Description**
+
+As a content operator, I want a **Reparar programación** action for a blocked LinkedIn publication/article, so that the console can reorganize the remaining publications in the campaign according to the approved strategy instead of making me manually resolve stale deferrals, sequence blockers, and cadence conflicts one publication at a time.
+
+**Acceptance criteria**
+
+- [ ] Calendar/Event details offer **Reparar programación** for LinkedIn publications that belong to a campaign with sequence/cadence/deferred blockers or multiple awaiting variants.
+- [ ] The action is separate from **Publish now** and explains that repair changes future schedule metadata but does not publish anything to LinkedIn immediately.
+- [ ] Repair is available only to authenticated sessions with mutation permission; read-only/expired sessions show a clear blocked reason and do not call the mutation endpoint.
+- [ ] The backend exposes an authenticated repair endpoint with `dry_run=true` by default and `dry_run=false` for real apply.
+- [ ] Preview/dry-run analyzes one Flow A campaign and returns a complete plan without mutating files, metadata, LinkedIn state, Git, n8n, DeepSeek, or ComfyUI.
+- [ ] The plan keeps already `published` variants unchanged and preserves all LinkedIn evidence/URNs.
+- [ ] The plan does not silently repair `failed` variants; failed publications are listed as requiring the existing failed-publication recovery path.
+- [ ] Cancelled variants are skipped/carried and not reopened by schedule repair.
+- [ ] Eligible `pending` and `queued` variants are ordered by canonical audience sequence and replanned with existing approved cadence/density/window feasibility helpers.
+- [ ] Real apply is all-or-nothing for the campaign: if any selected eligible variant cannot be placed in a feasible slot, no metadata is written.
+- [ ] For moved `pending` variants, real apply updates `scheduled_at_utc` and clears stale auto-queue exclusions caused by previous defer/replan actions so automatic publish can proceed when the new time is due.
+- [ ] For moved `queued` variants, real apply updates both `scheduled_at_utc` and `publish_after_utc`.
+- [ ] Real apply does not change any variant to `queued`, `published`, `failed`, or `cancelled`; publication still happens only through the existing publish-due path.
+- [ ] Every real repair writes append-only audit context: action `repair_campaign_schedule`, repair timestamp, previous/new schedule, actor, source, reason, and blocker/plan context.
+- [ ] Audit metadata and HTTP responses do not expose tokens, secrets, raw LinkedIn API bodies, or LinkedIn draft body text.
+- [ ] The UI preview shows each affected publication with current local time, proposed local time, outcome, and skipped/blocked reason.
+- [ ] The UI groups untouched failed/cancelled/published items clearly under “No se tocará” or equivalent.
+- [ ] Real apply requires explicit confirmation naming the article/campaign and number of publications to move.
+- [ ] After real success, the console refreshes schedule visibility/action inbox and shows a success toast that says schedules changed and LinkedIn was not published now.
+- [ ] Failure messages explain what happened, why it matters, and what to do next; the UI must not claim the campaign was repaired or published if apply fails.
+- [ ] Implementation does not bypass sequence/cadence guards, create a publish-now override, introduce scraping, depend on LinkedIn read permissions, expose the worker API publicly, add n8n Execute Command, or create a second scheduler.
+- [ ] Evidence includes backend tests for preview, apply, dry-run no mutation, failed/cancelled exclusions, queued alignment, stale supervision release, no partial mutation on infeasible plan, and no direct publish.
+- [ ] Evidence includes frontend tests for action visibility, preview clarity, confirmation/apply, mutation-permission gating, and refresh/toast after success.
+- [ ] Evidence includes OpenSpec validation and an operator walkthrough using a campaign where a later publication is blocked by an earlier pending/deferred variant.
+
+### US-116 — Compact Spanish Operator Console UX
+
+**Status:** Implemented and deployed — OpenSpec archive `2026-08-12-compact-spanish-operator-console-ux-us-116`; Story accepted — operator-accepted 2026-08-12.
+
+**Description**
+
+As a content operator, I want Authority Manager to use a compact Spanish-first interface with less always-visible explanatory text, so that I can operate the system from laptop or mobile without feeling overwhelmed by mixed language, oversized buttons, or diagnostic prose.
+
+**Scope**
+
+This story refines the existing BL-038 console UX after US-114 and US-115. It focuses on primary chrome, Inicio, operational messages, control sizing, progressive disclosure, and responsive density. It must preserve all existing backend contracts and business rules. Publication in X/Twitter and effectiveness analytics are explicitly future capabilities, not part of this story.
+
+**Acceptance criteria**
+
+- [x] Primary operator-facing chrome is Spanish-first: **Actualizar**, **Filtros**, **Herramientas**, **Vista previa**, **Aplicar cambios**, **Iniciar sesión**, **Cerrar sesión**, **Cerrar**, and equivalent Spanish labels replace visible `Refresh`, `Tools`, `Dry-run`, `Commit`, `Sign in`, `Close`, and `Clear session` language in routine UI.
+- [x] English backend terms may appear only in diagnostics, immutable API fields, code/test identifiers, or quoted external error details.
+- [x] Product branding may retain **Silverman**, but workflow labels and operator guidance must be Spanish.
+- [x] Inicio first viewport behaves as a dense cockpit: one top priority or calm state, concise freshness/session state, compact quick actions, compact operational counts, and a scannable action list.
+- [x] Inicio does not repeat long explanatory prose for every row. Each action row shows severity, title, concise context, and next action; deeper explanation remains available through opening the item or an expandable detail.
+- [x] Operational messages prioritize **qué pasó** and **qué hacer ahora** in the default view. **Por qué importa**, **qué no hará el sistema automáticamente**, raw reasons, IDs, and diagnostics are collapsed or visually secondary by default.
+- [x] Progressive disclosure never mutates data and never calls backend endpoints merely by expanding/collapsing detail.
+- [x] Desktop header controls and Inicio quick actions use compact tool-style sizing and do not dominate the page.
+- [x] Mobile controls remain touch-safe with at least 44px height and no required horizontal scrolling for primary workflows.
+- [x] Only one primary action per surface receives primary visual weight; secondary actions use compact secondary buttons, menus, or inline controls.
+- [x] The layout continues to use dark theme and the existing React + TypeScript + Vite separated UI stack.
+- [x] Existing capabilities from US-106 through US-115 remain reachable and functionally equivalent unless this story changes only their presentation.
+- [x] The story does not add backend endpoints, Flow A/Flow B changes, schedule/cadence/sequence rule changes, browser-owned schedulers, direct LinkedIn publish bypasses, scraping, public worker API exposure, n8n Execute Command, X/Twitter publishing, or effectiveness analytics dashboards.
+- [x] Evidence includes focused frontend tests for Spanish shell labels, compact/progressive operational messages, dense Inicio rows, and preservation of existing action reachability.
+- [x] Evidence includes full frontend Vitest suite, `npm run build`, `openspec validate compact-spanish-operator-console-ux-us-116 --strict`, `openspec validate --specs --strict`, and LAN deploy for operator walkthrough. Story accepted by operator on 2026-08-12 after deployed console walkthrough.
 
 ### US-109 — Expose Recovery Center for Stuck or Incomplete Articles
 
@@ -2589,3 +2710,366 @@ As a content operator, I want AI drafts and editorial backlog to be first-class 
 - [x] UX: mobile flows allow reading a draft/backlog item and taking primary action without horizontal scrolling or cramped buttons. — Demonstrated: mobile list/detail swap + full-width primary actions CSS; Vitest primary-action class coverage.
 - [x] No existing Flow B or backlog backend contract is broken; no new mandatory dependency from Flow B discovery/draft/gap-trigger to backlog is introduced. — Demonstrated: no new worker routes; frontend-only work areas.
 - [x] Evidence includes tests that Drafts IA and Backlog are reachable from primary navigation, existing approve/reject/promote and backlog create/update/reorder still work, empty states are clear, and mobile/desktop walkthroughs cover both areas. — Vitest complete; operator desktop/mobile walkthrough accepted 2026-08-05.
+
+## BL-039 — Publish Article Derivatives to X From Authority Manager
+
+### US-117 — Add Buffer-backed X Publication Channel for Flow A Articles
+
+**Status:** Implemented locally — OpenSpec proposal `add-x-publication-channel-us-117` active; pending deploy/operator validation with real Buffer configuration. Local scope includes backend X generation/schedule/publish/recovery/edit endpoints, Buffer fail-closed provider integration, X schedule visibility, Calendar/Article/Event/System UI surfaces, Action Inbox visibility for X blocked/failed/due items, inline generated X draft text editing before publish/retry, and focused tests/build. Remaining before Story accepted: deploy with safe Buffer env configuration and real Buffer/X publish walkthrough.
+
+**Description**
+
+As a content operator, I want Authority Manager to generate, schedule, publish through Buffer, and recover X/Twitter posts derived from a Flow A article, so that every published blog post can be distributed on X with traceable evidence and operator control without copying content manually, storing the schedule in Buffer, or confusing X state with LinkedIn state.
+
+**Scope**
+
+This story introduces X as a separate publication channel using Buffer as the v1 publication provider. It may reuse existing article metadata, public blog URL, schedule visibility concepts, operator auth/session model, image-generation workflow/provider, and console UX primitives. It must add X-specific draft, Silverman-owned schedule, Buffer publish, credential/guard, evidence, retry/recovery, generated image, and calendar status semantics. It must not add a mandatory approval gate beyond the article/blog approval or Flow A article readiness already required upstream. It must not reuse LinkedIn OAuth, LinkedIn variant IDs, LinkedIn publication evidence, Buffer's scheduled queue as the source of truth, or LinkedIn-specific sequence/cadence rules as if they were X rules.
+
+**Acceptance criteria**
+
+- [ ] The system defines a first-class X channel model with X post IDs, article/campaign association, draft text, generated image reference, schedule time, state, Buffer provider evidence, X published URL/evidence when available, retry history, and audit metadata separate from LinkedIn variant metadata.
+- [ ] X states are explicit and operator-readable: **Borrador X**, **Programado en X**, **En cola X**, **Publicado en X**, **Fallido en X**, **Cancelado en X**, and **Bloqueado X**. A separate **Pendiente de aprobación** state must not be required for normal Flow A-derived X publication.
+- [ ] The backend generates exactly 4 X-ready draft posts by default from an existing Flow A article using the article title, summary/body context, canonical public URL, and approved X prompt/strategy.
+- [ ] Each generated X post receives its own generated image using the same configured Silverman image-generation workflow/provider family used for current article/social image generation. The system must not search for, scrape, download, or select existing stock images in this story.
+- [ ] The 4 generated images must be visually distinct enough that X posts for the same article do not all reuse the same image. The system stores which image belongs to which X post. If the image provider times out or is unavailable after the blog article is already published, the system may schedule X posts with the article's public blog image as an explicit operational fallback (`x_image_fallback_blog_image`) so the distribution is visible and recoverable; this fallback must be marked in metadata and must not be presented as four successfully generated unique images.
+- [ ] Generated X images must be made publicly readable before Buffer receives a real publish request. The preferred production path is a dedicated MinIO bucket `silverman-x-public` served through the read-only `x-assets.silverman.pro` gateway on host port `8012`, with URLs shaped as `/x/{campaign_id}/{x_post_id}.png`.
+- [ ] The X public image gateway may expose only `GET`/`HEAD` image reads for normalized generated X asset paths. It must not list buckets/objects, must not expose MinIO directly, must not expose the worker API/operator UI, and must not require Google auth, cookies, API keys, or LAN access for Buffer to read the image.
+- [ ] If an X image cannot be made publicly readable or the public image URL is unavailable/non-image at publish time, the X publish attempt fails with an X public asset error. It must not be described as a LinkedIn/OAuth/blog failure, and it must not mark the post as published in X.
+- [ ] Generated X drafts respect X length limits after URL handling and include the public article URL exactly once unless the strategy explicitly marks a no-link draft.
+- [ ] Generated X drafts avoid LinkedIn-specific language, audiences, calls to action, hashtags, and formatting unless the strategy explicitly shares safe cross-channel wording.
+- [ ] Draft/image generation supports preview/dry-run. Preview does not write X metadata, schedule, publish, call Buffer, call X, mutate LinkedIn, mutate blog files, or move article lifecycle state.
+- [ ] Real draft generation is idempotent for the same article/strategy/version and must not create duplicate X draft sets on retry or browser refresh.
+- [ ] Authority Manager Article detail exposes X distribution status beside Blog and LinkedIn, using channel badges that make X visually and textually distinct from LinkedIn.
+- [ ] Calendar month/week views can show X scheduled/queued/live/failed items with X channel badges and local `America/Bogota` date/time.
+- [ ] X items in Calendar/Event detail expose draft text, public article URL, schedule/evidence, state, and eligible actions without showing raw JSON as primary copy.
+- [ ] The operator can review/edit X draft text when needed, but normal generated X posts can proceed to scheduling/publication according to strategy without an additional approval action. Edits validate length, empty text, duplicate URL, unsupported media, unsafe characters where applicable, and required public URL.
+- [ ] The operator can choose a schedule time or accept a proposed schedule derived from the configured X strategy. The schedule UI must be local-time-first and must explain if the chosen slot is invalid.
+- [ ] The X strategy defines default quantity 4, preferred posting windows, minimum spacing, maximum posts per local day, mandatory blog URL policy, unique-image-per-post policy, and whether same-article X posts may form a thread or must be independent posts.
+- [ ] X scheduling uses X-specific cadence/density rules. It must not silently apply LinkedIn audience sequence rules or LinkedIn cadence constants unless they are copied into an explicit X strategy setting.
+- [ ] Real scheduled X publication is guarded by a dedicated X/Buffer publication enablement flag. Disabled X publishing must show **Publicación X vía Buffer deshabilitada** or equivalent and must not be described as a LinkedIn/OAuth problem.
+- [ ] Real X publishing v1 requires configured Buffer API key and Buffer X channel/account ID. It fails closed with a clear operator message if Buffer credentials are missing, expired, insufficient, rate-limited, the X channel is disconnected, media upload/attachment fails, or Buffer/provider rejects the post.
+- [ ] Silverman remains the schedule source of truth. Scheduled X due execution sends a due post to Buffer as publish-now/immediate work; it must not rely on Buffer's scheduled queue for future timing.
+- [ ] The implementation must publish through Buffer's API for v1 real publish. It must not scrape X, automate a browser session, depend on manual copy/paste as the primary publication path, or call X directly unless a later approved provider story adds `direct_x_api`.
+- [ ] Successful X publish stores immutable external evidence, including at least Buffer post/provider ID, Buffer status, X post/tweet URL or ID when Buffer returns it or it is later resolvable, published timestamp, Buffer channel/account context when available, and request correlation without storing secrets.
+- [ ] A real X publish that cannot produce required Buffer/provider evidence is treated as failed or uncertain; it must not be marked **Publicado en X** without evidence.
+- [ ] Publish-now for X is available only for eligible generated/scheduled X posts, respects X enablement/credential/rate-limit guards, and is separate from LinkedIn **Publish now**.
+- [ ] Scheduled X due execution runs through a backend/server-controlled path, not a browser-owned timer. n8n may orchestrate only by calling documented worker endpoints. Buffer receives only the post that is due now; it is not the long-term schedule store.
+- [ ] Failed X posts have a recovery path with retry classification, evidence preservation, manual attestation only when automatic certainty is impossible, and duplicate-prevention safeguards.
+- [ ] Cancelled X posts are not published by future due runs and remain visible as cancelled evidence.
+- [ ] Deleting or cancelling an X item must not delete the blog post, LinkedIn publications, article metadata, or other X posts for the same article unless explicitly confirmed and supported.
+- [ ] X failures must not block blog publication or LinkedIn scheduling/publishing for the same article unless a future approved story changes the distribution policy.
+- [ ] X success/failure must be visible in Action Inbox, Article detail, Calendar, and System/Health without requiring SSH or raw metadata inspection.
+- [ ] A dedicated X Health area or section shows Buffer API credential state, Buffer X channel connectivity when available, publish guard state, rate-limit/permission blockers when known, last successful X publish, and affected blocked/failed X posts.
+- [ ] Operator copy is Spanish-first. Immutable API names may remain as diagnostics, but primary messages must say what happened, why it matters, and what to do next.
+- [ ] Security: Buffer API keys, X API keys, OAuth tokens, bearer tokens, client secrets, refresh tokens, raw API bodies with credentials, and environment variable values must never render in UI, docs, tests, logs, or error banners.
+- [ ] Security: worker endpoints are protected by the same Authority Manager authentication/authorization model as other mutating actions and remain ready for public-URL operation behind Google auth.
+- [ ] The feature must preserve existing Flow A, Flow B, LinkedIn, Recovery Center, calendar, and article-upload behavior. No existing LinkedIn state transition may change merely because X is enabled.
+- [ ] Independent/non-blog X micro-posts are out of scope for this story. The system must not generate unrelated daily thoughts, engagement bait, or non-article X posts until a later approved story defines that product behavior.
+- [ ] Evidence includes backend tests for X draft generation, 4-post strategy, unique generated-image assignment, length/URL validation, dry-run no mutation, idempotency, schedule creation in Silverman, Buffer publish success evidence, missing/invalid Buffer credential failure, rate-limit/API failure, retry/recovery, cancellation, no Buffer scheduled-queue dependency, and no LinkedIn/blog mutation.
+- [ ] Evidence includes frontend tests for Article X status, Calendar X chips/detail, optional draft review/edit, schedule/reschedule, publish-now gating, X/Buffer Health, failure recovery, Spanish copy, responsive mobile layout, generated-image visibility, and no secret rendering.
+- [ ] Evidence includes OpenSpec validation and operator walkthrough covering: generate 4 X drafts with 4 generated images, optional edit, automatic strategy scheduling without approval, publish now or due publish through Buffer in a controlled test, failed publish recovery, disabled Buffer credential/channel state, and calendar/article visibility.
+
+## BL-040 — Tailwind Operational Control Center and Visual System
+
+### US-118 — Establish Tailwind Visual System and Migration Guardrails
+
+**Status:** In progress — Tailwind dependencies/config, shared tokens, UI primitives, README guidance, visual-system audit, focused US-118 Vitest, and production build implemented locally. Pending: visual screenshots/reference walkthrough, full migrated regression gate, and operator acceptance.
+
+**Description**
+
+As a product owner/operator, I want Authority Manager to adopt Tailwind as the documented visual system with strict migration rules, so that every future UI change uses a modern reusable foundation instead of adding more handcrafted, fragile CSS.
+
+**Acceptance criteria**
+
+- [ ] The frontend stack remains React + TypeScript + Vite; this story introduces Tailwind CSS as the visual-system layer, not a React/Vite replacement.
+- [ ] Tailwind is installed/configured using the current project conventions and build pipeline; the production build must include only the CSS needed by the application.
+- [ ] The implementation defines a small set of documented design tokens through Tailwind configuration and shared class conventions: dark surfaces, borders, semantic severity colors, channel colors, focus rings, spacing scale, typography scale, radius scale, shadows, and responsive breakpoints.
+- [ ] The implementation may use open-source/free component primitives and open-source icons only. Paid component libraries, paid Tailwind kits, paid themes, or copied proprietary component code are not allowed.
+- [ ] Approved component families must cover at minimum: app shell, responsive nav, buttons, icon buttons, inputs, selects, toggles, badges, alert panels, modals/dialogs, drawers/sheets, tabs, cards, metric tiles, data grids/tables, progress bars, tooltips, popovers/menus, skeletons, empty states, and charts.
+- [ ] The visual system defines reusable patterns for **Qué pasó**, **Por qué importa**, **Qué hacer ahora**, diagnostics disclosure, dry-run/commit state, channel badges, severity badges, and action groups.
+- [ ] Spanish-first product copy is part of the visual system. Primary operator UI strings must be Spanish; provider names, API names, raw codes, and English identifiers may appear only in diagnostics or exact technical values.
+- [ ] The migration plan defines a surface-by-surface zero-debt rule: after a surface is migrated, its old competing CSS/layout selectors are removed, retired behind tests, or isolated as intentionally unused legacy removal work in the same US.
+- [ ] The migration must not leave a permanent hybrid where one migrated screen depends on both new Tailwind primitives and old ad-hoc layout rules for the same visible structure.
+- [ ] The implementation defines a way to detect legacy CSS growth, such as lint rules, CSS ownership comments, test snapshots, or a documented audit list that fails implementation review when new non-Tailwind layout debt is introduced.
+- [ ] The design system includes accessibility defaults: visible keyboard focus, semantic buttons/links, ARIA labels for icon-only buttons, modal focus management, escape/close behavior, sufficient contrast in dark theme, and non-color-only severity indicators.
+- [ ] The design system includes responsive layout defaults for phone, tablet, laptop, and wide desktop. Text must not be clipped, mutilated, overlapped, or forced into one-word vertical columns.
+- [ ] The design system includes density guidance: use whitespace deliberately, keep operational dashboards dense but readable, and avoid large empty regions that do not communicate state, afford action, or support scanability.
+- [ ] The implementation documents how to add future components without bypassing Tailwind or creating a second private design system.
+- [ ] No backend endpoint, n8n workflow, publication state, calendar state, Flow A/B behavior, LinkedIn rule, X rule, Google auth rule, private-hop topology, or metric calculation changes merely because Tailwind is introduced.
+- [ ] Evidence includes `npm run build`, focused frontend tests for component primitives, a CSS debt audit for migrated/non-migrated surfaces, and screenshots for representative controls in desktop/tablet/mobile dark mode.
+
+### US-119 — Replace Shell Navigation and Global Layout With a Responsive Tailwind App Frame
+
+**Status:** In progress — responsive Tailwind top navigation, account menu, session gate, and config-blocked shell implemented locally; LinkedIn remains removed from primary navigation. Pending: full shell visual walkthrough, legacy route/test migration, footer/status finalization, and operator acceptance.
+
+**Description**
+
+As a content operator, I want one coherent branded app shell with responsive navigation, so that the console feels like one control center instead of a mix of side menu, top menu, footer fragments, and unclear controls.
+
+**Acceptance criteria**
+
+- [ ] The left sidebar is removed as the primary desktop navigation unless a later story proves a high-value secondary navigation need. The main navigation becomes a branded top app frame aligned with **SILVERMAN**, **Consola Silverman**, environment badge, and account/avatar.
+- [ ] Primary navigation includes only differentiated work areas: **Inicio**, **Calendario**, **Artículos**, **Borradores IA**, **Reserva**, and **Sistema**. A separate **LinkedIn** top-level destination is removed unless it has a distinct non-duplicative job after this migration.
+- [ ] The top nav is responsive: full labels on desktop, compact overflow/menu or bottom sheet on mobile, touch-friendly target sizes, and no horizontal overflow.
+- [ ] Selected nav state and hover/focus state are visually distinct without blacking out the selected item. Hover on unselected items should favor text/icon accent or subtle affordance instead of heavy background color.
+- [ ] The app frame provides one clear location for account/session state. It must not duplicate session data in multiple page-level banners.
+- [ ] Footer/status information is either removed or redesigned as a compact operational status bar that adds real value: last successful refresh, environment, dry-run/commit state, background refresh status, and critical health cue when needed. It must not consume space with low-value text.
+- [ ] Background refresh runs quietly on the documented cadence from prior stories and surfaces failure only when action is required. A large **Actualizar** button must not dominate the global shell.
+- [ ] Dry-run/commit state is visible where mutating actions happen and in a compact global indicator, but it must not appear as confusing duplicate language such as both **Vista previa** and **dry execution**.
+- [ ] Any global **Herramientas** concept is removed or narrowed to an explicit menu with functional, named actions. It must not be a junk drawer for primary work areas.
+- [ ] The shell reserves maximum vertical space for the active work area; branding/nav must be compact enough for laptop screens.
+- [ ] All shell links and menu items navigate to implemented, non-blank destinations with a purposeful empty state when there is no data.
+- [ ] Spanish-first labels are used across shell, menus, footers, account controls, refresh states, and empty states.
+- [ ] The shell preserves Google-authenticated public-console operation and the private worker API hop; no API keys or secrets appear in the browser.
+- [ ] No publication, scheduling, repair, X, LinkedIn, Flow A/B, or metric behavior is changed by shell migration.
+- [ ] Evidence includes tests for route availability/no blank pages, selected/hover states, mobile menu behavior, keyboard navigation, account/session state, and visual screenshots at 390px, 768px, 1366px, and wide desktop.
+
+### US-120 — Rebuild Inicio as an Operational Intelligence Dashboard
+
+**Status:** In progress — Inicio dashboard migrated locally to Tailwind grid with operational health, coverage, channel activity, priority/risk actions, upcoming work, and honest effectiveness-unavailable state. Pending visual walkthrough, data-rich screenshots, and operator acceptance.
+
+**Description**
+
+As a brand operator, I want **Inicio** to be a visual dashboard that summarizes the full content operation, so that I can identify health, activity, risk, next actions, channel coverage, and effectiveness readiness in one scan.
+
+**Acceptance criteria**
+
+- [ ] **Inicio** is a dashboard, not an inbox list or generic landing panel. Its first viewport must communicate: overall operation health, active risks, upcoming publications, channel activity, publication coverage, and effectiveness/metrics readiness.
+- [ ] The dashboard uses a responsive Tailwind grid with defined columns/areas for desktop, tablet, and mobile. Cards must not collapse into narrow unreadable columns or leave large unexplained empty areas.
+- [ ] Dashboard sections must have clear purposes: **Estado operativo**, **Cobertura próxima**, **Actividad por canal**, **Riesgos y acciones**, **Efectividad**, and **Siguientes publicaciones** or equivalent Spanish labels.
+- [ ] Channel activity is shown by network/source: Blog, LinkedIn, and X at minimum. Counts must distinguish scheduled, due/ready, published, failed, blocked, and draft where data exists.
+- [ ] Upcoming work shows only the most useful next items with action buttons. It must not be a passive list that duplicates Calendar without adding prioritization.
+- [ ] Publication coverage shows near-term distribution across the next 7/14/30 days using compact charts/progress bars and channel colors. It must make calendar gaps visible without overexplaining them.
+- [ ] Risk summary shows the highest-severity issue with a functional primary action and a concise explanation. It must not route to a blank page or a page that gives no next step.
+- [ ] The dashboard prepares for effectiveness analysis: follower growth, interactions, engagement, publication effectiveness, and content/channel trend cards must have clear evidence-backed states.
+- [ ] If follower/interactions/effectiveness data is unavailable, not configured, blocked by missing API permission, or manual-only, the dashboard must say so explicitly and show the next setup/collection action. It must not display misleading zeros.
+- [ ] Dashboard charts can use open-source/free charting or custom Tailwind/SVG/HTML primitives. Paid chart components are not allowed.
+- [ ] Visual hierarchy favors glanceability: large numbers only for high-value KPIs, compact badges for states, concise card titles, and details in popovers/drawers/modals.
+- [ ] The dashboard includes direct actions: open priority, repair schedule, open upload, open calendar, open article, open health/config, or start a DeepSeek suggestion flow when eligible.
+- [ ] The dashboard must remain usable on mobile: top risk and next action first, then coverage/activity, then effectiveness readiness.
+- [ ] Dashboard data refreshes with the same authenticated background refresh model as the console; stale/unavailable data is indicated without turning the whole page into error banners.
+- [ ] No dashboard card may claim **Publicado**, **Live**, **engagement**, **followers**, or **effectiveness** without authoritative evidence from existing metadata, provider response, configured metrics source, or explicit operator/manual log source.
+- [ ] No new auto-publish, auto-repair, or auto-generation occurs just because the dashboard renders a suggestion.
+- [ ] Evidence includes frontend tests for dashboard layout, channel counts, risk prioritization, unavailable-metric states, responsive grid behavior, no clipped text, and screenshots with healthy, empty, blocked, and data-rich scenarios.
+
+### US-121 — Add Evidence-backed Social Effectiveness Metrics Readiness
+
+**Status:** In progress — metrics readiness model and Tailwind panel implemented locally. Dashboard now distinguishes missing/manual/API-limited metrics from measured zero and explicitly states that schedule is not performance evidence. Pending real source/import workflow, screenshots, and operator acceptance.
+
+**Description**
+
+As a brand operator, I want Authority Manager to show social effectiveness metrics only when backed by evidence, so that I can understand growth and engagement without confusing scheduled content with real performance.
+
+**Acceptance criteria**
+
+- [ ] The system defines a console-facing metrics model aligned with BL-022/BL-023 for Blog, LinkedIn, and X: follower/audience size where available, follower growth, post impressions/reach when available, interactions, comments/replies, shares/reposts, link clicks when available, engagement rate when computable, and effectiveness notes.
+- [ ] Metrics must be period-based with visible operator-local period labels, such as last 7 days, last 30 days, calendar month, and custom range when implemented.
+- [ ] The UI distinguishes metric source states: **Configurado**, **No configurado**, **Sin permiso**, **No disponible por API**, **Pendiente de carga manual**, **Sin evidencia**, and **Cero medido**.
+- [ ] Scheduled, queued, pending, draft, blocked, and package-complete items must not contribute to reach/interaction/effectiveness metrics unless a separate evidence source proves live exposure.
+- [ ] LinkedIn metrics must respect available API permissions. If the current LinkedIn app cannot read member/page analytics, the UI must explain the limitation and offer a manual/import path or permission setup path rather than pretending automatic analytics exist.
+- [ ] X metrics must respect the Buffer/X provider limitations. Buffer publish evidence is not the same as X performance analytics.
+- [ ] Blog metrics must distinguish blog publication evidence from traffic/visitor analytics.
+- [ ] Metrics cards and charts must avoid misleading percentages when denominators are missing or too small; show **sin base suficiente** or equivalent.
+- [ ] The dashboard may show placeholder component structure for future metrics only if the unavailable state is explicit and useful. It must not look like broken or fake data.
+- [ ] Effectiveness suggestions must cite the evidence used: post, channel, period, metric source, and confidence/availability.
+- [ ] DeepSeek may summarize or suggest based on metrics only when the prompt receives explicit evidence. It must not hallucinate follower growth, reach, or engagement from schedule data.
+- [ ] Manual metric entry/import, if implemented in this story, must capture source, period, value, operator, timestamp, and notes without overwriting provider evidence.
+- [ ] Metrics must not expose provider credentials, tokens, API responses with secrets, or raw unredacted payloads.
+- [ ] No content strategy, backlog priority, schedule, or publication is automatically changed from metrics without a deliberate operator action and a separate mutation path.
+- [ ] Evidence includes tests for source-state vocabulary, scheduled-vs-live exclusion, missing-permission handling, manual/import evidence, DeepSeek prompt evidence constraints, and responsive metric cards/charts.
+
+### US-122 — Make Alarms Actionable With Repair, Generate, Correct, and DeepSeek-assisted Suggestions
+
+**Status:** In progress — first dense Artículos/upload slice implemented for validation.
+
+**Description**
+
+As an operator, I want every alarm to explain the problem and offer the right safe action, so that I can resolve operational risk from the console instead of being sent to a blank page or generic detail view.
+
+**Acceptance criteria**
+
+- [ ] The alarm model classifies issues by severity, source, affected entity, channel, evidence, recommended action, available actions, and reason code.
+- [ ] Alarm copy is Spanish-first and concise by default: **Qué pasó**, **Por qué importa**, and **Qué hacer ahora**. Raw codes appear only as secondary diagnostics.
+- [ ] Every alarm primary action must lead to a functional workflow: repair schedule, open publication, open article, correct draft/content, generate missing X distribution, upload/provide missing content, reconnect provider, retry/requeue, cancel, acknowledge, or open a purposeful health/config page.
+- [ ] No alarm button may navigate to a blank page, inert tab, duplicate route, or destination that lacks a next step.
+- [ ] **Resolver foco** and **Abrir prioridad** style actions must not be vague duplicates. They must either become one clear primary action or split into distinct actions with explicit labels.
+- [ ] Schedule-related alarms can preview/apply existing repair/replan/reschedule operations where eligible, preserving dry-run default and commit confirmation.
+- [ ] Missing-content alarms can open the relevant content workflow: Markdown upload, draft correction, image generation, X generation, or article detail depending on the issue.
+- [ ] Provider/config alarms can open the exact health/config surface, showing what is missing and what the operator can do without exposing secrets.
+- [ ] The alarm detail view shows evidence, affected item, last observed time, freshness, and available mutations. It must not require SSH/log inspection for routine diagnosis.
+- [ ] DeepSeek-assisted suggestions are available only for eligible alarms where AI can help: draft text repair, content generation, summary of operational evidence, suggested schedule repair explanation, or suggested next action.
+- [ ] DeepSeek suggestions must be presented as suggestions. The operator must explicitly approve before any content is written, schedule is moved, item is cancelled, provider action is retried, or publication is queued.
+- [ ] DeepSeek prompts must include only necessary evidence and no secrets. The result must be auditable and distinguish AI suggestion from operator action.
+- [ ] Alarm resolution/acknowledgement must be stateful where supported so resolved issues disappear or change state after refresh. If the backend cannot mutate an alarm, the UI must explain why it remains visible.
+- [ ] Alarms hidden by filters must still surface at dashboard level with a route that clears/applies the right context automatically.
+- [ ] Evidence includes tests for alarm routing, duplicate-action removal, no broken links, DeepSeek approval gating, dry-run/commit preservation, secret redaction, post-action refresh, and mobile alarm detail layout.
+
+### US-123 — Rebuild Calendar as the Unified Tailwind Planning Surface
+
+**Status:** Draft — implementation not started.
+
+**Description**
+
+As a content operator, I want Calendar to be the single planning surface for Blog, LinkedIn, and X, so that I can understand and adjust publication timing without switching to a duplicate LinkedIn screen.
+
+**Acceptance criteria**
+
+- [ ] Calendar is the unified planning/control surface for all scheduled publication channels. A separate LinkedIn screen must be removed or redirected unless a distinct future job is defined.
+- [ ] Week and Month views continue to coexist and use the same Tailwind visual system, controls, badges, spacing, and responsive behavior.
+- [ ] The month/week title, view switch, refresh status/action, filter trigger, and date navigation live in one compact control row.
+- [ ] Previous/next controls use compact icon buttons positioned like calendar/carousel controls where appropriate, with accessible labels and keyboard support.
+- [ ] Low-value explanatory text such as “datos filtrados...”, item counts the user can count visually, and static timezone instructions is removed unless a state-specific warning requires it.
+- [ ] Timezone remains clear through compact labels/tooltips on actual times, using America/Bogota/local time where configured.
+- [ ] Calendar cells/chips use channel icons/badges for Blog, LinkedIn, and X and state badges for scheduled, queued/due, live/published, failed, blocked, cancelled, and draft where supported.
+- [ ] Calendar density is managed with compact chips, overflow counters, and a day agenda drawer/sheet, not giant text blocks in cells.
+- [ ] Selecting a day opens a useful agenda with chronological items, channel/status filters, and eligible actions.
+- [ ] Selecting an item opens detail with content preview, schedule/evidence, blockers, and eligible actions. Details must include enough content to validate or search externally when needed, subject to provider limitations.
+- [ ] Reschedule/requeue/publish-now/cancel/repair actions remain available only when existing backend rules allow them and keep dry-run/commit honesty.
+- [ ] Calendar filters must not hide critical failures without a visible warning and a one-click way to reveal them.
+- [ ] Calendar empty states distinguish truly empty, filtered empty, provider unavailable, and schedule source unavailable.
+- [ ] Calendar layout must be visually consistent across Week and Month. Fixing one view while leaving the other with old spacing/styles is not accepted.
+- [ ] Calendar uses Tailwind/open-source components only; no paid calendar widgets/components.
+- [ ] No frontend-owned scheduler, browser timer publish, or new business rule is introduced by the visual rebuild.
+- [ ] Evidence includes tests for week/month parity, compact controls, icon navigation, agenda drawer, item detail actions, hidden critical cue, no duplicate LinkedIn page dependency, responsive screenshots, and no clipped/overlapped text.
+
+### US-128 — Add Guarded Calendar Drag-and-Drop Rescheduling
+
+**Status:** In progress — first guarded move slice implemented for validation. OpenSpec change `add-calendar-drag-drop-reschedule-us-128`.
+
+**Description**
+
+As a content operator, I want to move eligible scheduled publications directly from the calendar with drag-and-drop or an equivalent move action, so that I can adjust planning quickly while the system still validates cadence, density, sequence, channel rules, and dry-run/commit safety.
+
+**Acceptance criteria**
+
+- [ ] Desktop Calendar supports drag-and-drop for eligible scheduled LinkedIn and X items in both Week and Month views, using the same Tailwind visual system and without layout shifts, clipped labels, or oversized drop targets.
+- [ ] Drag-and-drop is only an interaction shortcut. The frontend must not mutate schedule state directly; every proposed move must be validated and committed through backend scheduling rules.
+- [ ] Dropping an item opens a confirmation modal/sheet before commit. It must show: item title, channel, current local time, proposed local time, current state, validation status, and the action that will be applied.
+- [ ] The modal defaults to preview/dry-run honesty where supported. No real move is written until the operator confirms the commit action.
+- [ ] Cancelling, pressing escape, closing the modal, failed preview, failed commit, stale item detection, or refresh conflict restores the item to its original visible slot.
+- [ ] LinkedIn moves reuse existing LinkedIn schedule mutation rules and must respect cadence, density, sequence, publication state, eligibility, and any campaign-level repair constraints. Drag/drop must not bypass **Reparar programación**, **Publicar ahora**, queue, or publication guard rules.
+- [ ] X moves reuse X-specific schedule mutation rules, including X post identity, X state, schedule validity, and X/Buffer guard context where relevant. Drag/drop must not call Buffer or publish to X.
+- [ ] Blog calendar items are read-only unless a separately approved backend blog scheduling mutation exists. Read-only blog items may open detail but must not pretend to be draggable.
+- [ ] Ineligible items visibly communicate why they cannot be moved: published/live/final state, cancelled, failed requiring repair, blocked by sequence/cadence/density, unsupported channel, stale data, missing permission, or missing backend capability.
+- [ ] Invalid target slots produce Spanish-first operator copy: **Qué pasó**, **Por qué importa**, **Qué hacer ahora**. Raw reason codes appear only in diagnostics.
+- [ ] Successful move refreshes Calendar to the new slot and updates or marks stale the affected Article detail, Inicio dashboard/action state, health indicators, and queue/derivative indicators where loaded.
+- [ ] The move action must be idempotent and must not duplicate scheduled items, duplicate generated artifacts, publish/cancel content, regenerate AI derivatives, mutate unrelated channels, or change article/blog/LinkedIn/X state beyond the approved schedule change.
+- [ ] Mobile/touch does not depend on fragile long-press dragging. Eligible item detail/day agenda exposes a clear **Mover** action with date/time or slot picker and the same preview/commit/cancel contract.
+- [ ] Keyboard users can move eligible items through a non-drag flow with visible focus states, accessible labels, and commit/cancel controls.
+- [ ] Week and Month views remain visually and behaviorally aligned. If one view has a deliberate drag limitation, both still provide the same explicit **Mover** fallback.
+- [ ] Dense days continue to use compact overflow/agenda behavior; drag/drop must not force month cells to become taller than the viewport or require desktop scrolling just to see the calendar.
+- [ ] The implementation uses open-source/free libraries or native browser APIs only. Paid calendar drag/drop components, paid Tailwind kits, and proprietary copied components are not allowed.
+- [ ] The feature preserves Google-authenticated public-console operation and private worker API topology. No API keys, Buffer tokens, LinkedIn tokens, or raw secrets render in UI/logs.
+- [ ] Evidence includes backend tests for eligible/ineligible LinkedIn moves, eligible/ineligible X moves, read-only Blog items, invalid times, stale state, idempotency, no publish side effects, and no secret rendering.
+- [ ] Evidence includes frontend tests for desktop drag/drop preview, cancel, commit, invalid drop, mobile **Mover**, keyboard fallback, Week/Month parity, Spanish copy, responsive layout, and post-action refresh.
+- [ ] Evidence includes OpenSpec strict validation, focused backend/frontend tests, build, and operator walkthrough moving one X item and one LinkedIn item, rejecting an invalid move, cancelling a preview, and using the mobile/keyboard fallback.
+
+### US-124 — Rebuild Artículos and Markdown Upload as Dense Tailwind Workflows
+
+**Status:** Draft — implementation not started.
+
+**Description**
+
+As a content operator, I want the Artículos area and Markdown upload flow to use a dense modern workflow layout, so that I can manage article pipelines and uploads without huge panels, confusing status copy, or wasted space.
+
+**Acceptance criteria**
+
+- [ ] Artículos uses a Tailwind responsive list/detail or data-grid layout that supports scanning many articles without oversized cards.
+- [ ] Article rows/cards show only high-value first-scan fields: title, blog status, LinkedIn status, X status, next scheduled item, attention state, and primary action.
+- [ ] Long slugs/technical IDs are secondary and hidden behind diagnostics/copy controls, not dominant content.
+- [ ] Article detail shows a compact pipeline timeline for blog, LinkedIn, X, images, schedule, and recovery state.
+- [ ] Article detail provides direct actions: open calendar context, repair schedule, generate X distribution where missing/eligible, upload/replace source when supported, open recovery, view public blog URL, and open diagnostics.
+- [ ] Markdown upload is a compact workflow, not a large first-page panel. It can be opened from a clear primary action and presented as a modal/drawer/stepper that fits desktop and mobile.
+- [ ] Upload workflow keeps US-113 behavior: one `.md`, no images, safe metadata completion, dry-run preview, ready-only mode, process-now mode, no second parser/pipeline, no direct LinkedIn publish.
+- [ ] Upload preview and result copy is concise, Spanish-first, and separates **en ready**, **procesado ahora**, **publicado en blog**, **programado en LinkedIn**, **programado en X**, and **publicado en vivo**.
+- [ ] Upload errors show missing fields/duplicate/collision/path/security/provider failures clearly, with the next safe action. They must not render `[object Object]` or raw stack traces.
+- [ ] Artículos can filter by status, attention, channel readiness, source, date range, and search, using compact Tailwind controls.
+- [ ] The area must not include broken action links or placeholder panels without work value.
+- [ ] The migrated Artículos/upload surface removes or retires its old ad-hoc CSS/layout debt in the same US.
+- [ ] Evidence includes tests for dense list/detail layout, pipeline rendering, upload modal/stepper, invalid/duplicate/result messages, responsive mobile flow, generated X visibility where US-117 data exists, and no legacy CSS dependency for the migrated surface.
+
+### US-125 — Rebuild Borradores IA, Reserva, and Sistema as Purposeful Control Surfaces
+
+**Status:** Draft — implementation not started.
+
+**Description**
+
+As an operator, I want Borradores IA, Reserva, and Sistema to become purposeful Tailwind work areas, so that every navigation destination helps me perform a clear operational job.
+
+**Acceptance criteria**
+
+- [ ] **Borradores IA** presents draft work as a production workflow: pending drafts, source/gap context, preview, edit/correct where supported, approve/reject/promote, and clear relation to Calendar/Artículos.
+- [ ] **Borradores IA** uses Spanish-first copy and must not mix English backlog/workflow jargon in primary UI.
+- [ ] **Reserva** is renamed or clarified if needed so its job is immediately clear in Spanish. It must show editorial reserve/backlog items with priority, readiness, target window, dependencies, and actions.
+- [ ] **Reserva** must not duplicate Artículos or Calendar. Its purpose is planning/content inventory, not scheduled publication control.
+- [ ] **Sistema** becomes a real system control surface with sections for provider health, publication guards, auth/session, private-hop/API status, n8n/Flow health, Buffer/X health, LinkedIn health, configured paths, and diagnostics.
+- [ ] Sistema errors such as HTML returned where JSON is expected must be translated into operator copy: likely route/proxy/auth/service mismatch, why it matters, and what to do. Raw `Unexpected token '<'` may appear only in diagnostics.
+- [ ] Sistema uses compact health rows/cards, severity badges, status groups, and action buttons. It must not have large blank sections or oversized diagnostics blocks as the first view.
+- [ ] Each page has at least one meaningful primary action or an explicitly useful empty/read-only state.
+- [ ] Links from Borradores IA, Reserva, Sistema, Dashboard, Calendar, and Artículos must resolve to functional destinations with context.
+- [ ] The migrated surfaces remove or retire their old ad-hoc CSS/layout debt in the same US.
+- [ ] No Flow B generation/promotion, backlog mutation, publication guard change, provider reconnect, n8n execution, or config mutation occurs without explicit operator action and existing/approved backend support.
+- [ ] Evidence includes tests for each page purpose, Spanish copy, action availability, broken-route prevention, system error translation, mobile/desktop screenshots, and no legacy CSS dependency for migrated surfaces.
+
+### US-126 — Enforce Link Integrity, Responsive QA, and Legacy CSS Removal
+
+**Status:** Draft — implementation not started.
+
+**Description**
+
+As a product owner, I want automated quality gates for links, responsiveness, visual regressions, and CSS debt, so that future OpenSpec implementations cannot silently reintroduce blank pages, broken actions, clipped text, or duplicate design systems.
+
+**Acceptance criteria**
+
+- [ ] The project includes an automated route/link integrity test that visits every primary nav route and every registered dashboard/action link fixture, verifying the destination is not blank, not a 404-like shell, and not an inert placeholder.
+- [ ] Action buttons that mutate or open workflows must be covered by tests proving they either open a working modal/drawer/page or are disabled with an explicit reason.
+- [ ] The project includes responsive visual regression checks for at least desktop laptop, wide desktop, tablet, and mobile widths across Inicio, Calendario month/week, Artículos/upload, Borradores IA, Reserva, and Sistema.
+- [ ] Visual checks must assert no clipped labels, one-word vertical columns, incoherent overlap, offscreen horizontal overflow, unreadable selected/hover states, or large unexplained blank regions in the first viewport.
+- [ ] The project includes a Tailwind/legacy CSS audit gate. Newly migrated surfaces cannot depend on retired selectors, and new broad handcrafted layout CSS is rejected unless documented as a temporary migration exception in the active US.
+- [ ] Each migrated page has a small fixture or mock-data state for healthy, empty, blocked/error, and dense data scenarios.
+- [ ] Error-boundary and bad-response tests cover JSON parse failures, auth failures, provider unavailable, private-hop mismatch, and worker unavailable, with Spanish operator copy and diagnostics disclosure.
+- [ ] Icon-only buttons must have accessible names/tooltips and keyboard focus states.
+- [ ] The quality gate runs in CI/local validation instructions and is documented in OpenSpec tasks so future implementers know it is mandatory.
+- [ ] Screenshots/evidence are stored or referenced in a predictable location for operator review when a UI story is ready for acceptance.
+- [ ] This story does not redesign surfaces by itself except where required to add test hooks/guards; it enforces that US-118 through US-125 stay clean.
+- [ ] Evidence includes passing link integrity tests, responsive visual tests, CSS debt audit, build, OpenSpec strict validation, and a short visual QA report listing the tested screens/viewports.
+
+## BL-041 — Operate AI Derivative Generation as a Visible Queue
+
+**Priority:** P3 / immediate reliability follow-up
+
+**Business context:** Flow A can leave an article in a partially successful state: the blog is live, but AI-generated social derivatives are pending or failed. Operators need this to appear as manageable work in the console, not as a hidden provider error or vague dashboard risk.
+
+### US-127 — Add Visible AI Derivative Queue With Safe Retry and Console Management
+
+**Status:** Draft — implementation not started.
+
+**Description**
+
+As a Silverman operator, I want AI derivative generation to be represented as a visible, manageable queue in Authority Manager, so that when DeepSeek, image generation, Buffer/X, or another derivative provider fails, I can see what is pending, retry safely, preserve partial success, and finish the article's social distribution without SSH or blind reprocessing.
+
+**Acceptance criteria**
+
+- [ ] The system models derivative-generation queue items linked to an article/campaign and channel/task type, at minimum supporting LinkedIn package generation and X draft/image generation where US-117 data exists.
+- [ ] Queue items distinguish task types such as **generar paquete LinkedIn**, **generar borradores X**, **generar imagen X**, **programar derivados**, and future approved derivative tasks without mixing them with blog publication or social publish-now states.
+- [ ] Queue item states are operator-readable and include at least: **pendiente**, **en proceso**, **reintentable**, **fallida**, **completada**, **cancelada**, and **requiere configuración**.
+- [ ] The queue records attempt history with timestamp, provider, task type, status, stable reason code, sanitized message, duration when available, and correlation/idempotency key. Secrets and raw credentials must never be stored or rendered.
+- [ ] DeepSeek failures are classified distinctly: timeout, empty response, unavailable provider, rate limit, invalid request, authentication/configuration failure, insufficient balance, and unknown failure.
+- [ ] Recoverable DeepSeek failures, including empty response, timeout, unavailable provider, and rate limit, use bounded retry with backoff and jitter. The retry count and next retry eligibility are visible to the operator.
+- [ ] Non-recoverable failures such as missing/invalid API key, insufficient balance, invalid prompt/request, or missing required article data fail closed and show the exact safe next step.
+- [ ] Partial success is preserved. If one or more LinkedIn variants, X drafts, or generated images succeeded before a provider failure, the retry/resume path must reuse the successful artifacts and attempt only missing/failed units where the existing artifact metadata proves identity.
+- [ ] Retrying a queue item must not republish the blog, duplicate generated artifacts, duplicate scheduled LinkedIn/X items, duplicate Buffer sends, or regress completed campaign state.
+- [ ] Queue processing can be synchronous for small operations or asynchronous/background for long operations, but the operator-facing contract must show current state, progress/attempts, and safe refresh behavior. Async implementation must not hide failures in logs only.
+- [ ] n8n Flow A may trigger/observe queue processing through documented HTTP worker endpoints only. The workflow must not use n8n Execute Command and must not become the durable queue state store.
+- [ ] Authority Manager **Inicio** shows derivative queue status as a real dashboard element: pending count, failed/retryable count, oldest item age, affected article, impacted channel, and provider/config health cue.
+- [ ] Dashboard queue actions must be functional. Primary actions open the exact queue item or management drawer with context already applied; they must not route to blank pages or generic screens without next steps.
+- [ ] The queue management UI lets the operator inspect evidence, retry now, resume missing work, cancel eligible work, acknowledge non-actionable failures, or open provider configuration/health depending on backend eligibility.
+- [ ] Queue UI copy is Spanish-first and concise: **Qué pasó**, **Por qué importa**, **Qué hacer ahora**, with raw provider codes only inside diagnostics.
+- [ ] Queue work appears in Article detail so an article can clearly show **Blog publicado** while **LinkedIn/X derivados pendientes o fallidos** remains unresolved.
+- [ ] Queue work that affects scheduling must surface in Calendar only as a clear pending/failed derivative condition; it must not create fake scheduled events before schedule metadata exists.
+- [ ] Queue data is operational evidence only. The dashboard must not treat queue counts or generated derivatives as follower growth, engagement, reach, clicks, or effectiveness.
+- [ ] Dry-run/preview mode must show planned queue effects and retry eligibility without mutating queue state, writing artifacts, calling providers, or scheduling derivatives.
+- [ ] Real retry/resume/cancel actions must use the existing authenticated operator mutation path and preserve Google/public-console/private-worker topology.
+- [ ] The implementation must include backend tests for failure classification, retry/backoff eligibility, partial-success preservation, idempotent retry, non-recoverable failure handling, no secret rendering, no duplicate artifacts/schedules/publishes, and n8n HTTP-only compatibility.
+- [ ] The implementation must include frontend tests for dashboard queue visibility, queue drawer/detail, retry/resume/cancel/acknowledge actions, article-detail queue state, Spanish copy, diagnostics disclosure, mobile layout, and no broken routes.
+- [ ] Evidence includes OpenSpec strict validation, focused backend/frontend tests, build, and an operator walkthrough using a simulated `deepseek_empty_response` followed by a successful retry that completes missing derivatives without republishing the blog.

@@ -252,7 +252,7 @@ Use this checklist to track business progress. Mark items only when the stated b
     - [x] Story accepted — operator-accepted 2026-07-17
     - Operator policy: [linkedin-preview-fallback-policy.md](../operations/linkedin-preview-fallback-policy.md)
   - [x] All user stories completed
-  - [x] Backlog item business outcome validated — published posts carry correct scraped inputs; rendering behavior observed and reacted to per policy (v1 text post renders no card — accepted; `content.article` deferred)
+  - [x] Backlog item business outcome validated — published posts carry correct scraped inputs; rendering behavior observed and reacted to per policy (v1 text post rendered no card). Corrective implementation added after acceptance: available preview metadata now publishes through explicit REST Posts API `content.article` with a LinkedIn Images API thumbnail upload, and fails closed if the image cannot be read or uploaded instead of silently publishing text-only.
   - [x] Backlog item closed — 2026-07-17
 
 - [x] **BL-032 — Turn the LinkedIn Console Into an Operator Control Center**
@@ -1059,7 +1059,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [ ] **BL-038 — Modernize Silverman Authority Manager Into a Real Operational Console**
   - Business outcome: Operators can use Authority Manager as a modern administration product for articles, LinkedIn publications, calendar, AI drafts, backlog, recovery, and system health without raw backend terminology as the primary experience.
-  - Status: **Open — only US-113 remains active.** US-106–US-112 are Story accepted by operator as the completed console modernization base. **US-113 implemented (pytest + Vitest); Story accepted pending operator walkthrough** for console-driven Markdown article upload using the existing Flow A ready path.
+  - Status: **Open — US-113 pending operator acceptance.** US-106–US-112 and US-114–US-116 are Story accepted by operator as the completed console modernization base. **US-113 implemented (pytest + Vitest); Story accepted pending operator walkthrough** for console-driven Markdown article upload using the existing Flow A ready path. **US-114 Story accepted — operator-accepted 2026-08-12** for operational UX clarity and responsive redesign, including the US-113 upload/process-now feature and safe recovery of failed LinkedIn publication items. **US-115 Story accepted — operator-accepted 2026-08-12** for campaign-level LinkedIn schedule repair from Calendar/Event details (`POST /repair-linkedin-campaign-schedule`, dry-run default; deployed 2026-08-12 `BUILD_REVISION=1786541857`; private-hop repair POST returns worker auth `401` instead of nginx `405`). **US-116 Story accepted — operator-accepted 2026-08-12** adds compact Spanish-first operator UX without backend rule changes, X/Twitter publishing, or effectiveness analytics dashboards.
   - Sprint guardrail: each US must improve a real operator decision/action and include UX evidence; “looks better” alone is not acceptance.
   - [x] **US-106 — Reframe Navigation and Operator Language**
     - [x] Story reviewed
@@ -1086,9 +1086,33 @@ Use this checklist to track business progress. Mark items only when the stated b
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
     - [x] Work started
-    - [x] Business outcome demonstrated — automated evidence (pytest + Vitest); operator walkthrough still required for Story accepted
+    - [x] Business outcome demonstrated — automated evidence (pytest + Vitest), including safe console-only frontmatter completion for uploads that omit inferable metadata/image; operator walkthrough still required for Story accepted
     - [ ] Acceptance criteria validated — pending operator walkthrough
     - [ ] Story accepted
+  - [x] **US-114 — Redesign Authority Manager for Clear Responsive Operations**
+    - [x] Story drafted
+    - [x] Story approved by operator — operator requested apply
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — Vitest `us114.operational-ux-redesign.test.tsx` + full frontend suite + build + public UI deploy; redeploy 2026-08-09T11:35:22Z passed worker verification and public private-hop `/queue-linkedin-publication` no longer returns 405; active recovery-assistance adjustment adds failed LinkedIn draft evidence, public URL, manual attestation, and safe requeue coverage
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-12
+    - [x] Story accepted — operator-accepted 2026-08-12
+  - [x] **US-115 — Repair Blocked LinkedIn Campaign Schedule From Authority Manager**
+    - [x] Story drafted
+    - [x] Story approved by operator — operator requested implementation
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — backend repair endpoint + EventModal **Reparar programación** action; pytest `tests/test_linkedin_campaign_schedule_repair.py`; Vitest `us115.repair-campaign-schedule.test.ts` + private-hop `us099.front-only-private-hop.test.tsx`; build + OpenSpec strict validation; LAN deploy 2026-08-12 `OVERALL: PASS`
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-12
+    - [x] Story accepted — operator-accepted 2026-08-12
+  - [x] **US-116 — Compact Spanish Operator Console UX**
+    - [x] Story drafted
+    - [x] Story approved by operator — operator requested “adelante con 1”
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — compact Spanish-first frontend UX implemented; focused US-116 Vitest coverage; full frontend Vitest suite; `npm run build`; OpenSpec strict validation; LAN deploy 2026-08-12 for operator walkthrough
+    - [x] Acceptance criteria validated — operator-accepted 2026-08-12
+    - [x] Story accepted — operator-accepted 2026-08-12
   - [x] **US-109 — Expose Recovery Center for Stuck or Incomplete Articles**
     - [x] Story reviewed
     - [x] Acceptance criteria agreed
@@ -1117,6 +1141,126 @@ Use this checklist to track business progress. Mark items only when the stated b
     - [x] Business outcome demonstrated
     - [x] Acceptance criteria validated — operator-accepted 2026-08-05
     - [x] Story accepted — operator-accepted 2026-08-05
+  - [ ] All user stories completed
+  - [ ] Backlog item business outcome validated
+  - [ ] Backlog item closed
+
+- [ ] **BL-039 — Publish Article Derivatives to X From Authority Manager**
+  - Business outcome: Operators can generate 4 blog-derived X posts with 4 generated images, schedule them in Silverman, publish due posts through Buffer, and recover failures with traceable provider evidence and without confusing X with LinkedIn.
+  - Status: **Open — US-117 deployed; pending Buffer credential and operator publish validation.** OpenSpec change `add-x-publication-channel-us-117` is active. LAN deploy 2026-08-12 `BUILD_REVISION=1786575987` rebuilt worker/UI; deploy verification passed; OpenAPI exposes X routes. Requires Buffer API credentials and Buffer X channel/account configuration before real publish validation. 2026-08-13 follow-up adds dedicated MinIO-backed public X image gateway shape (`x-assets.silverman.pro` → host `8012`, bucket `silverman-x-public`) so Buffer can read generated images without exposing MinIO or the worker API.
+  - [ ] **US-117 — Add Buffer-backed X Publication Channel for Flow A Articles**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Local implementation completed
+    - [x] Deployed to LAN worker/UI
+    - [ ] Business outcome demonstrated against deployed Buffer/X configuration
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] All user stories completed
+  - [ ] Backlog item business outcome validated
+  - [ ] Backlog item closed
+
+- [ ] **BL-040 — Tailwind Operational Control Center and Visual System**
+  - Business outcome: Operators use Authority Manager as a coherent dark control center for Blog, LinkedIn, X, AI drafts, reserve/backlog, system health, alarms, and effectiveness readiness, built on Tailwind with no residual handcrafted CSS debt on migrated surfaces.
+  - Status: **Open — stories drafted; implementation in progress.** OpenSpec changes `modernize-authority-manager-tailwind-control-center-us-118-126` and `add-calendar-drag-drop-reschedule-us-128`.
+  - Guardrail: every migrated surface must use Tailwind/open-source UI primitives, remove or retire its legacy competing CSS/layout path, pass responsive visual checks, and avoid blank/broken navigation.
+  - [ ] **US-118 — Establish Tailwind Visual System and Migration Guardrails**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — Tailwind config/PostCSS, shared tokens, reusable UI primitives, README guidance, visual-system audit, focused Vitest, and production build pass locally
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-119 — Replace Shell Navigation and Global Layout With a Responsive Tailwind App Frame**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — AppShell, PrimaryNav, AccountMenu, and ConfigBlockedScreen migrated to Tailwind classes with focused US-119 tests and visual-system audit guard
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-120 — Rebuild Inicio as an Operational Intelligence Dashboard**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — Inicio migrated to Tailwind dashboard grid with health, coverage, channel activity, priority/risk actions, upcoming items, and honest effectiveness unavailable state
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-121 — Add Evidence-backed Social Effectiveness Metrics Readiness**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — metrics readiness model and dashboard panel distinguish unavailable/manual/API-limited metrics from measured zero; schedule is not treated as performance
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-122 — Make Alarms Actionable With Repair, Generate, Correct, and DeepSeek-assisted Suggestions**
+    - [x] Story drafted
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-123 — Rebuild Calendar as the Unified Tailwind Planning Surface**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — shared FullCalendar Standard (MIT) Week/Month adapter, compact command row, side navigation controls, Spanish copy cleanup, dense Month chips with hover/modal detail, native tooltip suppression, and focused US-123 test/build pass locally
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+- [-] **US-128 — Add Guarded Calendar Drag-and-Drop Rescheduling**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — first guarded move slice: eligible FullCalendar items can be dragged to propose a new slot, the calendar reverts visual position until confirmation, and the shared Spanish ScheduleEditor opens with the proposed local time. Explicit **Mover** remains available for mobile/keyboard/non-drag operation.
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [-] **US-124 — Rebuild Artículos and Markdown Upload as Dense Tailwind Workflows**
+    - [x] Story drafted
+    - [x] Story reviewed
+    - [x] Acceptance criteria agreed
+    - [x] Work started
+    - [x] Business outcome demonstrated — first dense Tailwind slice: Artículos now uses a compact list/detail workflow, shows Blog/LinkedIn/X status distinctly, moves long technical IDs behind diagnostics, and the Markdown upload flow is a modal/stepper with Spanish-first validation/result messages while preserving US-113 safety behavior.
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-125 — Rebuild Borradores IA, Reserva, and Sistema as Purposeful Control Surfaces**
+    - [x] Story drafted
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] **US-126 — Enforce Link Integrity, Responsive QA, and Legacy CSS Removal**
+    - [x] Story drafted
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
+  - [ ] All user stories completed
+  - [ ] Backlog item business outcome validated
+  - [ ] Backlog item closed
+
+- [ ] **BL-041 — Operate AI Derivative Generation as a Visible Queue**
+  - Business outcome: Operators can see and manage AI derivative-generation work from Authority Manager, including failed/retryable DeepSeek or image-provider work after the blog is already live, without SSH or blind full reprocessing.
+  - Status: **Open — US-127 drafted; implementation not started.** OpenSpec change `add-ai-derivative-generation-queue-us-127`.
+  - [ ] **US-127 — Add Visible AI Derivative Queue With Safe Retry and Console Management**
+    - [x] Story drafted
+    - [ ] Story reviewed
+    - [ ] Acceptance criteria agreed
+    - [ ] Work started
+    - [ ] Business outcome demonstrated
+    - [ ] Acceptance criteria validated
+    - [ ] Story accepted
   - [ ] All user stories completed
   - [ ] Backlog item business outcome validated
   - [ ] Backlog item closed

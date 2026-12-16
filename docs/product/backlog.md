@@ -167,7 +167,7 @@ This backlog describes the outstanding business and operational capabilities req
 
 **Completion outcome:** Published LinkedIn posts display the intended article preview.
 
-**Status:** Closed 2026-07-17 after US-023, US-024, and US-025 operational demonstration and acceptance. Inputs LinkedIn scrapes are verified correct (`POST /validate-linkedin-article-preview`, live OG remediation `silverberdi.github.io` `e4d10de`); rendering behavior observed on a real post (`preview_not_rendered_post_format` — the v1 text post renders no article card); fallback reaction executed per policy (`fallback_accept_rendering`, `fallback_format_change_deferred`). An explicit article post format (`content.article`) remains a named deferred future-change candidate requiring its own OpenSpec change. Evidence: [us-023](../operations/us-023-linkedin-preview-input-validation-2026-07-17.md), [us-024 blocked](../operations/us-024-preview-confirmation-blocked-2026-07-17.md), [us-024 post-publish](../operations/us-024-preview-confirmation-keep-contracts-boring-2026-07-17.md), [us-025 decision](../operations/us-025-preview-fallback-decision-keep-contracts-boring-2026-07-17.md).
+**Status:** Closed 2026-07-17 after US-023, US-024, and US-025 operational demonstration and acceptance. Inputs LinkedIn scrapes are verified correct (`POST /validate-linkedin-article-preview`, live OG remediation `silverberdi.github.io` `e4d10de`); rendering behavior observed on a real post (`preview_not_rendered_post_format` — the v1 text post renders no article card); fallback reaction executed per policy (`fallback_accept_rendering`, `fallback_format_change_deferred`). Corrective implementation added after acceptance: when preview metadata is `available`, real publication now uploads the preview image through LinkedIn Images API and creates a REST Posts API article payload with explicit `content.article.source/title/description/thumbnail`; if the image cannot be read or uploaded, publication fails closed instead of silently downgrading to a text-only post. Evidence: [us-023](../operations/us-023-linkedin-preview-input-validation-2026-07-17.md), [us-024 blocked](../operations/us-024-preview-confirmation-blocked-2026-07-17.md), [us-024 post-publish](../operations/us-024-preview-confirmation-keep-contracts-boring-2026-07-17.md), [us-025 decision](../operations/us-025-preview-fallback-decision-keep-contracts-boring-2026-07-17.md); corrective test evidence: `tests/test_linkedin_publication.py`, `tests/test_linkedin_package_generation.py`, `tests/test_linkedin_preview_validation.py`.
 
 ### BL-032 — Turn the LinkedIn Console Into an Operator Control Center
 
@@ -783,25 +783,135 @@ US-103 → US-104 → US-105
 - Add an operational **Inicio / Action Inbox** that prioritizes what needs attention now: blocked/failing publications, AI drafts waiting approval, calendar gaps, stale/incomplete articles, LinkedIn connection issues, and hidden critical items.
 - Add an **Artículos** administration area that treats each Flow A campaign as the technical record for one article/blog post, showing pipeline status, derived LinkedIn publications, schedule health, and next actions without forcing raw metadata inspection.
 - Add a controlled **Markdown article upload** path inside Authority Manager so an operator can submit one `.md` article, validate it, optionally leave it in Flow A ready intake, or execute the existing Flow A ready path immediately without filesystem access.
+- Redesign the operational UX around clear problem solving: modern chunks/sections, badges, severity states, modals/drawers, progress timelines, responsive layouts, and plain Spanish messages that explain what happened, why it matters, and what the operator can do next.
 - Add a **Recovery Center** that exposes existing incomplete-campaign/stale recovery capabilities in a safe, operator-facing way: inspect, resume, repair, clear stale execution claim when eligible, or cancel recovery.
 - Add **LinkedIn Health** so OAuth/token status, publish guard state, missing reauthorization, failed/blocked publication reasons, and last successful send are visible and actionable without confusing them with operator session expiry.
 - Improve the **Calendar** into a planning/control surface with month/week coexistence, selected-day agenda, quick action access, density/cadence/sequence warnings, and clear distinction between blog published, scheduled LinkedIn, waiting to send, and live on LinkedIn.
+- Add **Reparar programación** for blocked LinkedIn article/campaign schedules so the operator can preview and apply a strategy-aligned repair that reorganizes remaining pending publications instead of manually fixing each blocker.
+- Tighten the existing console UX so primary chrome is Spanish-first, operational messages are concise by default, desktop controls are compact, and detail/diagnostics use progressive disclosure instead of overwhelming first view.
 - Promote **Drafts IA** and **Backlog** from hidden secondary Tools into first-class work areas with list/detail workflows and clear relationship to the calendar.
 - Keep dark theme and modern SaaS/product UX as an acceptance constraint, not a cosmetic afterthought.
 - Preserve current control-center capabilities from BL-032 / BL-036 / BL-037 and avoid backend rewrites unless a US explicitly requires a small additive endpoint.
 
 **Completion outcome:** An operator can open the public Authority Manager from phone or laptop, understand the editorial operation in less than a minute, see what needs action first, administer articles and LinkedIn publications, recover stuck work, approve AI drafts, manage backlog, and verify system health without SSH, raw JSON, or backend terminology as the primary experience.
 
-**Stories:** US-106, US-107, US-108, US-113, US-109, US-110, US-111, US-112.
+**Stories:** US-106, US-107, US-108, US-113, US-114, US-115, US-116, US-109, US-110, US-111, US-112.
 
 **Apply order (OpenSpec):**
 
 ```text
-US-106 → US-107 → US-108 → US-113 → US-110 → US-109 → US-111 → US-112
+US-106 → US-107 → US-108 → US-113 → US-114 → US-115 → US-116 → US-110 → US-109 → US-111 → US-112
 ```
 
 **Sprint guidance:** These stories belong to one sprint but MUST remain individually verifiable. OpenSpec changes may implement them sequentially or in a coordinated branch, but no story is accepted solely because the console “looks better.” Each story must demonstrate a specific operator decision or administrative action that became clearer, faster, or newly possible.
 
-**Status:** **Open — only US-113 remains active.** US-106–US-112 are Story accepted by operator as the completed console modernization base. **US-113 implemented (pytest + Vitest); Story accepted pending operator walkthrough** for console-driven Markdown ingest using the existing Flow A ready path. OpenSpec change `upload-and-execute-markdown-article-from-authority-manager-us-113`. BL-038 remains open until US-113 is Story accepted.
+**Status:** **Open — US-113 pending operator acceptance.** US-106–US-112 and US-114–US-116 are Story accepted by operator as the completed console modernization base. **US-113 implemented (pytest + Vitest); Story accepted pending operator walkthrough** for console-driven Markdown ingest using the existing Flow A ready path, including safe console-only completion of inferable frontmatter before Flow A validation (no uploaded images and no operational inference labels written into Markdown/blog/LinkedIn). OpenSpec archive `2026-08-05-upload-and-execute-markdown-article-from-authority-manager-us-113`. **US-114 Story accepted — operator-accepted 2026-08-12** for operational UX clarity and responsive redesign, including the new Markdown upload/process-now feature and failed LinkedIn recovery assistance. OpenSpec archive `2026-08-12-redesign-authority-manager-clear-responsive-operations-us-114`. **US-115 Story accepted — operator-accepted 2026-08-12** for campaign-level LinkedIn schedule repair from Calendar/Event details. Evidence: pytest `tests/test_linkedin_campaign_schedule_repair.py`; Vitest `us115.repair-campaign-schedule.test.ts` + private-hop regression `us099.front-only-private-hop.test.tsx`; `npm run build`; OpenSpec strict validation; LAN deploy 2026-08-12 `BUILD_REVISION=1786541857`, worker verification `OVERALL: PASS`, OpenAPI path present, UI private-hop `POST /repair-linkedin-campaign-schedule` returns worker auth `401` instead of nginx `405`. OpenSpec archive `2026-08-12-repair-blocked-linkedin-campaign-schedule-us-115`. **US-116 Story accepted — operator-accepted 2026-08-12** adds compact Spanish-first operator UX over the existing console: Spanish primary chrome, concise operational messages, dense controls, and progressive diagnostics without adding X publishing, analytics/effectiveness dashboards, or backend rule changes. Evidence: focused US-116 Vitest coverage, full frontend Vitest suite, `npm run build`, OpenSpec strict validation, and LAN deploy 2026-08-12 with UI assets `index-uPjm09bF.js` / `index-eEXOs28R.css`. OpenSpec archive `2026-08-12-compact-spanish-operator-console-ux-us-116`. BL-038 remains open until US-113 is Story accepted.
 
-**Depends on / aligns with:** Builds on BL-035 public Google-authenticated console, BL-036 shell polish, BL-037 freshness/blocker diagnosis, BL-032 LinkedIn control center, BL-012 incomplete-campaign recovery, BL-020 backlog, BL-016–BL-019 Flow B, and the existing Flow A ready/intake path. Does **not** reopen closed BLs. Does **not** rename backend `campaign_id`, mutate publication enablement, change cadence/sequence rules, expose the worker API publicly, introduce n8n Execute Command, create a second ingest pipeline, accept uploaded images, or replace React solely for aesthetics.
+**Depends on / aligns with:** Builds on BL-035 public Google-authenticated console, BL-036 shell polish, BL-037 freshness/blocker diagnosis, BL-032 LinkedIn control center, BL-012 incomplete-campaign recovery, BL-020 backlog, BL-016–BL-019 Flow B, and the existing Flow A ready/intake path. Does **not** reopen closed BLs. Does **not** rename backend `campaign_id`, mutate publication enablement, change cadence/sequence rules, expose the worker API publicly, introduce n8n Execute Command, create a second ingest pipeline, accept uploaded images, implement X/Twitter publishing, implement effectiveness analytics dashboards, or replace React solely for aesthetics.
+
+### BL-039 — Publish Article Derivatives to X From Authority Manager
+
+**Priority:** Next — start after BL-038 US-113 operational acceptance or in parallel only as a documented, isolated OpenSpec change.
+
+**Business need:** Silverman already turns one blog article into scheduled LinkedIn publications. The operator now needs a controlled X/Twitter channel, published through Buffer, so each published article can also produce short-form X posts without manually copying drafts, losing traceability, depending on Buffer as the scheduling source of truth, or mixing X state with LinkedIn state.
+
+**Expected outcomes:**
+
+- Generate **4** X-ready short posts per Flow A article using the existing article/public URL context and strategy-specific prompts.
+- Generate one unique image per X post using the existing Silverman image-generation workflow/provider; this story does not search, scrape, or select existing stock images.
+- Keep X as a separate channel with its own drafts, Silverman-owned schedule, Buffer publish provider, publish guard, credentials, provider evidence, retry/recovery rules, and console actions.
+- Show X items in Authority Manager Calendar and Article detail alongside LinkedIn without implying they are LinkedIn variants.
+- Support preview/dry-run before creating X drafts or schedules.
+- Allow the operator to review/edit when needed, schedule/reschedule, cancel, publish now when eligible, and recover failed X posts from the console, without requiring an extra approval gate before normal scheduled publication.
+- Preserve Flow A blog and LinkedIn behavior. X publishing must not block blog publication or LinkedIn scheduling unless a future story explicitly changes the campaign policy.
+- Keep independent/non-blog X micro-posts out of this story; evaluate them after blog-derived X publication is working.
+
+**Completion outcome:** After a blog article is published or processed through Flow A, the operator can generate and manage X posts from Authority Manager with clear status, schedule, evidence, and recovery, without SSH/manual copying and without confusing X with LinkedIn.
+
+**Stories:** US-117.
+
+**Apply order (OpenSpec):**
+
+```text
+US-117
+```
+
+**Status:** **Open — proposal drafted; implementation not started.** OpenSpec change `add-x-publication-channel-us-117`.
+
+**Depends on / aligns with:** Builds on Flow A article metadata, BL-038 Authority Manager UX, existing schedule/cadence honesty, LinkedIn publication evidence patterns, the existing image-generation workflow/provider, Buffer API credentials supplied by the operator, and BL-022/BL-023 metrics definitions. Buffer is the v1 X publication provider only; Silverman remains the schedule source of truth and sends due posts to Buffer as publish-now work. Does **not** scrape X, does **not** reuse LinkedIn OAuth, does **not** publish through browser automation, does **not** store scheduled X work primarily in Buffer's queue, does **not** mix X evidence into LinkedIn metadata, does **not** create independent/non-blog X micro-posts, and does **not** add effectiveness analytics dashboards in this story.
+
+### BL-040 — Tailwind Operational Control Center and Visual System
+
+**Priority:** Immediate / next UX platform sprint (operator 2026-08-13). Start after the current US-117 Buffer/X validation work is stable enough to avoid confusing UI migration defects with provider/publish defects.
+
+**Business need:** Authority Manager is becoming the operations center for Silverman's digital brand, but the current UI still behaves like an accumulated set of screens: inconsistent layout, duplicated navigation concepts, fragile handcrafted CSS, unclear alarm routing, broken or non-functional links, uneven Spanish/English copy, weak dashboard value, and poor use of screen space. The console must become a coherent dark control center built on a modern React + Tailwind foundation, with reusable open-source UI primitives, operational intelligence, and zero leftover CSS debt for every migrated surface.
+
+**Sprint objective:** Rebuild the operator experience incrementally and rigorously, screen by screen, using Tailwind as the visual system and treating UX, navigation, data density, responsiveness, and actionable operations as acceptance criteria rather than polish.
+
+**Expected outcomes:**
+
+- Establish Tailwind CSS as the approved visual-system layer for the React + TypeScript + Vite console, with open-source/free component primitives and open-source icons. Paid UI components or paid design kits are not allowed.
+- Replace the current ad-hoc layout/CSS for migrated surfaces with documented Tailwind tokens, reusable layout primitives, responsive grids, cards, badges, modals/drawers, data grids/tables, progress bars, charts, skeleton/loading states, empty states, and alert/action patterns.
+- Apply a **zero-debt migration rule**: when a surface is migrated, its old competing CSS/layout path must be removed or isolated as dead-code-free fallback; no permanent dual system is accepted.
+- Redesign the global shell into one coherent branded top navigation that uses width well, remains responsive on phone/tablet/laptop, and does not duplicate menu concepts or hide key operations behind unclear controls.
+- Turn **Inicio** into a real dashboard: a first-screen visual control center that shows health, activity, upcoming work, risk, publication coverage, channel breakdown, and effectiveness readiness for Blog, LinkedIn, and X.
+- Prepare the dashboard to analyze follower growth, publication interaction, engagement/effectiveness, and content/channel trends using only evidenced data. Unknown/unavailable metrics must be labeled honestly; the UI must not invent reach, followers, engagement, or effectiveness.
+- Make operational alarms actionable. Alerts must explain what happened, why it matters, and what the operator can do, then route to a functional repair/correct/move/generate workflow or clearly state what permission/configuration is missing.
+- Add DeepSeek-assisted suggestions only as bounded operator assistance: suggest actions, draft repairs, or generate content when explicitly requested/confirmed by the operator; do not auto-mutate schedules/content/publishing without approval.
+- Modernize Calendar as the planning/control surface for Blog, LinkedIn, and X using Tailwind components: compact month/week controls, side controls, agenda drawers/modals, clear channel badges, status density, no explanatory filler text that wastes space, and guarded move/reschedule interactions where safe.
+- Modernize Artículos, Borradores IA, Reserva, and Sistema so each page has a distinct operational purpose, dense useful layouts, clear next actions, and no blank/broken destinations.
+- Remove the separate LinkedIn top-level screen if it does not provide differentiated value; LinkedIn operations should live in Calendar, Artículos, Dashboard, and Sistema/Health unless a future US defines a distinct LinkedIn-only operator job.
+- Review all navigation, action links, deep links, buttons, and empty states. There must be no links to blank pages, inactive shells, or routes without functional operator value.
+- Use Spanish-first operator copy consistently across primary UI surfaces. Provider/API names may appear in diagnostics only when useful.
+- Preserve dark theme, Google-authenticated public-console readiness, private worker API topology, existing Flow A/B/LinkedIn/X business logic, dry-run/commit honesty, and publication guards.
+
+**Completion outcome:** An operator can open Authority Manager from laptop or phone and immediately understand the full brand operation: what is scheduled, what published, which channels are healthy, where risk exists, which actions are recommended, and how to act without broken links, raw backend language, or fragile layouts.
+
+**Stories:** US-118, US-119, US-120, US-121, US-122, US-123, US-128, US-124, US-125, US-126.
+
+**Apply order (OpenSpec):**
+
+```text
+US-118 → US-119 → US-120 → US-121 → US-122 → US-123 → US-128 → US-124 → US-125 → US-126
+```
+
+**Sprint guidance:** This is intentionally more than “make it pretty.” Each story must close debt for its own surface. A story is not accepted unless the migrated surface has Tailwind-based layout, responsive evidence, no clipped text, no broken destinations, useful Spanish operator copy, and tests/screenshots proving that the result works as a control-center page. Implementations may be incremental, but they must not leave a second unmanaged design system behind.
+
+**Status:** **Open — stories drafted; implementation in progress.** OpenSpec changes `modernize-authority-manager-tailwind-control-center-us-118-126` and `add-calendar-drag-drop-reschedule-us-128`.
+
+**Depends on / aligns with:** Builds on BL-035 public Google auth, BL-038 operational console concepts, BL-039 X channel visibility, BL-022/BL-023 metric definitions, Flow A/B operations, LinkedIn Health, Recovery Center, and existing schedule/calendar endpoints. Does **not** replace React/Vite, does **not** introduce paid components, does **not** scrape social networks, does **not** expose the worker API publicly, does **not** change publication rules by visual migration alone, and does **not** allow visual/dashboard metrics to claim unevidenced performance.
+
+### BL-041 — Operate AI Derivative Generation as a Visible Queue
+
+**Priority:** Immediate reliability follow-up (operator 2026-08-13) — after Flow A manual execution exposed a DeepSeek empty-response failure that left the blog published but social derivatives incomplete.
+
+**Business need:** Flow A can publish the blog successfully and then fail while generating downstream social derivatives. Today that failure appears as a technical endpoint failure or a vague dashboard risk, forcing the operator to ask what happened and whether the article is safe. The console must show this as a real operational queue: what work is pending, what provider failed, what has already succeeded, what can be retried safely, and what requires operator action.
+
+**Expected outcomes:**
+
+- Track AI derivative-generation work as visible queue items associated with an article/campaign, including LinkedIn package generation, X draft/image generation, and future AI-generated derivatives that are approved by later stories.
+- Distinguish source publication state from derivative state: **Blog publicado** can be true while **derivados sociales pendientes/fallidos** remains unresolved.
+- Classify provider failures clearly: timeout, empty provider response, unavailable provider, rate limit, invalid request, auth/config missing, insufficient balance, and unknown failure.
+- Retry only recoverable failures with bounded attempts, backoff, and attempt history. Non-recoverable auth/config/request failures must fail closed with a clear next step.
+- Preserve partial success. If some variants/posts/images were generated, the system must persist them and retry only missing or failed derivative work when possible.
+- Expose the queue on **Inicio** as a dashboard control surface: queue depth, oldest pending item, failed/retryable items, provider health impact, and a primary action that opens the exact queue item.
+- Provide a dedicated console workflow to inspect, retry, cancel, resume, or acknowledge queue items according to safe backend rules.
+- Make queue actions Spanish-first and operator-readable: **Qué pasó**, **Por qué importa**, **Qué hacer ahora**, plus diagnostics disclosure for raw provider codes.
+- Keep dry-run/commit honesty. Preview must not write queue changes; real retry/resume must require the existing mutation/auth path.
+- Avoid duplicate derivatives, duplicate schedules, duplicate blog publication, or duplicate social publishing during retries.
+- Keep n8n orchestration HTTP-based. n8n may observe/trigger documented worker endpoints, but must not use Execute Command or become the queue state store.
+- Keep the dashboard honest: queue data is operational state, not social effectiveness or engagement evidence.
+
+**Completion outcome:** When DeepSeek/ComfyUI/Buffer or another derivative provider fails after a blog article is published, the operator sees the incomplete work in the dashboard, understands exactly what is pending or failed, and can safely retry/resume/cancel from the console without SSH, raw JSON, or reprocessing the whole article blindly.
+
+**Stories:** US-127.
+
+**Apply order (OpenSpec):**
+
+```text
+US-127
+```
+
+**Status:** **Open — story drafted; implementation not started.** OpenSpec change `add-ai-derivative-generation-queue-us-127`.
+
+**Depends on / aligns with:** Builds on Flow A lifecycle, DeepSeek LinkedIn generation, LinkedIn package generation, X publication channel US-117, Recovery Center, BL-040 dashboard/alarm modernization, and n8n HTTP orchestration. Does **not** change blog publication rules, does **not** create mandatory manual approval for normal derivatives, does **not** auto-publish social posts from AI generation, does **not** bypass publication guards, and does **not** treat queue success as effectiveness/performance evidence.
