@@ -3000,12 +3000,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         body: GenerateXDistributionRequest,
         _auth: None = Depends(require_api_key),
     ) -> dict:
+        deepseek_load = load_deepseek_settings(dict(os.environ))
+        deepseek_settings = (
+            deepseek_load.settings
+            if deepseek_load.settings is not None
+            and deepseek_load.settings.is_configured
+            and not deepseek_load.config_invalid
+            else None
+        )
         result = generate_x_distribution(
             settings.base_path,
             campaign_id=body.campaign_id,
             dry_run=body.dry_run,
             start_at_utc=body.start_at_utc,
             environ=os.environ,
+            generate_content=generate_linkedin_draft_content,
+            deepseek_settings=deepseek_settings,
         )
         logger.info(
             "generate-x-distribution status=%s campaign_id=%s dry_run=%s posts=%s",

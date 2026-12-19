@@ -20,6 +20,8 @@
 - [x] Ensure image-provider timeout after blog publication does not make X distribution invisible: schedule with marked blog-image fallback and preserve the image error code for later recovery.
 - [x] Ensure Silverman remains the X schedule source of truth and Buffer is not used as the future schedule queue.
 - [x] Add backend pytest coverage for all X channel contracts and no-secret rendering/logging.
+- [x] Replace Spanish template drafts with English-only, article-grounded X generation and reject mixed-language/generic output before persistence.
+- [x] Add focused tests for exact four-post parsing, English-language guardrails, generic-copy rejection, and distinct post validation.
 
 ## 3. Frontend
 

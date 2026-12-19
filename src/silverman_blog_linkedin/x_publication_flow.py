@@ -49,6 +49,12 @@ from silverman_blog_linkedin.x_publication_config import (
     XPublicationSettingsLoadResult,
     load_x_publication_settings,
 )
+from silverman_blog_linkedin.x_prompt import (
+    X_TEXT_GENERATION_FAILED,
+    build_x_chat_messages,
+    parse_x_generation,
+    validate_x_text_quality,
+)
 from silverman_blog_linkedin.x_public_assets import (
     X_PUBLIC_ASSET_CONFIG_INVALID,
     XPublicAssetUploadResult,
@@ -276,13 +282,13 @@ def _planned_schedule(now: datetime, start_at_utc: str | None) -> list[str]:
 
 def _default_x_texts(title: str, description: str, public_url: str) -> list[str]:
     seeds = [
-        f"{title}: una idea para revisar con calma. {public_url}",
-        f"Una arquitectura sana no solo resuelve hoy; deja claro que podria cambiar manana. {public_url}",
-        f"Si una decision tecnica solo funciona cuando nadie la cuestiona, probablemente todavia no es arquitectura. {public_url}",
-        f"Nuevo articulo: {title}. Lectura breve para equipos que quieren decidir mejor. {public_url}",
+        f"The useful question behind {title}: what decision becomes cheaper when the boundary is explicit? {public_url}",
+        f"A common architecture shortcut solves today's symptom and creates tomorrow's ownership problem. That trade-off deserves a name. {public_url}",
+        f"A practical test for {title}: can the team explain the failure mode before choosing the tool? If not, the design is premature. {public_url}",
+        f"The strongest architecture move in {title} is not adding complexity. It is making one constraint and one owner visible. {public_url}",
     ]
     if description:
-        seeds[1] = f"{description[:150].rstrip('.')} — y por eso importa. {public_url}"
+        seeds[1] = f"{description[:150].rstrip('.')} — the trade-off is where the architecture becomes real. {public_url}"
     return [_fit_x_text(text, public_url) for text in seeds]
 
 
@@ -493,6 +499,8 @@ def generate_x_distribution(
     start_at_utc: str | None = None,
     environ: Mapping[str, str] | None = None,
     comfyui_client: ComfyUIClientProtocol | None = None,
+    generate_content: Callable[[Any, list[dict[str, str]]], Any] | None = None,
+    deepseek_settings: Any | None = None,
 ) -> XGenerateDistributionResult:
     """Generate and schedule four X posts for a Flow A article."""
     try:
@@ -554,6 +562,36 @@ def generate_x_distribution(
     title = _title(campaign, frontmatter)
     description = _description(frontmatter, body)
     texts = _default_x_texts(title, description, public_url)
+    if not dry_run and generate_content is not None and deepseek_settings is not None:
+        generation = generate_content(
+            deepseek_settings,
+            build_x_chat_messages(title=title, description=description, body=body, url=public_url),
+        )
+        generated = parse_x_generation(getattr(generation, "content", None))
+        if generated is None:
+            return XGenerateDistributionResult(
+                status=STATUS_FAILED,
+                campaign_id=campaign_id,
+                dry_run=dry_run,
+                errors=[X_TEXT_GENERATION_FAILED],
+            )
+        quality_error = validate_x_text_quality(generated, public_url, X_MAX_CHARS)
+        if quality_error:
+            return XGenerateDistributionResult(
+                status=STATUS_FAILED,
+                campaign_id=campaign_id,
+                dry_run=dry_run,
+                errors=[quality_error],
+            )
+        texts = [_fit_x_text(text, public_url) for text in generated]
+    quality_error = validate_x_text_quality(texts, public_url, X_MAX_CHARS)
+    if quality_error:
+        return XGenerateDistributionResult(
+            status=STATUS_FAILED,
+            campaign_id=campaign_id,
+            dry_run=dry_run,
+            errors=[quality_error],
+        )
     schedule = _planned_schedule(datetime.now(timezone.utc), start_at_utc)
     posts: list[dict[str, Any]] = []
     errors: list[str] = []

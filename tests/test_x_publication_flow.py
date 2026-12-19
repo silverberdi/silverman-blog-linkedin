@@ -28,6 +28,7 @@ from silverman_blog_linkedin.x_publication_flow import (
     reschedule_x_post,
     update_x_post_text,
 )
+from silverman_blog_linkedin.deepseek_client import DeepSeekGenerationResult
 from silverman_blog_linkedin.flow_a_schedule_visibility import get_flow_a_schedule_visibility
 from silverman_blog_linkedin.main import (
     GenerateXDistributionRequest,
@@ -131,6 +132,38 @@ def test_us117_generate_x_distribution_persists_four_posts_and_unique_images(tmp
     assert distribution["strategy"] == "flow_a_x_buffer_v1"
     assert len(distribution["posts"]) == 4
     assert (public_repo / "assets/images/x" / CAMPAIGN_ID / "angle-01-principle.png").is_file()
+
+
+def test_us117_real_generation_uses_english_article_grounded_text_callback(tmp_path: Path):
+    _write_campaign(tmp_path)
+    public_repo = _repo(tmp_path)
+    seen: list[list[dict[str, str]]] = []
+
+    def generate(_settings, messages):
+        seen.append(messages)
+        return DeepSeekGenerationResult(
+            content=json.dumps([
+                "Architecture gets easier to govern when ownership is explicit. " + "https://silverman.pro/test-article/",
+                "The shortcut is choosing a tool before naming the failure mode. That is how accidental complexity starts. " + "https://silverman.pro/test-article/",
+                "A useful design review asks which decision becomes cheaper after this boundary is introduced. " + "https://silverman.pro/test-article/",
+                "Good architecture makes one constraint visible and gives it one accountable owner. " + "https://silverman.pro/test-article/",
+            ]),
+            error_code=None,
+        )
+
+    result = generate_x_distribution(
+        tmp_path,
+        campaign_id=CAMPAIGN_ID,
+        dry_run=False,
+        environ={"SILVERMAN_COMFYUI_IMAGE_ENABLED": "true", "SILVERMAN_GITHUB_PAGES_REPO_PATH": str(public_repo)},
+        comfyui_client=FakeComfyUIClient(),
+        generate_content=generate,
+        deepseek_settings=object(),
+    )
+
+    assert result.status == "completed"
+    assert len(seen) == 1
+    assert "English only" in seen[0][0]["content"]
 
 
 def test_us117_generate_x_distribution_uses_minio_public_asset_gateway(

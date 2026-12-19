@@ -22,6 +22,8 @@ Draft generation MUST support preview/dry-run without mutation. Real generation 
 
 Generated X drafts MAY be reviewed or edited by the operator, but the normal Flow A-derived X path MUST be able to schedule and publish according to strategy without an additional approval action.
 
+Generated X drafts MUST be written in English for the public Silverman audience. The generation prompt MUST require concrete architecture judgment, trade-offs, failure modes, or delivery consequences grounded in the source article. Before a real draft is persisted or scheduled, the worker MUST reject output that contains detectable Spanish or mixed-language markers, generic engagement bait, repeated boilerplate, duplicate posts, or no substantive claim. A rejected set MUST remain unpublished and return an operator-readable validation error.
+
 Each X post SHOULD receive one generated image using the existing Silverman image-generation workflow/provider family. Images for the 4 posts of the same article SHOULD be distinct records and MUST NOT all reuse the same generated image when the provider succeeds. US-117 MUST NOT search for, scrape, download, or select existing stock images.
 
 If the image provider times out or is unavailable after the blog article is already published, the system MAY schedule the X posts with the article's public blog image as an explicit operational fallback so the X distribution remains visible and recoverable. The fallback MUST be marked in metadata with a warning equivalent to `x_image_fallback_blog_image`, MUST preserve the original image error code on each affected X post, and MUST NOT be presented as four successfully generated unique images.
