@@ -1,5 +1,6 @@
 import type {
   IntegrationFailureDto,
+  FailedLinkedInRecoveryDto,
   PendingSupervisionResponse,
   PendingSupervisionVariantDto,
   PublicationDisplayState,
@@ -25,6 +26,7 @@ export interface ScheduleEditorTarget {
   itemId: string;
   title: string | null;
   scheduledAtUtc: string | null;
+  proposedScheduledAtUtc?: string | null;
   scheduleEditable: boolean;
   scheduleEditBlockReason: string | null;
   campaignId: string | null;
@@ -86,6 +88,18 @@ export interface ScheduleItem {
   cadenceConflict: boolean;
   cadenceConflictCode: string | null;
   cadenceEarliestFeasibleAtUtc: string | null;
+  /** US-103 sequence-conflict projection from schedule-visibility. */
+  sequenceConflict: boolean;
+  sequenceConflictCode: string | null;
+  sequenceBlockingVariantId: string | null;
+  sequenceBlockReason: string | null;
+  failedRecovery: FailedLinkedInRecoveryDto | null;
+  xPostId: string | null;
+  xProvider: string | null;
+  xText: string | null;
+  xSourcePublicUrl: string | null;
+  xPublicImageUrl: string | null;
+  xBufferPostId: string | null;
   /** Actions only for pending LinkedIn supervision rows. */
   actions: ReadonlyArray<"edit" | "defer" | "cancel">;
   statusColor: string;
@@ -157,30 +171,34 @@ export const DUE_SOON_HOURS = 48;
 export const RECENTLY_PUBLISHED_DAYS = 7;
 
 /**
- * Operator-facing primary labels (US-083 / US-040M).
- * LinkedIn lifecycle: Scheduled / Waiting to send / Live on LinkedIn / Failed / Cancelled.
- * Blog completed stays verbally distinct from Live on LinkedIn.
+ * Operator-facing primary labels (US-083 / US-040M / US-106).
+ * LinkedIn lifecycle Spanish: Programada / En espera de envío / Publicada en LinkedIn /
+ * Fallida / Cancelada. Blog completed stays verbally distinct from Publicada en LinkedIn.
  */
 export const PUBLICATION_STATE_LABEL: Record<PublicationDisplayState, string> =
   {
-    planned: "Planned",
-    pending: "Scheduled",
-    queued: "Waiting to send",
-    published: "Live on LinkedIn",
-    completed: "Published on blog",
-    deferred: "Deferred",
-    cancelled: "Cancelled",
-    blocked: "Blocked",
-    failed: "Failed",
+    planned: "Planificada",
+    pending: "Programada",
+    queued: "En espera de envío",
+    published: "Publicada en LinkedIn",
+    completed: "Publicada en blog",
+    deferred: "Aplazada",
+    cancelled: "Cancelada",
+    blocked: "Bloqueada",
+    failed: "Fallida",
   };
 
 export function publicationStateLabel(
   state: PublicationDisplayState,
   linkedinApiPublished = false,
+  channel?: ScheduleChannel,
 ): string {
   // Blog completed must never become Live on LinkedIn via API-evidence override.
   if (state === "completed") {
     return PUBLICATION_STATE_LABEL.completed;
+  }
+  if (channel === "x" && state === "published") {
+    return "Publicada en X";
   }
   if (linkedinApiPublished || state === "published") {
     return PUBLICATION_STATE_LABEL.published;
@@ -189,7 +207,7 @@ export function publicationStateLabel(
 }
 
 /**
- * Short helper under status pills so Waiting to send / queued cannot be read as live.
+ * Short helper under status pills so En espera de envío / queued cannot be read as live.
  * Returns null when no extra helper is needed.
  */
 export function publicationStateHelper(
@@ -203,25 +221,37 @@ export function publicationStateHelper(
   const channel = options?.channel;
 
   if (channel === "blog" && state === "completed") {
-    return "Live on the blog site — not LinkedIn API published.";
+    return "Publicada en el blog — no es publicación LinkedIn API (not LinkedIn API published).";
+  }
+  if (channel === "x" && state === "published") {
+    return "Enviada a Buffer para X con evidencia de proveedor.";
+  }
+  if (channel === "x" && state === "pending") {
+    return "Programada en Silverman para X; Buffer solo la recibe cuando llegue la hora.";
+  }
+  if (channel === "x" && state === "blocked") {
+    return "Bloqueada para X: revisa credenciales/configuración de Buffer o imagen pública.";
   }
   if (state === "completed") {
-    return "Published on blog — not LinkedIn API published.";
+    return "Publicada en blog — no es publicación LinkedIn API (not LinkedIn API published).";
   }
   if (linkedinApiPublished || state === "published") {
-    return "Confirmed LinkedIn API publication evidence.";
+    return "Evidencia confirmada de publicación LinkedIn API.";
   }
   if (state === "queued") {
-    return "Authorized / waiting to send — not yet on LinkedIn (not LinkedIn API published).";
+    return "Autorizada / en espera de envío — aún no en LinkedIn (not yet on LinkedIn; not LinkedIn API published).";
   }
   if (state === "pending") {
-    return "Not yet authorized to send — not live on LinkedIn.";
+    return "Aún no autorizada para enviar — no publicada en LinkedIn (not live on LinkedIn).";
   }
   if (state === "failed") {
-    return "Did not go live on LinkedIn.";
+    return "No llegó a publicarse en LinkedIn (not live on LinkedIn).";
   }
   if (state === "cancelled") {
-    return "Will not send unless restored via reopen — not live on LinkedIn.";
+    return "No se enviará salvo reapertura — no publicada en LinkedIn (not live on LinkedIn).";
+  }
+  if (state === "blocked") {
+    return "Bloqueada — requiere atención; no publicada en LinkedIn (not live on LinkedIn).";
   }
   return null;
 }
@@ -377,7 +407,8 @@ export function normalizePendingSupervision(
 export function normalizeScheduleItem(
   row: ScheduleVisibilityItemDto,
 ): ScheduleItem {
-  const channel: ScheduleChannel = row.channel === "blog" ? "blog" : "linkedin";
+  const channel: ScheduleChannel =
+    row.channel === "blog" ? "blog" : row.channel === "x" ? "x" : "linkedin";
   const publicationState = asDisplayState(row.publication_state);
   const pendingLinkedIn =
     channel === "linkedin" &&
@@ -425,6 +456,48 @@ export function normalizeScheduleItem(
       typeof row.cadence_earliest_feasible_at_utc === "string" &&
       row.cadence_earliest_feasible_at_utc.trim()
         ? row.cadence_earliest_feasible_at_utc.trim()
+        : null,
+    sequenceConflict: row.sequence_conflict === true,
+    sequenceConflictCode:
+      typeof row.sequence_conflict_code === "string" &&
+      row.sequence_conflict_code.trim()
+        ? row.sequence_conflict_code.trim()
+        : null,
+    sequenceBlockingVariantId:
+      typeof row.sequence_blocking_variant_id === "string" &&
+      row.sequence_blocking_variant_id.trim()
+        ? row.sequence_blocking_variant_id.trim()
+        : null,
+    sequenceBlockReason:
+      typeof row.sequence_block_reason === "string" &&
+      row.sequence_block_reason.trim()
+        ? row.sequence_block_reason.trim()
+        : null,
+    failedRecovery: row.failed_recovery ?? null,
+    xPostId:
+      typeof row.x_post_id === "string" && row.x_post_id.trim()
+        ? row.x_post_id.trim()
+        : null,
+    xProvider:
+      typeof row.x_provider === "string" && row.x_provider.trim()
+        ? row.x_provider.trim()
+        : null,
+    xText:
+      typeof row.x_text === "string" && row.x_text.trim()
+        ? row.x_text.trim()
+        : null,
+    xSourcePublicUrl:
+      typeof row.x_source_public_url === "string" &&
+      row.x_source_public_url.trim()
+        ? row.x_source_public_url.trim()
+        : null,
+    xPublicImageUrl:
+      typeof row.x_public_image_url === "string" && row.x_public_image_url.trim()
+        ? row.x_public_image_url.trim()
+        : null,
+    xBufferPostId:
+      typeof row.x_buffer_post_id === "string" && row.x_buffer_post_id.trim()
+        ? row.x_buffer_post_id.trim()
         : null,
     actions: pendingLinkedIn ? ["edit", "defer", "cancel"] : [],
     statusColor: STATUS_COLOR[publicationState],
@@ -532,6 +605,17 @@ export function supervisionToFilterable(item: SupervisionItem): ScheduleItem {
     cadenceConflict: false,
     cadenceConflictCode: null,
     cadenceEarliestFeasibleAtUtc: null,
+    sequenceConflict: false,
+    sequenceConflictCode: null,
+    sequenceBlockingVariantId: null,
+    sequenceBlockReason: null,
+    failedRecovery: null,
+    xPostId: null,
+    xProvider: null,
+    xText: null,
+    xSourcePublicUrl: null,
+    xPublicImageUrl: null,
+    xBufferPostId: null,
     actions: item.actions,
     statusColor: item.statusColor,
   };

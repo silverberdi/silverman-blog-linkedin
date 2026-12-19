@@ -344,7 +344,7 @@ export function FlowBPendingDraftsModal({
         aria-labelledby={titleId}
       >
         <div className="filters-modal-header drawer-header">
-          <h2 id={titleId}>Flow B drafts</h2>
+            <h2 id={titleId}>Drafts IA</h2>
           <button
             ref={closeBtnRef}
             type="button"

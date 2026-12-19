@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider, ReadOnlyBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
+import { clickHeaderSecondary } from "./headerTools";
 import type { EditorialContentBacklogItem } from "../api/types";
 
 const DEFAULT_SETTINGS = {
@@ -181,39 +182,39 @@ describe("US-049 Content backlog modal", () => {
   it("shows empty state and creates an item", async () => {
     const user = userEvent.setup();
     const client = createAppClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
-    const modal = await screen.findByTestId("content-backlog-modal");
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
+    const area = await screen.findByTestId("work-area-backlog");
     expect(
-      within(modal).getByTestId("content-backlog-optional-note"),
+      within(area).getByTestId("content-backlog-optional-note"),
     ).toHaveTextContent(/does not publish to LinkedIn/i);
     expect(
-      within(modal).getByTestId("content-backlog-optional-note"),
+      within(area).getByTestId("content-backlog-optional-note"),
     ).toHaveTextContent(/does not start Flow B/i);
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-empty")).toBeInTheDocument();
+      expect(within(area).getByTestId("content-backlog-empty")).toBeInTheDocument();
     });
 
-    await user.click(within(modal).getByTestId("content-backlog-new-btn"));
-    await user.type(within(modal).getByTestId("content-backlog-topic"), "Topic A");
+    await user.click(within(area).getByTestId("content-backlog-new-btn"));
+    await user.type(within(area).getByTestId("content-backlog-topic"), "Topic A");
     await user.type(
-      within(modal).getByTestId("content-backlog-audience"),
+      within(area).getByTestId("content-backlog-audience"),
       "Audience A",
     );
     await user.type(
-      within(modal).getByTestId("content-backlog-objective"),
+      within(area).getByTestId("content-backlog-objective"),
       "Objective A",
     );
-    await user.click(within(modal).getByTestId("content-backlog-save"));
+    await user.click(within(area).getByTestId("content-backlog-save"));
 
     await waitFor(() => {
       expect(
-        within(modal).getByTestId("content-backlog-outcome"),
+        within(area).getByTestId("content-backlog-outcome"),
       ).toHaveTextContent(/created/i);
     });
-    expect(within(modal).getByText("Topic A")).toBeInTheDocument();
+    expect(within(area).getByText("Topic A")).toBeInTheDocument();
   });
 
   it("edits an existing item", async () => {
@@ -229,25 +230,25 @@ describe("US-049 Content backlog modal", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
-    const modal = await screen.findByTestId("content-backlog-modal");
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
+    const area = await screen.findByTestId("work-area-backlog");
     await waitFor(() => {
       expect(
-        within(modal).getByTestId("content-backlog-item-item-1"),
+        within(area).getByTestId("content-backlog-item-item-1"),
       ).toBeInTheDocument();
     });
 
-    await user.click(within(modal).getByTestId("content-backlog-item-item-1"));
-    const topic = within(modal).getByTestId("content-backlog-topic");
+    await user.click(within(area).getByTestId("content-backlog-item-item-1"));
+    const topic = within(area).getByTestId("content-backlog-topic");
     await user.clear(topic);
     await user.type(topic, "Updated topic");
-    await user.click(within(modal).getByTestId("content-backlog-save"));
+    await user.click(within(area).getByTestId("content-backlog-save"));
 
     await waitFor(() => {
       expect(
-        within(modal).getByTestId("content-backlog-outcome"),
+        within(area).getByTestId("content-backlog-outcome"),
       ).toHaveTextContent(/updated/i);
     });
   });
@@ -271,18 +272,18 @@ describe("US-049 Content backlog modal", () => {
           { status: 422, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
-    const modal = await screen.findByTestId("content-backlog-modal");
-    await user.click(within(modal).getByTestId("content-backlog-new-btn"));
-    await user.type(within(modal).getByTestId("content-backlog-topic"), "x");
-    await user.type(within(modal).getByTestId("content-backlog-audience"), "y");
-    await user.type(within(modal).getByTestId("content-backlog-objective"), "z");
-    await user.click(within(modal).getByTestId("content-backlog-save"));
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
+    const area = await screen.findByTestId("work-area-backlog");
+    await user.click(within(area).getByTestId("content-backlog-new-btn"));
+    await user.type(within(area).getByTestId("content-backlog-topic"), "x");
+    await user.type(within(area).getByTestId("content-backlog-audience"), "y");
+    await user.type(within(area).getByTestId("content-backlog-objective"), "z");
+    await user.click(within(area).getByTestId("content-backlog-save"));
 
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-error")).toHaveTextContent(
+      expect(within(area).getByTestId("content-backlog-error")).toHaveTextContent(
         /topic must be a non-empty string/i,
       );
     });
@@ -291,12 +292,12 @@ describe("US-049 Content backlog modal", () => {
   it("gates mutations for read-only sessions", async () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(screen.getByTestId("header-content-backlog-btn"));
-    const modal = await screen.findByTestId("content-backlog-modal");
+    await clickHeaderSecondary(user, "header-content-backlog-btn");
+    const area = await screen.findByTestId("work-area-backlog");
     await waitFor(() => {
-      expect(within(modal).getByTestId("content-backlog-new-btn")).toBeDisabled();
+      expect(within(area).getByTestId("content-backlog-new-btn")).toBeDisabled();
     });
   });
 });

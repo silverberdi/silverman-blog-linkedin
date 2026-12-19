@@ -204,7 +204,7 @@ describe("MonthCalendarView dual-view UX", () => {
   it("navigates months, places items on local days, and focuses day chips", async () => {
     const client = createClient();
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
@@ -225,18 +225,21 @@ describe("MonthCalendarView dual-view UX", () => {
     expect(screen.getByTestId("calendar-grid")).toBeInTheDocument();
 
     const dayBtn = await screen.findByTestId("calendar-day-2026-07-20");
-    expect(dayBtn.textContent).toMatch(/linkedin/i);
+    expect(dayBtn.textContent).toMatch(/LinkedIn|linkedin/i);
     await user.click(dayBtn);
     expect(dayBtn).toHaveClass("is-selected");
     expect(screen.queryByTestId("month-day-focus")).toBeNull();
     expect(screen.queryByTestId("month-day-chip-list")).toBeNull();
     expect(screen.queryByTestId("event-modal")).toBeNull();
+    expect(screen.getByTestId("selected-day-agenda")).toBeInTheDocument();
 
     const emptyDay = screen.getByTestId("calendar-day-2026-07-05");
     await user.click(emptyDay);
     expect(emptyDay).toHaveClass("is-selected");
     expect(screen.queryByTestId("month-day-focus")).toBeNull();
     expect(screen.queryByTestId("event-modal")).toBeNull();
+    expect(screen.getByTestId("selected-day-agenda")).toBeInTheDocument();
+    expect(screen.getByTestId("selected-day-agenda-empty")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("calendar-next"));
     await waitFor(() => {
@@ -249,7 +252,7 @@ describe("MonthCalendarView dual-view UX", () => {
   it("keeps filters when switching Week ↔ Month", async () => {
     const client = createClient();
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
@@ -273,7 +276,7 @@ describe("MonthCalendarView dual-view UX", () => {
   it("surfaces hidden critical failures when filters exclude them", async () => {
     const client = createClient();
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
@@ -287,7 +290,7 @@ describe("MonthCalendarView dual-view UX", () => {
 
     // Filter to planned only — hides the failed critical item.
     await user.click(screen.getByTestId("header-filters-btn"));
-    const plannedCheckbox = screen.getByLabelText("Planned");
+    const plannedCheckbox = screen.getByLabelText("Planificada");
     await user.click(plannedCheckbox);
 
     await waitFor(() => {

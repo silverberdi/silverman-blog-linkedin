@@ -27,7 +27,9 @@ from silverman_blog_linkedin.campaign_lifecycle import (
 from silverman_blog_linkedin.linkedin_client import (
     HttpClientProtocol,
     build_commentary,
+    create_member_article_post,
     create_member_text_post,
+    upload_member_image,
 )
 from silverman_blog_linkedin.linkedin_config import (
     LinkedInPublicationSettings,
@@ -63,6 +65,8 @@ LINKEDIN_PUBLISH_INSUFFICIENT_PERMISSION = "linkedin_publish_insufficient_permis
 LINKEDIN_PUBLISH_NOT_ENABLED = "linkedin_publish_not_enabled"
 LINKEDIN_PUBLISH_API_ERROR = "linkedin_publish_api_error"
 LINKEDIN_PUBLISH_CONTENT_INVALID = "linkedin_publish_content_invalid"
+LINKEDIN_PUBLISH_PREVIEW_IMAGE_MISSING = "linkedin_publish_preview_image_missing"
+LINKEDIN_PUBLISH_IMAGE_UPLOAD_FAILED = "linkedin_publish_image_upload_failed"
 LINKEDIN_PUBLISH_METADATA_WRITE_FAILED = "linkedin_publish_metadata_write_failed"
 LINKEDIN_PUBLISH_CANCEL_NOT_ALLOWED = "linkedin_publish_cancel_not_allowed"
 LINKEDIN_PUBLISH_AUTO_QUEUE_SKIPPED_NOT_DUE = (
@@ -594,6 +598,45 @@ def _read_artifact_text(base_path: Path, artifact_relative_path: str) -> str | N
     return artifact_path.read_text(encoding="utf-8")
 
 
+def _article_preview_for_publish(entry: dict[str, Any]) -> dict[str, str] | None:
+    if entry.get("article_preview_status") != "available":
+        return None
+    public_url = entry.get("public_url") or entry.get("source_public_url")
+    title = entry.get("article_title")
+    description = entry.get("article_description")
+    image_path = entry.get("public_image_path")
+    required = (public_url, title, description, image_path)
+    if not all(isinstance(value, str) and value.strip() for value in required):
+        return None
+    return {
+        "public_url": str(public_url).strip(),
+        "title": str(title).strip(),
+        "description": str(description).strip(),
+        "image_path": str(image_path).strip(),
+    }
+
+
+def _read_article_preview_image_bytes(
+    *,
+    preview: dict[str, str],
+    environ: dict[str, str] | None,
+) -> bytes | None:
+    from silverman_blog_linkedin.github_pages_publish import ENV_REPO_PATH
+
+    repo_raw = (environ or {}).get(ENV_REPO_PATH, "").strip()
+    if not repo_raw:
+        return None
+    candidate = (
+        Path(repo_raw).expanduser().resolve() / preview["image_path"].lstrip("/")
+    )
+    if not candidate.is_file():
+        return None
+    try:
+        return candidate.read_bytes()
+    except OSError:
+        return None
+
+
 def _verify_artifact(
     base_path: Path, entry: dict[str, Any]
 ) -> tuple[str | None, str | None]:
@@ -671,6 +714,66 @@ def _earlier_variant_awaiting_publication(
         if entry.get("publish_state") in AWAITING_PUBLICATION_STATES:
             return True
     return False
+
+
+# US-103: stable schedule-visibility reason when sequence blocks a later variant.
+SEQUENCE_BLOCK_REASON_EARLIER_AWAITING = "earlier_variant_awaiting_publication"
+
+
+def _first_earlier_awaiting_variant_id(
+    campaign: dict[str, Any], variant: str
+) -> str | None:
+    """Return the first earlier awaiting variant id in canonical sequence order.
+
+    Reuses the same walk as ``_earlier_variant_awaiting_publication`` (US-020).
+    """
+    for entry in _campaign_variants_in_sequence(campaign):
+        if entry.get("variant") == variant:
+            return None
+        if entry.get("publish_state") in AWAITING_PUBLICATION_STATES:
+            blocking = entry.get("variant")
+            if isinstance(blocking, str) and blocking.strip():
+                return blocking.strip()
+            return None
+    return None
+
+
+@dataclass(frozen=True)
+class SequenceConflictProjection:
+    """US-103 read-only sequence conflict projection (not a publish-time block)."""
+
+    sequence_conflict: bool
+    sequence_conflict_code: str | None
+    sequence_blocking_variant_id: str | None
+    sequence_block_reason: str | None
+
+
+def project_sequence_conflict(
+    campaign: dict[str, Any],
+    variant: str,
+) -> SequenceConflictProjection:
+    """Project US-020 sequence refuse/skip for console visibility (read-only).
+
+    Uses the same awaiting-publication states and canonical audience sequence as
+    the publish-time / auto-queue gate. Sequence-only: does not fold cadence,
+    density, OAuth, enablement, or evidence-invalid alone into
+    ``sequence_conflict``. Does not mutate campaign metadata or call LinkedIn.
+    """
+    if not _earlier_variant_awaiting_publication(campaign, variant):
+        return SequenceConflictProjection(
+            sequence_conflict=False,
+            sequence_conflict_code=None,
+            sequence_blocking_variant_id=None,
+            sequence_block_reason=None,
+        )
+    return SequenceConflictProjection(
+        sequence_conflict=True,
+        sequence_conflict_code=LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+        sequence_blocking_variant_id=_first_earlier_awaiting_variant_id(
+            campaign, variant
+        ),
+        sequence_block_reason=SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
+    )
 
 
 def _publish_guard_block_reason(
@@ -1075,6 +1178,8 @@ def queue_linkedin_publication(
     updated_entry["publication_mode"] = PUBLICATION_MODE_SAFETY_DELAY
     updated_entry["publication_safety_delay_minutes"] = resolved_delay
     if is_failed_requeue:
+        if publish_after_utc is not None:
+            updated_entry["scheduled_at_utc"] = planned_publish_after
         # US-022: re-queue preserves latest `linkedin_publication` evidence,
         # persists (possibly legacy-normalized) attempt history, and records
         # the manual re-queue as an append-only recovery event.
@@ -1310,11 +1415,59 @@ def _publish_single_variant(
         campaign = pre_api_campaign
 
     commentary = build_commentary(variant_text=artifact_text, blog_url=blog_url)
-    api_result = create_member_text_post(
-        publish_settings,
-        commentary=commentary,
-        client=http_client,
-    )
+    article_preview = _article_preview_for_publish(entry)
+    publish_provider = "linkedin_rest_posts"
+    if article_preview is not None:
+        image_bytes = _read_article_preview_image_bytes(
+            preview=article_preview,
+            environ=environ,
+        )
+        if image_bytes is None:
+            return LinkedInPublicationVariantResult(
+                campaign_id=campaign_id,
+                variant=variant,
+                publish_state=PUBLISH_STATE_QUEUED,
+                publish_after_utc=publish_after,
+                status="failed",
+                errors=[LINKEDIN_PUBLISH_PREVIEW_IMAGE_MISSING],
+                publication_attempt_count=attempt_count,
+                manual_retries_used=retries_used,
+                manual_retries_remaining=retries_remaining,
+            )
+        image_result = upload_member_image(
+            publish_settings,
+            image_bytes=image_bytes,
+            client=http_client,
+        )
+        if image_result.error_code or not image_result.image_urn:
+            return LinkedInPublicationVariantResult(
+                campaign_id=campaign_id,
+                variant=variant,
+                publish_state=PUBLISH_STATE_QUEUED,
+                publish_after_utc=publish_after,
+                status="failed",
+                errors=[image_result.error_code or LINKEDIN_PUBLISH_IMAGE_UPLOAD_FAILED],
+                publication_attempt_count=attempt_count,
+                manual_retries_used=retries_used,
+                manual_retries_remaining=retries_remaining,
+            )
+        api_result = create_member_article_post(
+            publish_settings,
+            commentary=commentary,
+            source_url=article_preview["public_url"],
+            title=article_preview["title"],
+            description=article_preview["description"],
+            thumbnail_urn=image_result.image_urn,
+            client=http_client,
+        )
+        publish_provider = api_result.provider
+    else:
+        api_result = create_member_text_post(
+            publish_settings,
+            commentary=commentary,
+            client=http_client,
+        )
+        publish_provider = api_result.provider
 
     working = deepcopy(campaign)
     metadata_map = _get_variant_metadata_map(working)
@@ -1432,7 +1585,7 @@ def _publish_single_variant(
         updated_entry["published_at"] = published_at
         updated_entry["linkedin_post_urn"] = api_result.post_urn
         updated_entry["linkedin_publication"] = {
-            "provider": "linkedin_rest_posts",
+            "provider": publish_provider,
             "post_urn": api_result.post_urn,
             "published_at": published_at,
             "http_status": api_result.http_status,
@@ -1442,7 +1595,7 @@ def _publish_single_variant(
                 attempt_number=attempt_number,
                 attempted_at=published_at,
                 derivative_content_sha256=content_hash,
-                provider="linkedin_rest_posts",
+                provider=publish_provider,
                 post_urn=api_result.post_urn,
                 published_at=published_at,
                 http_status=api_result.http_status,
@@ -1560,7 +1713,7 @@ def _collect_pending_targets(
             continue
         if campaign.get("flow") != FLOW_A:
             continue
-        if campaign.get("state") != STATE_DISTRIBUTION_SCHEDULED:
+        if campaign.get("state") not in PUBLICATION_ELIGIBLE_CAMPAIGN_STATES:
             continue
         for entry in campaign.get("variants") or []:
             if not isinstance(entry, dict):

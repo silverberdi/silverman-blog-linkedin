@@ -103,12 +103,12 @@ export function isStrictlyAfterNow(
 
 function formatRelatedOutcome(outcome: string | null | undefined): string {
   if (outcome === "unchanged_separate_overrides") {
-    return "Related LinkedIn variants remained separate overrides (unchanged by this blog calendar write).";
+    return "Las variantes LinkedIn relacionadas permanecieron como ajustes separados; este cambio del blog no las modificó.";
   }
   if (outcome === "changed") {
-    return "Related LinkedIn variants were changed.";
+    return "Las variantes LinkedIn relacionadas fueron modificadas.";
   }
-  return "Related LinkedIn variants remained separate overrides.";
+  return "Las variantes LinkedIn relacionadas permanecieron como ajustes separados.";
 }
 
 /**
@@ -130,7 +130,7 @@ export function ScheduleEditorFields({
   return (
     <div data-testid="schedule-editor-fields">
       <label htmlFor={inputId}>
-        New scheduled time{tzCue ? ` (${tzCue})` : ""}
+        Nueva fecha y hora{tzCue ? ` (${tzCue})` : ""}
       </label>
       <input
         id={inputId}
@@ -142,9 +142,9 @@ export function ScheduleEditorFields({
         onChange={(e) => onChange(e.target.value)}
       />
       <p className="sup-meta" data-testid="schedule-editor-help">
-        Enter the time in your local timezone
-        {tzCue ? ` (${tzCue})` : ""}. It must be after now. Schedule edit does
-        not call LinkedIn publication API and does not publish blog content.
+        Ingresa la hora local
+        {tzCue ? ` (${tzCue})` : ""}. Debe estar en el futuro. Mover la agenda
+        no llama a la API de publicación ni publica contenido de blog.
       </p>
     </div>
   );
@@ -201,7 +201,7 @@ export function ScheduleEditorPanel({
     if (!target) {
       return;
     }
-    setSchedule(utcIsoToDatetimeLocal(target.scheduledAtUtc));
+    setSchedule(utcIsoToDatetimeLocal(target.proposedScheduledAtUtc ?? target.scheduledAtUtc));
     setReason("");
     setDryRun(dryRunDefault);
     setUnsavedScheduleDraft(false);
@@ -218,7 +218,7 @@ export function ScheduleEditorPanel({
       event.preventDefault();
       if (unsavedScheduleDraft) {
         const ok = window.confirm(
-          "You have an unsaved schedule draft. Close and discard it?",
+          "Hay una programación sin guardar. ¿Cerrar y descartar?",
         );
         if (!ok) {
           return;
@@ -256,11 +256,11 @@ export function ScheduleEditorPanel({
   const isLinkedInPostpone =
     active.channel === "linkedin" && active.scheduleEditable;
   const editorTitle = isLinkedInPostpone
-    ? "Postpone / reschedule"
+    ? "Aplazar / reprogramar"
     : readOnly
-      ? "Schedule (read-only)"
-      : "Schedule editor";
-  const editorEyebrow = isLinkedInPostpone ? "Control action" : "Schedule";
+      ? "Agenda (solo lectura)"
+      : "Editor de agenda";
+  const editorEyebrow = isLinkedInPostpone ? "Acción de control" : "Agenda";
 
   function onScheduleChange(value: string) {
     setSchedule(value);
@@ -289,8 +289,8 @@ export function ScheduleEditorPanel({
     if (mutationBlocked) {
       feedbackError(
         sessionState === "expired"
-          ? "Session expired. Sign in again to commit. Your unsaved schedule draft is still here."
-          : "Cannot commit schedule change: authentication with mutation permission is required. This is not a successful schedule update.",
+          ? "La sesión expiró. Inicia sesión de nuevo para confirmar. El borrador de programación sigue aquí."
+          : "No se puede confirmar el cambio: falta autenticación con permiso de escritura. Esto no es una reprogramación exitosa.",
       );
       return;
     }
@@ -298,21 +298,21 @@ export function ScheduleEditorPanel({
       const block = active.scheduleEditBlockReason;
       feedbackError(
         block === "linkedin_supervision_variant_not_pending"
-          ? "Cannot postpone — only Scheduled or Waiting to send can be rescheduled. Live, failed, or cancelled need another path."
+          ? "No se puede mover: solo publicaciones programadas o en espera de envío pueden reprogramarse. Publicadas, fallidas o canceladas necesitan otra acción."
           : block
-            ? `Schedule is read-only: ${block}.`
-            : "This item is read-only for schedule changes (published/historical).",
+            ? `La agenda está en solo lectura: ${block}.`
+            : "Este ítem está en solo lectura para cambios de agenda.",
       );
       return;
     }
     const iso = datetimeLocalToUtcIso(schedule);
     if (!iso) {
-      feedbackError("Provide a valid new scheduled time.");
+      feedbackError("Indica una fecha y hora válida.");
       return;
     }
     if (!isStrictlyAfterNow(iso)) {
       feedbackError(
-        "New schedule must be after now in your local time. Moving earlier than the previous schedule is allowed when the new time is still in the future.",
+        "La nueva fecha debe estar en el futuro según tu hora local. Puedes adelantarla frente a la anterior si sigue estando en el futuro.",
       );
       return;
     }
@@ -361,7 +361,7 @@ export function ScheduleEditorPanel({
         });
         if (result.status !== "completed") {
           feedbackError(
-            `Schedule change failed: ${explainErrorCodes(result.errors || [])}`,
+            `No se pudo mover: ${explainErrorCodes(result.errors || [])}`,
           );
           return;
         }
@@ -379,8 +379,47 @@ export function ScheduleEditorPanel({
           text: scheduleOutcomeToast(
             false,
             active.itemId,
-            `Previous: ${previous || "(none)"}. New: ${result.scheduled_at_utc || iso}.`,
+            `Anterior: ${previous || "(sin dato)"}. Nueva: ${result.scheduled_at_utc || iso}.`,
           ),
+        });
+        setUnsavedScheduleDraft(false);
+        closeScheduleEditor();
+        if (embedded) {
+          closeEventModal();
+        }
+        return;
+      }
+
+      if (active.channel === "x") {
+        if (!active.campaignId || !active.variantId) {
+          feedbackError("La reprogramación X requiere ID técnico y publicación X.");
+          return;
+        }
+        const result = await client.rescheduleXPost({
+          campaign_id: active.campaignId,
+          x_post_id: active.variantId,
+          new_scheduled_at_utc: iso,
+          dry_run: dryRun,
+          reason: reason.trim() || null,
+        });
+        if (result.status !== "completed") {
+          feedbackError(
+            `No se pudo reprogramar X: ${explainErrorCodes(result.errors || [])}`,
+          );
+          return;
+        }
+        if (dryRun || result.dry_run) {
+          pushToast({
+            kind: "info",
+            text: `Vista previa X para ${active.itemId}: ${iso}. No se cambió metadata ni se llamó a Buffer.`,
+          });
+          setUnsavedScheduleDraft(false);
+          return;
+        }
+        await refreshAll({ preserveActionBanner: true });
+        pushToast({
+          kind: "ok",
+          text: `Publicación X reprogramada para ${iso}. Buffer la recibirá cuando llegue la hora.`,
         });
         setUnsavedScheduleDraft(false);
         closeScheduleEditor();
@@ -412,7 +451,7 @@ export function ScheduleEditorPanel({
         });
       if (result.status !== "completed") {
         feedbackError(
-          `Schedule change failed: ${explainErrorCodes(result.errors || [])}`,
+          `No se pudo mover: ${explainErrorCodes(result.errors || [])}`,
         );
         return;
       }
@@ -422,7 +461,7 @@ export function ScheduleEditorPanel({
           text: scheduleOutcomeToast(
             true,
             active.itemId,
-            `Previous ${result.previous_due_at_utc || previous || "(none)"} → proposed ${result.new_due_at_utc || iso}.`,
+            `Anterior ${result.previous_due_at_utc || previous || "(sin dato)"} → propuesta ${result.new_due_at_utc || iso}.`,
           ),
         });
         setUnsavedScheduleDraft(false);
@@ -434,7 +473,7 @@ export function ScheduleEditorPanel({
         text: scheduleOutcomeToast(
           false,
           active.itemId,
-          `Previous: ${result.previous_due_at_utc || previous || "(none)"}. New: ${result.new_due_at_utc || iso}. ${formatRelatedOutcome(result.related_linkedin_variants_outcome)}`,
+          `Anterior: ${result.previous_due_at_utc || previous || "(sin dato)"}. Nueva: ${result.new_due_at_utc || iso}. ${formatRelatedOutcome(result.related_linkedin_variants_outcome)}`,
         ),
       });
       setUnsavedScheduleDraft(false);
@@ -474,40 +513,46 @@ export function ScheduleEditorPanel({
           data-testid="schedule-close"
           onClick={close}
         >
-          Close
+          Cerrar
         </button>
       </div>
       <p className="meta">{active.title || active.itemId} · {active.channel}</p>
       {isLinkedInPostpone && (
         <p className="meta" data-testid="postpone-control-framing">
           Deliberate postpone: changes when this LinkedIn variant is eligible to
-          go out. Waiting to send stays Waiting to send (not cancel). Preview
+          go out. En espera de envío stays En espera de envío (not cancel). Preview
           does not move the calendar; a real change does.
         </p>
       )}
       {active.scheduledAtUtc && (
         <p className="meta" data-testid="schedule-current-local">
-          Current schedule:{" "}
+          Agenda actual:{" "}
           <span className="mono">{utcIsoToDatetimeLocal(active.scheduledAtUtc)}</span>{" "}
           (local) · wire {active.scheduledAtUtc}
         </p>
       )}
+      {active.proposedScheduledAtUtc && (
+        <div className="banner info" data-testid="schedule-editor-proposed-move">
+          Movimiento propuesto desde el calendario:{" "}
+          <span className="mono">{utcIsoToDatetimeLocal(active.proposedScheduledAtUtc)}</span>{" "}
+          (hora local). Revisa primero; nada cambia hasta confirmar.
+        </div>
+      )}
       {mutationBlocked && (
         <div className="banner warn" data-testid="schedule-editor-auth-blocked">
           {sessionState === "expired"
-            ? "Session expired. Sign in to resume this draft — fields below are preserved."
-            : "Sign in with mutation permission to commit. Draft fields stay visible; this is not a successful schedule change."}{" "}
-          Pending, queued, cancelled, and flow_a_complete are not LinkedIn API
-          published.
+            ? "La sesión expiró. Inicia sesión para continuar; los campos se conservan."
+            : "Inicia sesión con permiso de escritura para confirmar. Los campos siguen visibles; esto no es una reprogramación exitosa."}{" "}
+          Pendiente, en cola, cancelada y flow_a_complete no significan publicación en LinkedIn.
         </div>
       )}
       {readOnly ? (
         <div className="banner warn" data-testid="schedule-editor-readonly">
-          Read-only for schedule.{" "}
+          Agenda en solo lectura.{" "}
           {active.scheduleEditBlockReason
-            ? `Blocked: ${active.scheduleEditBlockReason}.`
-            : "Published or historical items cannot be rescheduled."}{" "}
-          This is not LinkedIn API published merely because the item appears here.
+            ? `Bloqueo: ${active.scheduleEditBlockReason}.`
+            : "Los ítems publicados o históricos no se pueden reprogramar."}{" "}
+          Que aparezca aquí no significa que LinkedIn lo haya publicado por API.
         </div>
       ) : (
         <>
@@ -516,7 +561,7 @@ export function ScheduleEditorPanel({
             onChange={onScheduleChange}
             idPrefix="shared-schedule"
           />
-          <label htmlFor="schedule-reason">Reason (optional)</label>
+          <label htmlFor="schedule-reason">Motivo (opcional)</label>
           <input
             id="schedule-reason"
             data-testid="schedule-reason"
@@ -552,10 +597,10 @@ export function ScheduleEditorPanel({
             onClick={() => void submit()}
           >
             {dryRun
-              ? "Preview (no change)"
+              ? "Validar sin cambiar"
               : isLinkedInPostpone
-                ? "Make real change"
-                : "Save schedule change"}
+                ? "Confirmar movimiento"
+                : "Guardar cambio de agenda"}
           </button>
         )}
       </div>

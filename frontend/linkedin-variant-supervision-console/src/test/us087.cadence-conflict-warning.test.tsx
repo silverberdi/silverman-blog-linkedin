@@ -160,7 +160,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
       scheduled_at_utc: weekAnchoredIso(2),
       cadence_conflict: false,
     });
-    render(<App client={makeClient([conflicted, feasible])} />);
+    render(<App client={makeClient([conflicted, feasible])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
@@ -176,7 +176,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(
       within(conflictChip!).getByTestId("cadence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(within(conflictChip!).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(conflictChip!).getByText("Programada")).toBeInTheDocument();
     expect(
       within(feasibleChip!).queryByTestId("cadence-conflict-indicator"),
     ).toBeNull();
@@ -190,7 +190,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(banner).toHaveTextContent(/72 hours/i);
     expect(banner).toHaveTextContent(/not density-full/i);
     expect(banner.textContent).not.toMatch(
-      /is Live on LinkedIn|already live on LinkedIn/i,
+      /is Publicada en LinkedIn|already live on LinkedIn/i,
     );
     expect(screen.getByTestId("event-modal-cadence-earliest")).toHaveTextContent(
       /Earliest feasible time/i,
@@ -212,7 +212,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
       cadence_conflict_code: "linkedin_publish_blocked_cadence",
       cadence_earliest_feasible_at_utc: "2026-07-23T12:00:00Z",
     });
-    render(<App client={makeClient([conflicted])} />);
+    render(<App client={makeClient([conflicted])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
@@ -224,7 +224,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(
       within(openBtn).getByTestId("cadence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(within(openBtn).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(openBtn).getByText("Programada")).toBeInTheDocument();
   });
 
   it("feasible EventModal has no cadence-conflict explanation", async () => {
@@ -233,7 +233,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
       title: "Feasible only",
       cadence_conflict: false,
     });
-    render(<App client={makeClient([feasible])} />);
+    render(<App client={makeClient([feasible])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });
@@ -243,7 +243,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     });
     expect(screen.queryByTestId("event-modal-cadence-conflict")).toBeNull();
     expect(screen.getByTestId("event-modal-status")).toHaveTextContent(
-      "Scheduled",
+      "Programada",
     );
   });
 
@@ -268,7 +268,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
       cadence_conflict: false,
       schedule_editable: false,
     });
-    render(<App client={makeClient([conflicted, failed])} />);
+    render(<App client={makeClient([conflicted, failed])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBeGreaterThan(0);
     });
@@ -287,7 +287,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     expect(
       within(failedChip).queryByTestId("cadence-conflict-indicator"),
     ).toBeNull();
-    expect(within(failedChip).getByText("Failed")).toBeInTheDocument();
+    expect(within(failedChip).getByText("Fallida")).toBeInTheDocument();
   });
 
   it("density-full day cue is distinct from cadence-conflict indicator", async () => {
@@ -308,7 +308,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     );
     // ensure same local day key for density
     void dayIso;
-    render(<App client={makeClient(items)} />);
+    render(<App client={makeClient(items)}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getAllByTestId("week-event-chip").length).toBe(3);
     });
@@ -337,7 +337,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
       cadence_conflict_code: "linkedin_publish_blocked_cadence",
       cadence_earliest_feasible_at_utc: "2026-07-23T12:00:00Z",
     });
-    render(<App client={makeClient([conflicted])} />);
+    render(<App client={makeClient([conflicted])}  initialWorkArea="calendario" />);
     await waitFor(() => {
       expect(screen.getByTestId("week-event-chip")).toBeInTheDocument();
     });

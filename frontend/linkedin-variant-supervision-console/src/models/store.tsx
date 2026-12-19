@@ -49,6 +49,7 @@ import {
   type SupervisionItem,
   type SupervisionSnapshot,
 } from "./supervision";
+import type { WorkArea } from "./workArea";
 
 export type BannerKind = "info" | "ok" | "warn" | "error" | "";
 
@@ -74,6 +75,13 @@ export interface PushToastInput {
 const TOAST_AUTO_DISMISS_MS = 5000;
 const TOAST_MAX_VISIBLE = 3;
 
+/**
+ * US-105 — documented default interval for authenticated periodic
+ * schedule-visibility + pending-supervision refresh (reads only).
+ */
+/** Read-only refresh while the tab is visible. Publishing is never triggered here. */
+export const SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS = 120_000;
+
 function newToastId(): string {
   if (
     typeof crypto !== "undefined" &&
@@ -96,6 +104,30 @@ export type MetricFocusKey =
 interface SupervisionStoreValue {
   snapshot: SupervisionSnapshot | null;
   scheduleSnapshot: ScheduleSnapshot | null;
+  /** US-106 primary work-area destination. */
+  activeWorkArea: WorkArea;
+  setActiveWorkArea: (area: WorkArea) => void;
+  /** US-108 selected Artículo by ID técnico (campaign_id). */
+  selectedArticleId: string | null;
+  setSelectedArticleId: (campaignId: string | null) => void;
+  /** US-108 honest not-found when deep-linked ID técnico is missing. */
+  articleNotFoundId: string | null;
+  setArticleNotFoundId: (campaignId: string | null) => void;
+  /** US-112 selected Drafts IA draft_id for deep-link / list selection. */
+  selectedDraftId: string | null;
+  setSelectedDraftId: (draftId: string | null) => void;
+  /** US-112 selected Backlog item_id for deep-link / list selection. */
+  selectedBacklogItemId: string | null;
+  setSelectedBacklogItemId: (itemId: string | null) => void;
+  /** US-110 — focus LinkedIn Health panel after inbox navigation. */
+  sistemaHealthFocus: boolean;
+  setSistemaHealthFocus: (focus: boolean) => void;
+  /** US-109 — focus Recovery Center after inbox / Artículos navigation. */
+  sistemaRecoveryFocus: boolean;
+  setSistemaRecoveryFocus: (focus: boolean) => void;
+  /** US-109 — select Recovery candidate by ID técnico when deep-linked. */
+  selectedRecoveryCampaignId: string | null;
+  setSelectedRecoveryCampaignId: (campaignId: string | null) => void;
   activeView: ConsoleView;
   setActiveView: (view: ConsoleView) => void;
   requestViewChange: (view: ConsoleView) => void;
@@ -109,6 +141,10 @@ interface SupervisionStoreValue {
   setWeekCursor: (cursor: WeekCursor) => void;
   selectedDayKey: string | null;
   setSelectedDayKey: (dayKey: string | null) => void;
+  /** US-111 — controlled SelectedDayAgenda open state. */
+  dayAgendaOpen: boolean;
+  openDayAgenda: (dayKey: string) => void;
+  closeDayAgenda: () => void;
   selectedItemId: string | null;
   setSelectedItemId: (itemId: string | null) => void;
   eventModalItemId: string | null;
@@ -133,10 +169,18 @@ interface SupervisionStoreValue {
   openScheduleEditor: (target: ScheduleEditorTarget) => void;
   closeScheduleEditor: () => void;
   loading: boolean;
+  /** Epoch ms of last successful coordinated refresh (manual or quiet). US-105. */
+  lastScheduleRefreshAt: number | null;
+  /** True while a quiet periodic refresh is in flight (no full-page loading). US-105. */
+  quietRefreshInFlight: boolean;
   statusBanner: BannerState;
   actionBanner: BannerState;
   sessionBanner: BannerState;
   sessionState: SessionState;
+  /** Operator email when AuthProvider exposes one (US-100). */
+  operatorEmail: string | null;
+  /** When true, session honesty copy uses Google OIDC phrasing (US-097 / US-100). */
+  googleAuthEnabled: boolean;
   canRead: boolean;
   canMutate: boolean;
   setStatusBanner: (banner: BannerState) => void;
@@ -154,7 +198,11 @@ interface SupervisionStoreValue {
     months: MonthCursor[],
     options?: { preserveActionBanner?: boolean },
   ) => Promise<boolean>;
-  refreshAll: (options?: { preserveActionBanner?: boolean }) => Promise<boolean>;
+  refreshAll: (options?: {
+    preserveActionBanner?: boolean;
+    /** Quiet periodic tick — no full-page loading / no celebratory ok banner. US-105. */
+    quiet?: boolean;
+  }) => Promise<boolean>;
   navigateMetricFocus: (metric: MetricFocusKey) => void;
   filteredListItems: SupervisionItem[];
   filteredScheduleItems: ScheduleItem[];
@@ -173,10 +221,13 @@ function emptyBanner(): BannerState {
   return { kind: "", text: "" };
 }
 
-function sessionBannerFromState(state: SessionState): BannerState {
+function sessionBannerFromState(
+  state: SessionState,
+  googleAuthEnabled = false,
+): BannerState {
   return {
     kind: sessionBannerKind(state),
-    text: sessionBannerText(state),
+    text: sessionBannerText(state, { googleAuthEnabled }),
   };
 }
 
@@ -233,23 +284,74 @@ function itemMatchesMetric(item: ScheduleItem, metric: MetricFocusKey, nowMs: nu
   return false;
 }
 
+function normalizeWorkArea(area: WorkArea): WorkArea {
+  return area === "linkedin" ? "calendario" : area;
+}
+
 export function SupervisionStoreProvider({
   children,
   client = apiClient,
   initialSessionState,
+  initialWorkArea,
+  initialArticleId,
+  googleAuthEnabled = false,
 }: {
   children: ReactNode;
   client?: SupervisionApiClient;
   initialSessionState?: SessionState;
+  /** US-107 deep-link / restore override for default Inicio landing. */
+  initialWorkArea?: WorkArea;
+  /** US-108 deep-link — select Artículo by ID técnico after landing on Artículos. */
+  initialArticleId?: string | null;
+  /** When true, session banners use Google OIDC copy (US-097). */
+  googleAuthEnabled?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<SupervisionSnapshot | null>(null);
   const [scheduleSnapshot, setScheduleSnapshot] =
     useState<ScheduleSnapshot | null>(null);
+  const [activeWorkArea, setActiveWorkAreaState] = useState<WorkArea>(
+    initialWorkArea ? normalizeWorkArea(initialWorkArea) : "inicio",
+  );
+  const setActiveWorkArea = useCallback((area: WorkArea) => {
+    setActiveWorkAreaState(normalizeWorkArea(area));
+  }, []);
+  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
+    initialArticleId ?? null,
+  );
+  const [articleNotFoundId, setArticleNotFoundId] = useState<string | null>(
+    null,
+  );
+  const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
+  const [selectedBacklogItemId, setSelectedBacklogItemId] = useState<
+    string | null
+  >(null);
+  const [sistemaHealthFocus, setSistemaHealthFocus] = useState(false);
+  const [sistemaRecoveryFocus, setSistemaRecoveryFocus] = useState(false);
+  const [selectedRecoveryCampaignId, setSelectedRecoveryCampaignId] = useState<
+    string | null
+  >(null);
   const [activeView, setActiveViewState] = useState<ConsoleView>("week");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [monthCursor, setMonthCursor] = useState<MonthCursor>(currentLocalMonth);
   const [weekCursor, setWeekCursor] = useState<WeekCursor>(currentLocalWeek);
-  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const [selectedDayKey, setSelectedDayKeyState] = useState<string | null>(null);
+  const [dayAgendaOpen, setDayAgendaOpen] = useState(false);
+
+  const setSelectedDayKey = useCallback((dayKey: string | null) => {
+    setSelectedDayKeyState(dayKey);
+    if (!dayKey) {
+      setDayAgendaOpen(false);
+    }
+  }, []);
+
+  const openDayAgenda = useCallback((dayKey: string) => {
+    setSelectedDayKeyState(dayKey);
+    setDayAgendaOpen(true);
+  }, []);
+
+  const closeDayAgenda = useCallback(() => {
+    setDayAgendaOpen(false);
+  }, []);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [eventModalItemId, setEventModalItemId] = useState<string | null>(null);
   const [eventModalEntry, setEventModalEntry] = useState<"week" | "month">(
@@ -261,18 +363,28 @@ export function SupervisionStoreProvider({
   const [scheduleEditorTarget, setScheduleEditorTarget] =
     useState<ScheduleEditorTarget | null>(null);
   const [loading, setLoading] = useState(false);
+  const [lastScheduleRefreshAt, setLastScheduleRefreshAt] = useState<
+    number | null
+  >(null);
+  const [quietRefreshInFlight, setQuietRefreshInFlight] = useState(false);
   const [statusBanner, setStatusBanner] = useState<BannerState>(emptyBanner);
   const [actionBanner, setActionBanner] = useState<BannerState>(emptyBanner);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map(),
   );
+  const refreshInFlightRef = useRef(false);
+  const unsavedEditDraftRef = useRef(false);
+  const unsavedScheduleDraftRef = useRef(false);
   const [sessionState, setSessionState] = useState<SessionState>(
     () =>
       initialSessionState ??
       (client.hasCredential() ? "authenticated" : "anonymous"),
   );
   const [authEpoch, setAuthEpoch] = useState(0);
+  const [operatorEmail, setOperatorEmail] = useState<string | null>(() =>
+    client.getEmail(),
+  );
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -307,9 +419,30 @@ export function SupervisionStoreProvider({
     };
   }, []);
 
+  useEffect(() => {
+    unsavedEditDraftRef.current = unsavedEditDraft;
+  }, [unsavedEditDraft]);
+
+  useEffect(() => {
+    unsavedScheduleDraftRef.current = unsavedScheduleDraft;
+  }, [unsavedScheduleDraft]);
+
+  // US-100: brief post-login toast after Google `?auth=ok` restore (once).
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      return;
+    }
+    if (!client.consumePostLoginSuccess()) {
+      return;
+    }
+    setOperatorEmail(client.getEmail());
+    pushToast({ kind: "ok", text: "Sesión iniciada" });
+  }, [client, sessionState, pushToast]);
+
   const bumpAuth = useCallback(() => {
     setAuthEpoch((n) => n + 1);
-  }, []);
+    setOperatorEmail(client.getEmail());
+  }, [client]);
 
   const applySessionFromError = useCallback((err: ApiError) => {
     const next = sessionStateFromApiError(err);
@@ -322,30 +455,50 @@ export function SupervisionStoreProvider({
     client.clearAuth();
     bumpAuth();
     setSessionState("anonymous");
+    setOperatorEmail(null);
     setStatusBanner({
       kind: "info",
-      text: "Credential cleared for this browser session. Sign in again to load or mutate. Visible context and unsaved drafts are kept until you discard them.",
+      text: "Sesión local cerrada. Inicia sesión de nuevo para cargar datos o aplicar cambios. El contexto visible y borradores no guardados se conservan hasta que los descartes.",
     });
   }, [client, bumpAuth]);
 
   const signIn = useCallback(async () => {
     const ok = await client.signIn();
     bumpAuth();
-    if (ok) {
+    const identity = client.getIdentityState();
+    if (ok || identity === "authenticated") {
       setSessionState("authenticated");
+      setOperatorEmail(client.getEmail());
+      pushToast({ kind: "ok", text: "Sesión iniciada" });
       setStatusBanner({
         kind: "ok",
-        text: "Signed in. Refresh to reload pending and schedule data. Unsaved schedule drafts remain available.",
+        text: googleAuthEnabled
+          ? "Sesión iniciada con Google. Actualiza para recargar pendientes y calendario. Los borradores sin guardar siguen disponibles."
+          : "Sesión iniciada. Actualiza para recargar pendientes y calendario. Los borradores sin guardar siguen disponibles.",
       });
-    } else {
-      setSessionState("anonymous");
+      return true;
+    }
+    if (identity === "forbidden") {
+      setSessionState("forbidden");
+      setOperatorEmail(client.getEmail());
       setStatusBanner({
         kind: "warn",
-        text: "Sign-in cancelled or empty credential. Still not authenticated.",
+        text:
+          "Inicio de sesión rechazado: esta cuenta Google no está en la lista de operadores. " +
+          "Las acciones siguen bloqueadas.",
       });
+      return false;
     }
-    return ok;
-  }, [client, bumpAuth]);
+    setSessionState("anonymous");
+    setOperatorEmail(null);
+    setStatusBanner({
+      kind: "warn",
+      text: googleAuthEnabled
+        ? "Redirección a Google iniciada o cancelada. La sesión aún no está iniciada."
+        : "Inicio de sesión cancelado o credencial vacía. La sesión aún no está iniciada.",
+    });
+    return false;
+  }, [client, bumpAuth, googleAuthEnabled, pushToast]);
 
   const setActiveView = useCallback((view: ConsoleView) => {
     setActiveViewState(view);
@@ -358,7 +511,7 @@ export function SupervisionStoreProvider({
       }
       if (unsavedScheduleDraft) {
         const ok = window.confirm(
-          "You have an unsaved schedule draft. Switch views and discard it?",
+          "Tienes una programación sin guardar. ¿Cambiar de vista y descartarla?",
         );
         if (!ok) {
           return;
@@ -529,8 +682,17 @@ export function SupervisionStoreProvider({
   );
 
   const refreshAll = useCallback(
-    async (options?: { preserveActionBanner?: boolean }) => {
-      setLoading(true);
+    async (options?: { preserveActionBanner?: boolean; quiet?: boolean }) => {
+      const quiet = Boolean(options?.quiet);
+      if (refreshInFlightRef.current) {
+        return false;
+      }
+      refreshInFlightRef.current = true;
+      if (quiet) {
+        setQuietRefreshInFlight(true);
+      } else {
+        setLoading(true);
+      }
       try {
         const months =
           activeView === "week"
@@ -550,6 +712,7 @@ export function SupervisionStoreProvider({
             : mergeScheduleSnapshots(normalized[0], normalized.slice(1));
         setSnapshot(nextPending);
         setScheduleSnapshot(nextSchedule);
+        setLastScheduleRefreshAt(Date.now());
         bumpAuth();
         setSessionState("authenticated");
         const partial =
@@ -562,7 +725,7 @@ export function SupervisionStoreProvider({
             kind: "warn",
             text: "Partial coordinated refresh: some pending or schedule data could not be fully aligned.",
           });
-        } else {
+        } else if (!quiet) {
           setStatusBanner({
             kind: "ok",
             text: "Pending and schedule visibility refreshed.",
@@ -582,7 +745,12 @@ export function SupervisionStoreProvider({
         });
         return false;
       } finally {
-        setLoading(false);
+        refreshInFlightRef.current = false;
+        if (quiet) {
+          setQuietRefreshInFlight(false);
+        } else {
+          setLoading(false);
+        }
       }
     },
     [
@@ -594,6 +762,30 @@ export function SupervisionStoreProvider({
       bumpAuth,
     ],
   );
+
+  // US-105: periodic authenticated quiet refresh (reads only — not publish-due cron).
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      return;
+    }
+    const tick = () => {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+      if (unsavedEditDraftRef.current || unsavedScheduleDraftRef.current) {
+        return;
+      }
+      if (refreshInFlightRef.current) {
+        return;
+      }
+      void refreshAll({ quiet: true, preserveActionBanner: true });
+    };
+    const id = setInterval(tick, SCHEDULE_PERIODIC_REFRESH_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [sessionState, refreshAll]);
 
   const filteredListItems = useMemo(() => {
     const items = snapshot?.items ?? [];
@@ -676,7 +868,7 @@ export function SupervisionStoreProvider({
 
       if (activeView === "month") {
         setMonthCursor(monthCursorFromDayKey(dayKey));
-        setSelectedDayKey(dayKey);
+        openDayAgenda(dayKey);
       } else {
         setWeekCursor({ weekStartKey: sundayLocalWeekStart(dayKey) });
         setMonthCursor(monthCursorFromDayKey(dayKey));
@@ -684,7 +876,7 @@ export function SupervisionStoreProvider({
       }
       setSelectedItemId(next.itemId);
     },
-    [scheduleSnapshot, filters.channel, filters.campaignQuery, activeView],
+    [scheduleSnapshot, filters.channel, filters.campaignQuery, activeView, openDayAgenda, setSelectedDayKey],
   );
 
   const hiddenCriticalCount = useMemo(() => {
@@ -727,14 +919,30 @@ export function SupervisionStoreProvider({
   );
 
   const sessionBanner = useMemo(
-    () => sessionBannerFromState(sessionState),
-    [sessionState],
+    () => sessionBannerFromState(sessionState, googleAuthEnabled),
+    [sessionState, googleAuthEnabled],
   );
 
   const value = useMemo(
     () => ({
       snapshot,
       scheduleSnapshot,
+      activeWorkArea,
+      setActiveWorkArea,
+      selectedArticleId,
+      setSelectedArticleId,
+      articleNotFoundId,
+      setArticleNotFoundId,
+      selectedDraftId,
+      setSelectedDraftId,
+      selectedBacklogItemId,
+      setSelectedBacklogItemId,
+      sistemaHealthFocus,
+      setSistemaHealthFocus,
+      sistemaRecoveryFocus,
+      setSistemaRecoveryFocus,
+      selectedRecoveryCampaignId,
+      setSelectedRecoveryCampaignId,
       activeView,
       setActiveView,
       requestViewChange,
@@ -748,6 +956,9 @@ export function SupervisionStoreProvider({
       setWeekCursor,
       selectedDayKey,
       setSelectedDayKey,
+      dayAgendaOpen,
+      openDayAgenda,
+      closeDayAgenda,
       selectedItemId,
       setSelectedItemId,
       eventModalItemId,
@@ -768,10 +979,14 @@ export function SupervisionStoreProvider({
       openScheduleEditor,
       closeScheduleEditor,
       loading,
+      lastScheduleRefreshAt,
+      quietRefreshInFlight,
       statusBanner,
       actionBanner,
       sessionBanner,
       sessionState,
+      operatorEmail,
+      googleAuthEnabled,
       canRead: caps.canRead,
       canMutate: caps.canMutate,
       setStatusBanner,
@@ -795,6 +1010,15 @@ export function SupervisionStoreProvider({
     [
       snapshot,
       scheduleSnapshot,
+      activeWorkArea,
+      setActiveWorkArea,
+      selectedArticleId,
+      articleNotFoundId,
+      selectedDraftId,
+      selectedBacklogItemId,
+      sistemaHealthFocus,
+      sistemaRecoveryFocus,
+      selectedRecoveryCampaignId,
       activeView,
       setActiveView,
       requestViewChange,
@@ -804,6 +1028,9 @@ export function SupervisionStoreProvider({
       monthCursor,
       weekCursor,
       selectedDayKey,
+      dayAgendaOpen,
+      openDayAgenda,
+      closeDayAgenda,
       selectedItemId,
       eventModalItemId,
       eventModalEntry,
@@ -818,10 +1045,14 @@ export function SupervisionStoreProvider({
       openScheduleEditor,
       closeScheduleEditor,
       loading,
+      lastScheduleRefreshAt,
+      quietRefreshInFlight,
       statusBanner,
       actionBanner,
       sessionBanner,
       sessionState,
+      operatorEmail,
+      googleAuthEnabled,
       caps.canRead,
       caps.canMutate,
       toasts,

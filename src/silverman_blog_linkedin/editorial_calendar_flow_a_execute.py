@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -82,6 +83,7 @@ from silverman_blog_linkedin.linkedin_package_flow import (
     LinkedInPackageResult,
     generate_linkedin_package,
 )
+from silverman_blog_linkedin.x_publication_flow import generate_x_distribution
 
 EXECUTION_STATUS_EXECUTED = "executed"
 EXECUTION_STATUS_RECONCILED = "reconciled"
@@ -1213,6 +1215,17 @@ def _execute_flow_a_item(
                 None,
             )
 
+    x_result = generate_x_distribution(
+        base_path,
+        campaign_id=schedule_result.campaign_id,
+        dry_run=False,
+        environ=os.environ,
+    )
+    x_warnings: list[str] = []
+    if not _step_succeeded(x_result.status):
+        x_warnings.extend(x_result.errors)
+    x_warnings.extend(x_result.warnings)
+
     lifecycle_campaign_id = (
         schedule_result.campaign_id
         or package_result.campaign_id
@@ -1227,7 +1240,16 @@ def _execute_flow_a_item(
                 queue_acceptance_status=queue_status,
                 source_lifecycle_status=SOURCE_LIFECYCLE_FAILED,
                 errors=["flow_a_source_campaign_not_found"],
-                warnings=_merge_warnings(publish_result, package_result, schedule_result),
+                warnings=list(
+                    dict.fromkeys(
+                        [
+                            *_merge_warnings(
+                                publish_result, package_result, schedule_result
+                            ),
+                            *x_warnings,
+                        ]
+                    )
+                ),
             ),
             None,
         )
@@ -1239,7 +1261,7 @@ def _execute_flow_a_item(
     )
     lifecycle_warnings = _merge_warnings(publish_result, package_result, schedule_result)
     lifecycle_warnings = list(
-        dict.fromkeys([*lifecycle_warnings, *lifecycle_result.warnings])
+        dict.fromkeys([*lifecycle_warnings, *x_warnings, *lifecycle_result.warnings])
     )
     lifecycle_errors = list(lifecycle_result.errors)
 

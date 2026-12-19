@@ -1,7 +1,7 @@
 # linkedin-article-preview-image-support Specification
 
 ## Purpose
-TBD - created by archiving change linkedin-article-preview-image-support. Update Purpose after archive.
+Define the Flow A LinkedIn article preview metadata contract and the corrected real-publication behavior needed for LinkedIn to render the intended article card image.
 ## Requirements
 ### Requirement: Umbrella and dependency references
 
@@ -13,7 +13,7 @@ Preview metadata MUST derive from blog front matter `image`, publish-confirmed `
 
 Optional public image existence validation MUST use configured `SILVERMAN_GITHUB_PAGES_REPO_PATH` when set.
 
-This capability MUST NOT call LinkedIn API endpoints, require LinkedIn OAuth tokens, or upload media to LinkedIn.
+This metadata capability MUST NOT call LinkedIn API endpoints, require LinkedIn OAuth tokens, or upload media to LinkedIn during package generation.
 
 Flow B campaigns MUST NOT enter this preview metadata path.
 
@@ -172,6 +172,64 @@ Article preview metadata support MUST use stable warning/error codes including a
 - **WHEN** preview status is `missing` because public file is absent
 - **THEN** `warnings[]` contains `linkedin_article_preview_public_image_missing`
 
+### Requirement: Explicit article publication with preview image
+
+When a due LinkedIn variant is published through `publish_linkedin_due_variants()` and its variant metadata has `article_preview_status` `available`, the worker MUST publish using LinkedIn REST Posts API `content.article` semantics instead of relying on URL scraping from a text-only post.
+
+The worker MUST upload the resolved public preview image bytes through LinkedIn Images API before creating the post.
+
+The article post payload MUST use:
+
+- `public_url` (or equivalent publish-confirmed source URL) as `content.article.source`
+- the returned `urn:li:image:*` as `content.article.thumbnail`
+- `article_title` as `content.article.title`
+- `article_description` as `content.article.description`
+- the existing generated LinkedIn variant text plus article URL as `commentary`
+
+The worker MUST record successful publication evidence with provider `linkedin_rest_posts_article`.
+
+When preview metadata is not `available`, the existing text-post publication fallback MAY remain.
+
+#### Scenario: Real publication uses explicit article payload
+
+- **WHEN** a queued due variant has `article_preview_status` `available` and the configured public blog checkout contains the preview image file
+- **THEN** the worker uploads that image to LinkedIn Images API
+- **AND** creates the LinkedIn post with `content.article.thumbnail` set to the returned image URN
+- **AND** records provider `linkedin_rest_posts_article` in publication evidence
+
+#### Scenario: Non-available preview keeps text fallback
+
+- **WHEN** a queued due variant has no available preview metadata
+- **THEN** publication may use the existing text-post payload
+
+### Requirement: Fail closed when article preview cannot be published
+
+When a queued due variant has `article_preview_status` `available`, the worker MUST NOT silently downgrade to a text-only post if the preview image cannot be read or uploaded.
+
+If the configured public blog checkout is missing or the resolved preview image file is absent/unreadable, publication MUST fail before any LinkedIn API call with stable code `linkedin_publish_preview_image_missing`.
+
+If LinkedIn image initialization or binary upload fails, publication MUST fail before creating the post with stable code `linkedin_publish_image_upload_failed` unless a more specific existing authentication/permission/content code applies.
+
+Dry-run publication previews MUST NOT call LinkedIn Images API or LinkedIn Posts API.
+
+#### Scenario: Missing local preview image blocks publication
+
+- **WHEN** a queued due variant has `article_preview_status` `available`
+- **AND** the resolved `public_image_path` is not readable from the configured public blog checkout
+- **THEN** the worker returns `linkedin_publish_preview_image_missing`
+- **AND** does not create a LinkedIn post
+
+#### Scenario: LinkedIn image upload failure blocks post creation
+
+- **WHEN** LinkedIn image upload fails for an available article preview
+- **THEN** the worker returns `linkedin_publish_image_upload_failed` or a more specific mapped LinkedIn auth/permission/content code
+- **AND** does not create the final LinkedIn post
+
+#### Scenario: Dry-run remains non-mutating
+
+- **WHEN** `publish_linkedin_due_variants()` runs in dry-run mode
+- **THEN** no LinkedIn image upload or post creation request is made
+
 ### Requirement: Test coverage
 
 The repository MUST include tests for article preview metadata with no LinkedIn API, covering at minimum:
@@ -183,24 +241,26 @@ The repository MUST include tests for article preview metadata with no LinkedIn 
 - absolute `public_image_url` normalization
 - package generation still `completed` with preview warnings
 - no live LinkedIn API in default `pytest` runs
+- real publish uses explicit `content.article` with uploaded image URN when preview metadata is available
+- real publish fails closed when the local preview image is missing
+- real publish fails closed when LinkedIn image upload fails
 
 #### Scenario: Preview metadata tests pass without LinkedIn
 
 - **WHEN** `pytest` runs after apply
 - **THEN** preview metadata tests pass without network calls to `api.linkedin.com`
 
-### Requirement: Safety and orchestration boundaries
+### Requirement: Metadata safety and orchestration boundaries
 
 This change MUST NOT activate n8n workflows, cron jobs, or automatic LinkedIn publication.
 
-This change MUST NOT modify `publish_linkedin_due_variants()` behavior.
+Package-generation preview metadata MUST remain read-only and MUST NOT mutate `publish_linkedin_due_variants()` behavior by itself.
 
 This change MUST NOT add `SILVERMAN_LINKEDIN_PREVIEW_*` publication configuration.
 
-This change MUST NOT upload image bytes to LinkedIn.
+Preview metadata resolution MUST NOT upload image bytes to LinkedIn.
 
-#### Scenario: No publish-due side effects
+#### Scenario: No package-generation publish side effects
 
-- **WHEN** this change is applied
-- **THEN** `POST /publish-linkedin-due-variants` behavior is unchanged from pre-change text-only publication semantics
-
+- **WHEN** package generation resolves article preview metadata
+- **THEN** no LinkedIn image upload or post creation request is made

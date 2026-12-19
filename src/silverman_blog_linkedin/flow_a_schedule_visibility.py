@@ -35,7 +35,15 @@ from silverman_blog_linkedin.editorial_calendar_schedule_update import (
 from silverman_blog_linkedin.linkedin_config import load_linkedin_publication_settings
 from silverman_blog_linkedin.linkedin_publication_flow import (
     LINKEDIN_PUBLISH_BLOCKED_CADENCE,
+    LINKEDIN_PUBLISH_BLOCKED_SEQUENCE,
+    RECOVERY_CLASS_REMEDIATION,
+    RECOVERY_CLASS_UNCERTAIN,
+    RECOVERY_CONFIRMATION_POST_ABSENCE_VERIFIED,
+    RECOVERY_CONFIRMATION_REMEDIATION_COMPLETED,
+    SEQUENCE_BLOCK_REASON_EARLIER_AWAITING,
+    classify_linkedin_recovery,
     project_cadence_conflict_at,
+    project_sequence_conflict,
 )
 from silverman_blog_linkedin.linkedin_supervision_flow import (
     cancellation_phase_for_entry,
@@ -65,9 +73,11 @@ from silverman_blog_linkedin.linkedin_variant_pending_supervision import (
     _supervision_context,
 )
 from silverman_blog_linkedin.run_metadata import utc_now_iso
+from silverman_blog_linkedin.x_publication_config import load_x_publication_settings
 
 CHANNEL_BLOG = "blog"
 CHANNEL_LINKEDIN = "linkedin"
+CHANNEL_X = "x"
 
 # Operator-facing display vocabulary (does not invent new LinkedIn publish_state values).
 DISPLAY_PLANNED = "planned"
@@ -106,6 +116,9 @@ SCHEDULE_EDIT_BLOCK_NOT_PENDING = "linkedin_supervision_variant_not_pending"
 # US-087: not-yet-Live LinkedIn states eligible for cadence-conflict projection.
 _CADENCE_CONFLICT_ELIGIBLE_PUBLISH_STATES = frozenset({"pending", "queued"})
 
+# US-103: not-yet-Live LinkedIn states eligible for sequence-conflict projection.
+_SEQUENCE_CONFLICT_ELIGIBLE_PUBLISH_STATES = frozenset({"pending", "queued"})
+
 
 @dataclass(frozen=True)
 class ScheduleVisibilityItem:
@@ -135,6 +148,20 @@ class ScheduleVisibilityItem:
     cadence_conflict: bool = False
     cadence_conflict_code: str | None = None
     cadence_earliest_feasible_at_utc: str | None = None
+    # US-103 sequence-conflict projection (read-only; awaiting earlier sibling).
+    sequence_conflict: bool = False
+    sequence_conflict_code: str | None = None
+    sequence_blocking_variant_id: str | None = None
+    sequence_block_reason: str | None = None
+    # US-114 recovery assistance for failed LinkedIn publications (secret-safe).
+    failed_recovery: dict[str, Any] | None = None
+    # US-117 X/Buffer context (secret-safe).
+    x_post_id: str | None = None
+    x_provider: str | None = None
+    x_text: str | None = None
+    x_source_public_url: str | None = None
+    x_public_image_url: str | None = None
+    x_buffer_post_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -151,6 +178,89 @@ def _linkedin_post_urn_from_entry(entry: dict[str, Any]) -> str | None:
             evidence.get("post_urn")
         )
     return None
+
+
+def _campaign_public_url(campaign: dict[str, Any]) -> str | None:
+    url = _optional_str(campaign.get("source_public_url"))
+    if url:
+        return url
+    blog_publish = campaign.get("blog_publish")
+    if isinstance(blog_publish, dict):
+        return _optional_str(blog_publish.get("public_url"))
+    return None
+
+
+def _safe_read_artifact_text(
+    base_path: Path,
+    artifact_relative_path: str | None,
+) -> tuple[str | None, str | None]:
+    if not artifact_relative_path:
+        return None, "artifact_relative_path_missing"
+    candidate = (base_path / artifact_relative_path).resolve()
+    base_resolved = base_path.resolve()
+    try:
+        candidate.relative_to(base_resolved)
+    except ValueError:
+        return None, "artifact_path_outside_base"
+    if not candidate.is_file():
+        return None, "artifact_file_missing"
+    try:
+        return candidate.read_text(encoding="utf-8"), None
+    except UnicodeDecodeError:
+        return None, "artifact_not_utf8"
+    except OSError:
+        return None, "artifact_read_failed"
+
+
+def _failed_recovery_required_confirmation(
+    classification: str | None,
+) -> str | None:
+    if classification == RECOVERY_CLASS_UNCERTAIN:
+        return RECOVERY_CONFIRMATION_POST_ABSENCE_VERIFIED
+    if classification == RECOVERY_CLASS_REMEDIATION:
+        return RECOVERY_CONFIRMATION_REMEDIATION_COMPLETED
+    return None
+
+
+def _failed_recovery_context(
+    base_path: Path,
+    campaign: dict[str, Any],
+    entry: dict[str, Any],
+) -> dict[str, Any] | None:
+    evidence = entry.get("linkedin_publication")
+    if not isinstance(evidence, dict):
+        evidence = {}
+    last_error_code = _optional_str(evidence.get("last_error_code"))
+    http_status = _optional_http_status(evidence.get("http_status"))
+    recovery_classification = (
+        classify_linkedin_recovery(last_error_code, http_status)
+        if last_error_code
+        else None
+    )
+    draft_content, draft_unavailable_reason = _safe_read_artifact_text(
+        base_path,
+        _optional_str(entry.get("artifact_relative_path")),
+    )
+    attempts = entry.get("linkedin_publication_attempts")
+    attempt_count = len(attempts) if isinstance(attempts, list) else None
+    return {
+        "recovery_classification": recovery_classification,
+        "required_confirmation": _failed_recovery_required_confirmation(
+            recovery_classification
+        ),
+        "last_error_code": last_error_code,
+        "http_status": http_status,
+        "last_failed_at": _optional_str(evidence.get("last_failed_at")),
+        "retryable": evidence.get("retryable") if isinstance(evidence.get("retryable"), bool) else None,
+        "publication_attempt_count": attempt_count,
+        "source_public_url": _campaign_public_url(campaign),
+        "draft_content": draft_content,
+        "draft_unavailable_reason": draft_unavailable_reason,
+        "artifact_relative_path": _optional_str(entry.get("artifact_relative_path")),
+        "derivative_content_sha256": _optional_str(
+            entry.get("derivative_content_sha256")
+        ),
+    }
 
 
 @dataclass(frozen=True)
@@ -330,6 +440,29 @@ def _cadence_conflict_fields(
     return True, code, projection.cadence_earliest_feasible_at_utc
 
 
+def _sequence_conflict_fields(
+    campaign: dict[str, Any],
+    *,
+    variant_id: str,
+    publish_state: str,
+    linkedin_api_published: bool,
+) -> tuple[bool, str | None, str | None, str | None]:
+    """US-103 additive sequence projection for schedule-visibility LinkedIn rows.
+
+    Returns (sequence_conflict, sequence_conflict_code,
+    sequence_blocking_variant_id, sequence_block_reason).
+    Live / cancelled / failed → false/null. Sequence-only (not cadence).
+    """
+    if linkedin_api_published or publish_state not in _SEQUENCE_CONFLICT_ELIGIBLE_PUBLISH_STATES:
+        return False, None, None, None
+    projection = project_sequence_conflict(campaign, variant_id)
+    if not projection.sequence_conflict:
+        return False, None, None, None
+    code = projection.sequence_conflict_code or LINKEDIN_PUBLISH_BLOCKED_SEQUENCE
+    reason = projection.sequence_block_reason or SEQUENCE_BLOCK_REASON_EARLIER_AWAITING
+    return True, code, projection.sequence_blocking_variant_id, reason
+
+
 def _map_blog_display_state(status: str | None) -> tuple[str, bool, bool]:
     """Return (publication_state, blocked, critical) for a calendar item."""
     if status == BLOG_STATUS_FAILED:
@@ -427,6 +560,7 @@ def _load_blog_items(
 
 
 def _linkedin_rows_from_campaign(
+    base_path: Path,
     campaign: dict[str, Any],
     *,
     campaign_id: str,
@@ -503,7 +637,13 @@ def _linkedin_rows_from_campaign(
             if isinstance(evidence, dict):
                 _ = _optional_http_status(evidence.get("http_status"))
 
-        title = _optional_str(entry.get("audience")) or variant_id
+        title = (
+            _optional_str(entry.get("article_title"))
+            or _optional_str(campaign.get("article_title"))
+            or _optional_str(campaign.get("public_slug"))
+            or _optional_str(entry.get("audience"))
+            or variant_id
+        )
         schedule_editable, block_reason = _linkedin_schedule_editability(publish_state)
         cancelled_at_utc: str | None = None
         cancellation_phase: str | None = None
@@ -531,6 +671,22 @@ def _linkedin_rows_from_campaign(
             scheduled_at_utc=scheduled_at,
             linkedin_api_published=linkedin_api_published,
         )
+        (
+            sequence_conflict,
+            sequence_conflict_code,
+            sequence_blocking_variant_id,
+            sequence_block_reason,
+        ) = _sequence_conflict_fields(
+            campaign,
+            variant_id=variant_id,
+            publish_state=publish_state,
+            linkedin_api_published=linkedin_api_published,
+        )
+        failed_recovery = (
+            _failed_recovery_context(base_path, campaign, entry)
+            if publish_state == PUBLISH_STATE_FAILED
+            else None
+        )
         rows.append(
             ScheduleVisibilityItem(
                 item_id=f"linkedin:{campaign_id}:{variant_id}",
@@ -556,6 +712,11 @@ def _linkedin_rows_from_campaign(
                 cadence_conflict=cadence_conflict,
                 cadence_conflict_code=cadence_conflict_code,
                 cadence_earliest_feasible_at_utc=cadence_earliest_feasible_at_utc,
+                sequence_conflict=sequence_conflict,
+                sequence_conflict_code=sequence_conflict_code,
+                sequence_blocking_variant_id=sequence_blocking_variant_id,
+                sequence_block_reason=sequence_block_reason,
+                failed_recovery=failed_recovery,
             )
         )
     return rows
@@ -640,12 +801,123 @@ def _load_linkedin_items(
 
         rows.extend(
             _linkedin_rows_from_campaign(
+                base_path,
                 campaign,
                 campaign_id=persisted_id,
                 start=start,
                 end=end,
                 publication_enabled=publication_enabled,
                 issues=issues,
+            )
+        )
+    return rows
+
+
+def _map_x_display_state(
+    *,
+    publish_state: str,
+    publication_enabled: bool,
+) -> tuple[str, bool, bool]:
+    if publish_state == "published":
+        return DISPLAY_PUBLISHED, False, False
+    if publish_state == "cancelled":
+        return DISPLAY_CANCELLED, False, False
+    if publish_state == "failed":
+        return DISPLAY_FAILED, False, True
+    if publish_state == "scheduled":
+        if not publication_enabled:
+            return DISPLAY_BLOCKED, True, True
+        return DISPLAY_PENDING, False, False
+    return DISPLAY_PENDING, False, False
+
+
+def _x_rows_from_campaign(
+    campaign: dict[str, Any],
+    *,
+    campaign_id: str,
+    start: datetime,
+    end: datetime,
+    publication_enabled: bool,
+) -> list[ScheduleVisibilityItem]:
+    distribution = campaign.get("x_distribution")
+    posts = distribution.get("posts") if isinstance(distribution, dict) else None
+    if not isinstance(posts, list):
+        return []
+    rows: list[ScheduleVisibilityItem] = []
+    for entry in posts:
+        if not isinstance(entry, dict):
+            continue
+        x_post_id = _optional_str(entry.get("x_post_id"))
+        scheduled_at = _optional_str(entry.get("scheduled_at_utc"))
+        if not x_post_id or not _in_month(scheduled_at, start, end):
+            continue
+        publish_state = _optional_str(entry.get("publish_state")) or "scheduled"
+        publication_state, blocked, critical = _map_x_display_state(
+            publish_state=publish_state,
+            publication_enabled=publication_enabled,
+        )
+        rows.append(
+            ScheduleVisibilityItem(
+                item_id=f"x:{campaign_id}:{x_post_id}",
+                channel=CHANNEL_X,
+                campaign_id=campaign_id,
+                variant_id=x_post_id,
+                title=_optional_str(campaign.get("public_slug")) or x_post_id,
+                audience=_optional_str(entry.get("angle")),
+                scheduled_at_utc=scheduled_at,
+                publication_state=publication_state,
+                source_state=publish_state,
+                blocked=blocked,
+                critical=critical,
+                linkedin_api_published=False,
+                schedule_editable=publish_state in {"scheduled", "failed"},
+                schedule_edit_block_reason=(
+                    None
+                    if publish_state in {"scheduled", "failed"}
+                    else "x_post_not_schedule_editable"
+                ),
+                x_post_id=x_post_id,
+                x_provider=_optional_str(entry.get("provider")),
+                x_text=_optional_str(entry.get("text")),
+                x_source_public_url=_optional_str(entry.get("source_public_url")),
+                x_public_image_url=_optional_str(entry.get("public_image_url")),
+                x_buffer_post_id=_optional_str(entry.get("buffer_post_id")),
+            )
+        )
+    return rows
+
+
+def _load_x_items(
+    base_path: Path,
+    *,
+    start: datetime,
+    end: datetime,
+    publication_enabled: bool,
+    issues: list[SupervisionIssue],
+) -> list[ScheduleVisibilityItem]:
+    directory = _resolved_campaigns_directory(base_path, issues)
+    if directory is None:
+        return []
+    rows: list[ScheduleVisibilityItem] = []
+    for path in _direct_json_entries(directory, issues):
+        filename_id = path.stem
+        try:
+            validate_campaign_id(filename_id)
+        except CampaignLifecycleError:
+            continue
+        campaign = read_campaign_metadata(base_path, filename_id)
+        if not isinstance(campaign, dict) or campaign.get("flow") != FLOW_A:
+            continue
+        persisted_id = campaign.get("campaign_id")
+        if not isinstance(persisted_id, str) or persisted_id != filename_id:
+            continue
+        rows.extend(
+            _x_rows_from_campaign(
+                campaign,
+                campaign_id=persisted_id,
+                start=start,
+                end=end,
+                publication_enabled=publication_enabled,
             )
         )
     return rows
@@ -677,6 +949,11 @@ def get_flow_a_schedule_visibility(
 
     publication = load_linkedin_publication_settings(environ=environ)
     enabled = publication.settings.publication_enabled
+    x_publication = load_x_publication_settings(environ=environ)
+    x_enabled = (
+        x_publication.settings.publication_enabled
+        and not x_publication.errors
+    )
 
     blog_items = _load_blog_items(
         base_path, start=start, end=end, issues=issues
@@ -688,6 +965,13 @@ def get_flow_a_schedule_visibility(
         publication_enabled=enabled,
         issues=issues,
     )
+    x_items = _load_x_items(
+        base_path,
+        start=start,
+        end=end,
+        publication_enabled=x_enabled,
+        issues=issues,
+    )
 
     fingerprint: str | None = None
     calendar_path = base_path / CALENDAR_RELATIVE_PATH
@@ -696,7 +980,7 @@ def get_flow_a_schedule_visibility(
         # Missing/invalid calendars already surface issues via _load_blog_items.
         fingerprint = calendar_fingerprint(base_path)
 
-    items = blog_items + linkedin_items
+    items = blog_items + linkedin_items + x_items
     items.sort(
         key=lambda item: (
             item.scheduled_at_utc or "",

@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --am-color-canvas: 8 11 16;
+    --am-color-surface: 17 24 35;
+    --am-color-surface-raised: 21 30 43;
+    --am-color-surface-elevated: 26 36 51;
+    --am-color-border: 39 50 68;
+    --am-color-border-strong: 59 75 99;
+    --am-color-ink: 237 243 251;
+    --am-color-muted: 155 168 186;
+    --am-color-quiet: 101 115 134;
+    --am-color-accent: 102 217 199;
+    --am-color-accent-ink: 4 17 15;
+    --am-color-accent-soft: 24 77 69;
+    --am-color-success: 94 224 160;
+    --am-color-success-soft: 16 40 31;
+    --am-color-success-ink: 5 31 20;
+    --am-color-warning: 242 184 75;
+    --am-color-warning-soft: 45 33 13;
+    --am-color-warning-ink: 34 21 3;
+    --am-color-danger: 255 107 122;
+    --am-color-danger-soft: 50 17 22;
+    --am-color-danger-ink: 46 4 10;
+    --am-channel-blog: 242 184 75;
+    --am-channel-linkedin: 102 217 199;
+    --am-channel-x: 122 167 255;
+    --am-radius-control: 0.5rem;
+    --am-radius-panel: 0.625rem;
+    --am-touch-target: 2.35rem;
+    --am-shadow-panel: 0 18px 54px rgba(0, 0, 0, 0.32);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-canvas text-ink;
+    font-size: 14px;
+  }
+
+  body {
+    @apply min-h-screen bg-canvas text-sm text-ink antialiased;
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      --am-touch-target: 2.75rem;
+    }
+
+    html {
+      font-size: 15px;
+    }
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+}

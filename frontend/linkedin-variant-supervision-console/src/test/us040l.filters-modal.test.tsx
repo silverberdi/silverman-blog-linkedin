@@ -152,7 +152,7 @@ describe("US-040L Search/Filters header modal", () => {
   it("omits permanent filter-dock; header Filters opens modal with full control set", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={createClient()} />);
+      const { unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
 
       expect(document.querySelector(".filter-dock")).toBeNull();
       expect(screen.queryByTestId("affordance-filters")).toBeNull();
@@ -177,7 +177,7 @@ describe("US-040L Search/Filters header modal", () => {
   it("shows calm active cue when filtered; cue clears on reset; dismiss keeps state", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={createClient()} />);
+      const { unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
 
       expect(screen.queryByTestId("filters-active-badge")).toBeNull();
 
@@ -203,7 +203,7 @@ describe("US-040L Search/Filters header modal", () => {
   it("applies metric chip focus without modal; modal reflects chip state", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={createClient()} />);
+      const { unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(screen.getByTestId("count-blocked")).toHaveAttribute(
@@ -227,7 +227,7 @@ describe("US-040L Search/Filters header modal", () => {
   it("preserves Week/Month empty Clear filters without requiring the modal", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={createClient()} />);
+      const { unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(
@@ -268,7 +268,7 @@ describe("US-040L Search/Filters header modal", () => {
 
   it("dismisses via Escape and backdrop without clearing filters", async () => {
     const user = userEvent.setup();
-    render(<App client={createClient()} />);
+    render(<App client={createClient()}  initialWorkArea="calendario" />);
     await openFiltersModal(user);
     await user.click(screen.getByTestId("filter-due-soon"));
     expect(screen.getByTestId("filters-active-badge")).toHaveTextContent("1");

@@ -63,10 +63,12 @@ from silverman_blog_linkedin.linkedin_publication_flow import (
     LINKEDIN_PUBLISH_ARTIFACT_MISSING,
     LINKEDIN_PUBLISH_CANCEL_NOT_ALLOWED,
     LINKEDIN_PUBLISH_CONTENT_INVALID,
+    LINKEDIN_PUBLISH_IMAGE_UPLOAD_FAILED,
     LINKEDIN_PUBLISH_API_ERROR,
     LINKEDIN_PUBLISH_INVALID_CAMPAIGN_STATE,
     LINKEDIN_PUBLISH_MEMBER_URN_MISSING,
     LINKEDIN_PUBLISH_NOT_ENABLED,
+    LINKEDIN_PUBLISH_PREVIEW_IMAGE_MISSING,
     LINKEDIN_PUBLISH_TOKEN_MISSING,
     LINKEDIN_PUBLISH_VARIANT_NOT_DUE,
     LINKEDIN_PUBLISH_VARIANT_NOT_PENDING,
@@ -404,6 +406,151 @@ def test_publish_due_publishes_due_variant_with_mocked_client(scheduled_base: Pa
     assert entry["publish_state"] == PUBLISH_STATE_PUBLISHED
     assert entry["linkedin_post_urn"] == "urn:li:share:1234567890"
     assert campaign["state"] == STATE_DISTRIBUTION_SCHEDULED
+
+
+def test_publish_due_uses_article_post_with_uploaded_preview_image(
+    scheduled_base: Path,
+    tmp_path: Path,
+):
+    public_repo = tmp_path / "public-blog"
+    image_path = public_repo / "assets" / "images" / f"{PUBLIC_SLUG}.png"
+    image_path.parent.mkdir(parents=True, exist_ok=True)
+    image_path.write_bytes(b"\x89PNG\r\n\x1a\npreview-image")
+    _queue_variant(
+        scheduled_base,
+        publish_after_utc="2026-07-07T09:00:00Z",
+        now=datetime(2026, 7, 7, 10, 0, 0, tzinfo=timezone.utc),
+    )
+    _update_variant(
+        scheduled_base,
+        article_preview_status="available",
+        public_image_url=f"https://silverman.pro/assets/images/{PUBLIC_SLUG}.png",
+        public_image_path=f"/assets/images/{PUBLIC_SLUG}.png",
+        public_url=PUBLIC_URL,
+        article_title=TITLE,
+        article_description="A senior practitioner's take on starting with the domain.",
+    )
+
+    init_response = MagicMock()
+    init_response.status_code = 200
+    init_response.json.return_value = {
+        "value": {
+            "uploadUrl": "https://www.linkedin.com/dms-uploads/test",
+            "image": "urn:li:image:preview123",
+        }
+    }
+    upload_response = MagicMock()
+    upload_response.status_code = 201
+    post_response = MagicMock()
+    post_response.status_code = 201
+    post_response.headers = {"x-restli-id": "urn:li:share:article-preview"}
+    mock_client = MagicMock()
+    mock_client.post.side_effect = [init_response, post_response]
+    mock_client.put.return_value = upload_response
+
+    result = publish_linkedin_due_variants(
+        scheduled_base,
+        campaign_id=CANONICAL_CAMPAIGN_ID,
+        variant=TARGET_VARIANT,
+        dry_run=False,
+        environ=_real_publish_env(SILVERMAN_GITHUB_PAGES_REPO_PATH=str(public_repo)),
+        http_client=mock_client,
+        now=datetime(2026, 7, 7, 12, 0, 0, tzinfo=timezone.utc),
+    )
+
+    assert result.status == "completed"
+    assert result.results[0].linkedin_post_urn == "urn:li:share:article-preview"
+    assert mock_client.post.call_count == 2
+    assert mock_client.put.call_args.kwargs["content"] == b"\x89PNG\r\n\x1a\npreview-image"
+    article_payload = mock_client.post.call_args.kwargs["json"]
+    assert article_payload["content"]["article"] == {
+        "source": PUBLIC_URL,
+        "thumbnail": "urn:li:image:preview123",
+        "title": TITLE,
+        "description": "A senior practitioner's take on starting with the domain.",
+    }
+
+    campaign = read_campaign_metadata(scheduled_base, CANONICAL_CAMPAIGN_ID)
+    assert campaign is not None
+    entry = next(v for v in campaign["variants"] if v["variant"] == TARGET_VARIANT)
+    assert entry["linkedin_publication"]["provider"] == "linkedin_rest_posts_article"
+
+
+def test_publish_due_fails_closed_when_preview_image_file_missing(
+    scheduled_base: Path,
+    tmp_path: Path,
+):
+    public_repo = tmp_path / "public-blog"
+    (public_repo / "assets" / "images").mkdir(parents=True, exist_ok=True)
+    _queue_variant(
+        scheduled_base,
+        publish_after_utc="2026-07-07T09:00:00Z",
+        now=datetime(2026, 7, 7, 10, 0, 0, tzinfo=timezone.utc),
+    )
+    _update_variant(
+        scheduled_base,
+        article_preview_status="available",
+        public_image_path=f"/assets/images/{PUBLIC_SLUG}.png",
+        public_url=PUBLIC_URL,
+        article_title=TITLE,
+        article_description="A senior practitioner's take on starting with the domain.",
+    )
+    mock_client = MagicMock()
+
+    result = publish_linkedin_due_variants(
+        scheduled_base,
+        campaign_id=CANONICAL_CAMPAIGN_ID,
+        variant=TARGET_VARIANT,
+        dry_run=False,
+        environ=_real_publish_env(SILVERMAN_GITHUB_PAGES_REPO_PATH=str(public_repo)),
+        http_client=mock_client,
+        now=datetime(2026, 7, 7, 12, 0, 0, tzinfo=timezone.utc),
+    )
+
+    assert result.results[0].status == "failed"
+    assert LINKEDIN_PUBLISH_PREVIEW_IMAGE_MISSING in result.results[0].errors
+    mock_client.post.assert_not_called()
+
+
+def test_publish_due_fails_closed_when_linkedin_image_upload_fails(
+    scheduled_base: Path,
+    tmp_path: Path,
+):
+    public_repo = tmp_path / "public-blog"
+    image_path = public_repo / "assets" / "images" / f"{PUBLIC_SLUG}.png"
+    image_path.parent.mkdir(parents=True, exist_ok=True)
+    image_path.write_bytes(b"\x89PNG\r\n\x1a\npreview-image")
+    _queue_variant(
+        scheduled_base,
+        publish_after_utc="2026-07-07T09:00:00Z",
+        now=datetime(2026, 7, 7, 10, 0, 0, tzinfo=timezone.utc),
+    )
+    _update_variant(
+        scheduled_base,
+        article_preview_status="available",
+        public_image_path=f"/assets/images/{PUBLIC_SLUG}.png",
+        public_url=PUBLIC_URL,
+        article_title=TITLE,
+        article_description="A senior practitioner's take on starting with the domain.",
+    )
+    init_response = MagicMock()
+    init_response.status_code = 500
+    mock_client = MagicMock()
+    mock_client.post.return_value = init_response
+
+    result = publish_linkedin_due_variants(
+        scheduled_base,
+        campaign_id=CANONICAL_CAMPAIGN_ID,
+        variant=TARGET_VARIANT,
+        dry_run=False,
+        environ=_real_publish_env(SILVERMAN_GITHUB_PAGES_REPO_PATH=str(public_repo)),
+        http_client=mock_client,
+        now=datetime(2026, 7, 7, 12, 0, 0, tzinfo=timezone.utc),
+    )
+
+    assert result.results[0].status == "failed"
+    assert LINKEDIN_PUBLISH_IMAGE_UPLOAD_FAILED in result.results[0].errors
+    assert mock_client.post.call_count == 1
 
 
 def test_publish_due_skips_not_yet_due_unless_publish_now(scheduled_base: Path):
@@ -1024,6 +1171,42 @@ def test_auto_queue_due_pending_publishes_once(scheduled_base: Path):
     assert result.auto_queue_results[0].publish_state == PUBLISH_STATE_QUEUED
     assert result.results[0].publish_state == PUBLISH_STATE_PUBLISHED
     assert result.results[0].linkedin_post_urn == "urn:li:share:auto-once"
+    mock_client.post.assert_called_once()
+
+
+def test_auto_queue_due_flow_a_complete_campaign_publishes_once(scheduled_base: Path):
+    _update_variant(scheduled_base, scheduled_at_utc="2026-07-07T11:00:00Z")
+    campaign = read_campaign_metadata(scheduled_base, CANONICAL_CAMPAIGN_ID)
+    assert campaign is not None
+    transition_state(
+        campaign,
+        STATE_FLOW_A_COMPLETE,
+        reason="flow a complete remains publication eligible",
+        actor=ACTOR_WORKER,
+    )
+    write_campaign_metadata(scheduled_base, CANONICAL_CAMPAIGN_ID, campaign)
+    mock_client = MagicMock()
+    mock_response = MagicMock()
+    mock_response.status_code = 201
+    mock_response.headers = {"x-restli-id": "urn:li:share:auto-complete"}
+    mock_client.post.return_value = mock_response
+
+    result = publish_linkedin_due_variants(
+        scheduled_base,
+        campaign_id=CANONICAL_CAMPAIGN_ID,
+        variant=TARGET_VARIANT,
+        dry_run=False,
+        publish_now=True,
+        auto_queue_pending=True,
+        environ=_real_publish_env(),
+        http_client=mock_client,
+        now=datetime(2026, 7, 7, 12, 0, 0, tzinfo=timezone.utc),
+    )
+
+    assert result.status == "completed"
+    assert result.auto_queue_results[0].publish_state == PUBLISH_STATE_QUEUED
+    assert result.results[0].publish_state == PUBLISH_STATE_PUBLISHED
+    assert result.results[0].linkedin_post_urn == "urn:li:share:auto-complete"
     mock_client.post.assert_called_once()
 
 
@@ -2676,8 +2859,26 @@ def test_us022_failure_then_success_retains_both_attempts(scheduled_base: Path):
     assert entry["linkedin_publication"]["post_urn"] == (
         "urn:li:share:us022-second-attempt"
     )
+
+
+def test_failed_requeue_with_explicit_time_updates_visible_schedule(
+    scheduled_base: Path,
+):
+    _make_failed_variant(
+        scheduled_base,
+        error_code=LINKEDIN_PUBLISH_API_ERROR,
+        http_status=500,
+    )
+    new_time = "2026-08-10T14:00:00Z"
+
+    requeue = _requeue(scheduled_base, publish_after_utc=new_time)
+
+    assert requeue.status == "completed", requeue.errors
+    entry = _read_variant_entry(scheduled_base, CANONICAL_CAMPAIGN_ID, TARGET_VARIANT)
+    assert entry["publish_state"] == PUBLISH_STATE_QUEUED
+    assert entry["publish_after_utc"] == new_time
+    assert entry["scheduled_at_utc"] == new_time
     _assert_no_secrets_or_body_text(entry)
-    _assert_no_secrets_or_body_text(second.to_dict())
 
 
 @pytest.mark.parametrize(

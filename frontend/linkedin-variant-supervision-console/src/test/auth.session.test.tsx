@@ -108,7 +108,7 @@ function Harness({
   openEditor?: boolean;
 }) {
   return (
-    <SupervisionStoreProvider client={client}>
+    <SupervisionStoreProvider client={client} initialWorkArea="calendario">
       <AppShell>
         <EditorOpener open={Boolean(openEditor)} />
         <ScheduleEditorPanel />
@@ -212,7 +212,7 @@ describe("session state mapping", () => {
     ] as const) {
       const text = sessionBannerText(state);
       expect(text.toLowerCase()).not.toMatch(/successfully published to linkedin/);
-      expect(text).toMatch(/LinkedIn API published|authenticated|expired|Forbidden|unavailable|Not authenticated/i);
+      expect(text).toMatch(/LinkedIn|Sesión|Acceso|Servicio/i);
     }
   });
 
@@ -319,7 +319,7 @@ describe("mutation gating and expiry draft preservation", () => {
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
     render(<Harness client={client} />);
     expect(screen.getByTestId("session-banner").textContent).toMatch(
-      /Not authenticated/i,
+      /Sesión no iniciada/i,
     );
     // No rows until load; force authenticated snapshot path via load with prompt cancel → still anonymous
   });
@@ -391,7 +391,7 @@ describe("mutation gating and expiry draft preservation", () => {
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
       expect(screen.getByTestId("session-banner").textContent).toMatch(
-        /Session expired/i,
+        /Sesión expirada/i,
       );
     });
 

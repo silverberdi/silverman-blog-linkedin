@@ -2,10 +2,8 @@
 
 ## Purpose
 
-Operator-facing console for Flow A LinkedIn variants (BL-015 / US-038–US-040 Stories 1–3 + US-040A–US-040F historical context; BL-032 / US-083 control-center foundation for honest status and action availability): authenticated `GET /flow-a/linkedin-variants/pending-supervision` for pending-supervision detail; authenticated `GET /flow-a/schedule-visibility` for blog + LinkedIn calendar placement; shared ScheduleEditor mutations (US-017 defer + editorial-calendar schedule-update); same-origin React + TypeScript + Vite console at `GET /flow-a/console/linkedin-variant-supervision` with calendar-first Week (default) and Month (secondary) operator views, EventModal + toasts (US-040H), operator-local primary clock and local-day Week/Month placement (US-040I), shared filters, dark responsive UX, typed injectable-auth API client with explicit session states and `canMutate` gating, shared normalized frontend model, and secrets-safe frontend source and built assets. US-040G supersedes list-as-first-class operator chrome for future UX while preserving US-040A–US-040F historical requirements except where explicitly superseded. Public URL hosting and live Google/OIDC activation remain deferred pending a separate security change; LinkedIn API publish-now from the console (US-086), cancel-queued (US-085), and postpone/reschedule redesign (US-084) remain out of scope for US-083. BL-015 is closed as pre-send supervision; successor control-center work continues under BL-032.
-
+Operator-facing console for Flow A LinkedIn variants (BL-015 / US-038–US-040 Stories 1–3 + US-040A–US-040F historical context; BL-032 / US-083 control-center foundation for honest status and action availability): authenticated `GET /flow-a/linkedin-variants/pending-supervision` for pending-supervision detail; authenticated `GET /flow-a/schedule-visibility` for blog + LinkedIn calendar placement; shared ScheduleEditor mutations (US-017 defer + editorial-calendar schedule-update); exclusive separated React + TypeScript + Vite operator UI (BL-034 / US-093 + US-096; former worker-embedded console URLs fail closed) with calendar-first Week (default) and Month (secondary) operator views, EventModal + toasts (US-040H), operator-local primary clock and local-day Week/Month placement (US-040I), shared filters, dark responsive UX, typed injectable-auth API client with explicit session states and `canMutate` gating, shared normalized frontend model, and secrets-safe frontend source and built assets. US-040G supersedes list-as-first-class operator chrome for future UX while preserving US-040A–US-040F historical requirements except where explicitly superseded. Google (OIDC) identity and email allowlist on the separated LAN UI are activated under BL-035 / US-097; public URL hosting / Cloudflare Tunnel front-only exposure remains deferred to US-099; LinkedIn API publish-now from the console (US-086), cancel-queued (US-085), and postpone/reschedule redesign (US-084) remain out of scope for US-083. BL-015 is closed as pre-send supervision; successor control-center work continues under BL-032.
 ## Requirements
-
 ### Requirement: Operator-facing pending LinkedIn variant supervision view
 
 The system SHALL provide an operator-facing console surface for Flow A LinkedIn variants that are in the optional supervision window (`publish_state` is `pending`) so a content operator can supervise scheduled publication without inspecting raw mount files.
@@ -61,11 +59,13 @@ The supervision console MUST obtain pending-variant, calendar-alignment, and blo
 
 The worker MUST expose the thin authenticated read-only aggregation endpoint `GET /flow-a/linkedin-variants/pending-supervision` that returns the required per-variant fields without mutating campaign metadata, calendar files, or LinkedIn publication state.
 
-The worker MUST serve the operator console at `GET /flow-a/console/linkedin-variant-supervision` as static build artifacts produced by the approved frontend toolchain (React + TypeScript + Vite), or MUST serve a documented compatible replacement route that preserves understandable operator access. The console MAY be an SPA shell plus hashed static assets; it MUST NOT require a separate production frontend server.
+The system MUST provide the operator console exclusively as a deployable UI artifact or service distinct from the FastAPI worker API process (BL-034 / US-093 + US-096). The worker API MUST NOT serve the former embedded console SPA at `GET /flow-a/console/linkedin-variant-supervision` (or its asset paths) as a supported or compatibility production path. Requests to those former console URLs MUST fail closed with a clear operator-visible decommission outcome (not a silent partial UI).
 
 The pending-supervision GET MUST NOT call LinkedIn, DeepSeek, ComfyUI, or Git, and MUST NOT invoke US-017 mutation routes (`POST /correct-linkedin-variant`, `POST /defer-linkedin-variant`, `POST /cancel-linkedin-publication`) on the server.
 
 The console page MAY call authenticated US-017 mutation routes for edit, defer, and cancel (US-039 + US-040).
+
+Browser calls from the operator UI MUST use the typed API client with a configured absolute worker API base URL. The client MUST NOT introduce a filesystem source of truth in the browser.
 
 #### Scenario: Authenticated read returns pending rows
 
@@ -82,25 +82,30 @@ The console page MAY call authenticated US-017 mutation routes for edit, defer, 
 - **WHEN** `GET /flow-a/linkedin-variants/pending-supervision` is called repeatedly against the same editorial base
 - **THEN** campaign metadata and calendar files remain byte-identical aside from unrelated concurrent operators
 
-#### Scenario: Console page is served at the fixed path
+#### Scenario: Separated UI consumes pending-supervision over HTTP
 
-- **WHEN** an operator requests `GET /flow-a/console/linkedin-variant-supervision`
-- **THEN** the worker returns the built static console (SPA shell and associated assets) that consumes the pending-supervision read API and MAY offer edit, defer, and cancel actions that call existing US-017 POSTs
+- **WHEN** an operator uses the separated operator UI configured with a valid worker API base URL
+- **THEN** the console loads pending-supervision (and related console data) through authenticated worker HTTP via the typed client and does not read editorial mounts from the browser
+
+#### Scenario: Former embedded console URL fails closed
+
+- **WHEN** a client requests `GET /flow-a/console/linkedin-variant-supervision` (or a former console asset path under that prefix) on the worker API
+- **THEN** the worker does not return the Vite SPA shell or console static assets and instead returns a clear operator-visible decommission outcome
 
 ### Requirement: Static console HTML MUST NOT embed secrets or secret-like placeholders
 
-Frontend source for the supervision console and the built static assets served for `GET /flow-a/console/linkedin-variant-supervision` (including `index.html` and bundled JavaScript/CSS) MUST NOT contain API keys, bearer tokens, OAuth tokens, or placeholders that look like real secrets (including but not limited to `CHANGE_ME`, `sk-` prefixed samples, `Bearer ` token samples, or hardcoded `X-API-Key` values).
+Frontend source for the supervision console and the built static assets of the separated operator UI artifact (including `index.html` and bundled JavaScript/CSS) MUST NOT contain API keys, bearer tokens, OAuth tokens, Google client secrets, refresh tokens, or placeholders that look like real secrets (including but not limited to `CHANGE_ME`, `sk-` prefixed samples, `Bearer ` token samples, or hardcoded `X-API-Key` values).
 
-Operators MUST supply credentials at runtime through the typed API-client auth boundary (browser prompt or local-only in-memory configuration). Credentials MUST NOT be persisted in browser storage as part of US-040A. Documentation examples MUST use clearly non-secret wording (for example “your API key”) without embedding fake credential strings that resemble production secrets.
+Operators MUST supply secrets at runtime through env/secrets and the typed API-client auth boundary. Credentials MUST NOT be persisted in browser storage as durable secret stores. Documentation examples MUST use clearly non-secret wording and placeholders without embedding fake credential strings that resemble production secrets.
 
-#### Scenario: Static HTML secrets audit passes
+#### Scenario: Separated UI built assets secrets audit passes
 
-- **WHEN** the committed or built console assets served for the supervision console route are scanned for API keys, bearer tokens, and secret-like placeholders such as `CHANGE_ME`
+- **WHEN** the committed frontend source or built separated-UI console assets are scanned for API keys, bearer tokens, Google client secrets, refresh tokens, and secret-like placeholders such as `CHANGE_ME`
 - **THEN** no such values are present in those assets
 
 #### Scenario: Frontend source secrets audit passes
 
-- **WHEN** the React + TypeScript frontend source for the supervision console is scanned for API keys, bearer tokens, and secret-like placeholders such as `CHANGE_ME`
+- **WHEN** the React + TypeScript frontend source for the supervision console is scanned for API keys, bearer tokens, Google client secrets, refresh tokens, and secret-like placeholders such as `CHANGE_ME`
 - **THEN** no such values are present in the source
 
 ### Requirement: Console uses an approved modern frontend stack
@@ -121,22 +126,136 @@ The stack change MUST be treated as console-layer modernization only. It MUST NO
 
 ### Requirement: Console is delivered as static build artifacts from the worker
 
-The modernized console MUST produce static build artifacts (`index.html` and associated assets) that the existing worker serves in production.
+The modernized console MUST produce static build artifacts (`index.html` and associated assets) from the approved React + TypeScript + Vite toolchain.
 
-Production deployment MUST NOT require a separate frontend application server process for the supervision console.
+For BL-034 / US-096, those artifacts MUST be served exclusively from the separated operator UI artifact or service (distinct from the FastAPI worker API process). The worker API image/process MUST NOT ship operator-console static assets and MUST NOT require embedding the SPA (`build:embedded`, copying console assets into `src/.../static/`, or equivalent) for a successful API build.
 
-The worker MUST continue to expose the operator console at `GET /flow-a/console/linkedin-variant-supervision`, or MUST provide a documented compatible replacement route that preserves understandable operator access during migration.
+#### Scenario: Separated UI serves the Vite-built SPA shell
 
-#### Scenario: Console route serves built SPA shell
+- **WHEN** an operator opens the separated operator UI service URL
+- **THEN** the UI returns the Vite-built console shell HTML that loads its static assets and consumes worker HTTP APIs through the typed client
 
-- **WHEN** an operator requests `GET /flow-a/console/linkedin-variant-supervision` (or the documented compatible replacement)
-- **THEN** the worker returns the Vite-built console shell HTML that loads same-origin static assets and consumes worker HTTP APIs
+#### Scenario: Worker API build does not require frontend embed
 
-#### Scenario: No separate frontend server required
+- **WHEN** an operator builds the worker API image or package after US-096
+- **THEN** the build succeeds without a frontend production embed step and without copying console SPA assets into the worker package static tree
 
-- **WHEN** the worker is deployed with the US-040A console assets included
-- **THEN** the console is reachable through the worker HTTP process alone without a second production frontend server
+#### Scenario: Worker does not ship console static assets
 
+- **WHEN** an operator inspects the worker API image or installed package after US-096
+- **THEN** operator-console SPA assets for the former embedded path are not present as a served or shipped UI surface
+
+### Requirement: Typed client supports configurable worker API base URL
+
+The supervision console typed HTTP client (`SupervisionApiClient` or equivalent boundary) MUST accept a configurable absolute worker API base URL for the separated operator UI and MUST join that base URL with existing root-relative worker route paths for all console reads and mutations.
+
+Separated-UI mode MUST NOT silently use relative paths when the API base URL is missing or invalid (fail closed per operator-ui-deployment). Worker-embedded same-origin relative API mode MUST NOT remain a supported production delivery mode after US-096.
+
+Business screen components MUST continue to call the worker only through this typed client boundary so future Google/OIDC auth (BL-035) can replace the auth provider without rewriting business screens.
+
+#### Scenario: Client prefixes routes with configured base URL
+
+- **WHEN** the typed client is constructed with API base URL `http://192.168.0.194:8010` and requests schedule visibility
+- **THEN** the browser HTTP call targets that worker origin with the existing schedule-visibility path and does not treat the UI origin as the API host
+
+#### Scenario: Business screens stay behind the typed client
+
+- **WHEN** a console business screen performs a supervision read or mutation after US-096
+- **THEN** the call goes through the typed client boundary rather than ad-hoc fetch URLs or filesystem access
+
+### Requirement: Separated console shows environment identity and pairing blocks
+
+When the console runs as the separated operator UI, it MUST display the active paired environment (`uat` or `prod`) after successful UI↔API environment pairing.
+
+When environment label configuration is missing/invalid or UI↔API pairing fails (including mismatched or unreadable API `deployment_environment`), the console MUST show a clear operator-visible blocked state and MUST NOT proceed with authenticated supervision reads or mutations. Messages MUST name relevant configuration keys without including API keys, bearer tokens, or other secrets.
+
+There is no supported embedded worker-console mode that skips pairing after US-096.
+
+#### Scenario: Paired console shows environment badge
+
+- **WHEN** the separated UI successfully pairs with the worker API
+- **THEN** the operator can see the active environment identity (`uat` or `prod`) in the console chrome or equivalent visible surface
+
+#### Scenario: Pairing mismatch blocks authenticated use
+
+- **WHEN** the separated UI env label does not match the API `deployment_environment`
+- **THEN** the console shows a blocked/pairing error and does not call authenticated supervision or mutation endpoints
+
+### Requirement: Separated console surfaces configuration and API blocked states
+
+When the separated operator UI cannot proceed because API base URL configuration is missing/invalid, because UI↔API environment pairing fails or required environment label config is missing/invalid, or because worker HTTP calls fail due to network/CORS/unauthorized conditions already modeled by the client error vocabulary, the console MUST communicate a clear operator-visible blocked or error state. Messages MUST NOT include API keys, bearer tokens, or other secrets.
+
+#### Scenario: Configuration block is operator-visible
+
+- **WHEN** separated-UI API base URL configuration is missing or invalid
+- **THEN** the operator sees a clear blocked/configuration message naming the required config key(s) without secret values
+
+#### Scenario: Environment pairing block is operator-visible
+
+- **WHEN** separated-UI environment pairing fails or the required env label is missing/invalid
+- **THEN** the operator sees a clear blocked/pairing message naming the required config key(s) without secret values
+
+#### Scenario: Unauthorized API call remains understandable
+
+- **WHEN** the separated UI calls the worker without valid credentials
+- **THEN** the console presents the existing unauthorized / sign-in blocked semantics without exposing secrets
+
+### Requirement: Separated UI keeps BL-032 supervision reachable via absolute worker base URL
+
+When Silverman Authority Manager runs as the separated operator UI, core supervision capabilities already Story accepted under BL-032 MUST remain reachable through the typed HTTP client using the configured absolute worker API base URL.
+
+At minimum this includes:
+
+- schedule visibility reads (`GET /flow-a/schedule-visibility`)
+- pending-supervision / LinkedIn control-center reads (`GET /flow-a/linkedin-variants/pending-supervision`)
+- representative authenticated control-center mutation path(s) already Story accepted (prefer dry-run-safe postpone/defer or equivalently gated existing actions)
+
+Business screen components MUST continue to call the worker only through the typed client boundary. Separated mode MUST NOT silently use relative same-origin API paths when an absolute base URL is configured.
+
+This requirement does not reopen BL-032 product design and does not require inventing new worker endpoints.
+
+#### Scenario: Schedule visibility reachable from separated UI client
+
+- **WHEN** the separated UI is configured with a valid absolute API base URL and requests schedule visibility through the typed client
+- **THEN** the client calls the worker schedule-visibility route on that absolute origin
+
+#### Scenario: Pending-supervision reachable from separated UI client
+
+- **WHEN** the separated UI is configured with a valid absolute API base URL and requests pending-supervision through the typed client
+- **THEN** the client calls the worker pending-supervision route on that absolute origin
+
+#### Scenario: Representative dry-run mutation reachable from separated UI client
+
+- **WHEN** an authenticated separated-UI session with mutation capability issues a dry-run-safe BL-032 control-center mutation through the typed client
+- **THEN** the client posts to the existing worker mutation route on the configured absolute origin
+
+### Requirement: Separated UI preserves US-040D auth handoff for future Google login
+
+On the separated operator UI, authentication MUST remain behind the injectable auth provider / typed client boundary established for US-040D. Operators MUST be able to establish a session, observe `canMutate` gating for mutations, and clear the session, without rewriting calendar/control-center business screens.
+
+When Google (OIDC) console authentication is enabled (BL-035 / US-097+US-098), the default separated-UI sign-in path MUST use Google OIDC through that injectable boundary and MUST NOT require worker API-key paste for sign-in or for subsequent console→API calls. Browser→worker calls on that path MUST send an operator JWT (or equivalent secure session credential), not the worker API key. Non-allowlisted Google identities MUST map to a clear forbidden/denied session state.
+
+A transitional MemoryBearer / API-key provider MAY remain available for tests or explicitly documented Google-disabled local fallback, but MUST NOT be required on the enabled Google path and MUST NOT be the default AuthProvider when Google auth is enabled.
+
+#### Scenario: Google sign-in enables mutation capability without API-key paste
+
+- **WHEN** an allowlisted operator signs in with Google via the injectable auth boundary on the separated UI
+- **THEN** the console can enter an authenticated mutating-capable state (`canMutate` true) without pasting a worker API key for that sign-in step
+
+#### Scenario: Google path console calls use operator credential not API key
+
+- **WHEN** an allowlisted Google-authenticated session exercises worker capabilities through the typed client
+- **THEN** requests authenticate with the operator JWT/session credential and do not send the worker API key
+
+#### Scenario: Clear session disables mutations
+
+- **WHEN** an authenticated separated-UI operator clears the session
+- **THEN** mutations are no longer permitted through `canMutate` gating until re-authentication and the operator credential is no longer sent
+
+#### Scenario: Business screens stay auth-provider agnostic
+
+- **WHEN** the auth provider implementation at the API-client boundary uses Google OIDC plus operator JWT/session for console→API
+- **THEN** calendar and control-center business components are not required to be rewritten solely to swap or use the provider (existing injectable boundary preserved)
 
 ### Requirement: Console UI is componentized with operational screen scaffolding
 
@@ -170,7 +289,6 @@ Full public URL hosting and live Google/OIDC activation remain out of scope (sep
 - **WHEN** US-040G calendar-first UX is present in the console
 - **THEN** the console does not activate public URL hosting or live Google/OIDC authentication
 
-
 ### Requirement: Browser API access uses a typed client with injectable auth
 
 All browser calls to worker supervision APIs MUST go through a typed API client (or equivalent centralized boundary).
@@ -184,13 +302,13 @@ The client MUST centralize request construction, response typing, and error mapp
 - `POST /cancel-linkedin-publication`
 - `POST /editorial-calendar/update-item-schedule`
 
-Auth credentials MUST be injectable at the API-client boundary (for example via an `AuthProvider` headers/credentials provider) so a later Google/OIDC bearer token or secure session cookie can replace the current worker API-key header mechanism without changing list, month calendar, or schedule-editor business components.
+Auth credentials MUST be injectable at the API-client boundary (for example via an `AuthProvider` headers/credentials provider) so Google/OIDC bearer or secure session cookie strategies can supply credentials without changing list, month calendar, or schedule-editor business components.
 
 The auth/client boundary MUST expose operator session and capability signals sufficient for UI gating, including at least whether a credential is held and whether mutations are allowed (`canMutate`), without requiring calendar components to parse raw HTTP status codes for auth policy.
 
-Frontend source, rendered HTML, logs, and browser storage MUST NOT embed API keys, bearer tokens, OAuth tokens, operational secrets, mount paths, LAN-only host assumptions, or secret-like placeholders.
+Frontend source, rendered HTML, logs, and browser storage MUST NOT embed API keys, bearer tokens, OAuth client secrets, refresh tokens, operational secrets, mount paths, or secret-like placeholders.
 
-Until a separate approved security change activates public URL hosting and Google/OIDC authentication, local operations MAY continue to use the existing worker API-key auth mechanism through the same injectable provider.
+When Google console auth is enabled (US-097/US-098), the separated-UI path MUST NOT paste or send the worker API key for sign-in or console→API calls; operator JWT/session credential is required instead. Machine clients (n8n) continue API-key auth (ADR-0001).
 
 #### Scenario: Business components do not call fetch directly for worker APIs
 
@@ -199,19 +317,23 @@ Until a separate approved security change activates public URL hosting and Googl
 
 #### Scenario: Auth provider can be swapped without editing calendar components
 
-- **WHEN** the auth provider implementation is replaced at the API-client boundary with a Google/OIDC bearer or secure session-cookie strategy
+- **WHEN** the auth provider implementation is replaced at the API-client boundary with a Google/OIDC operator JWT or secure session-cookie strategy
 - **THEN** list, month calendar, and schedule-editor business components do not require changes to continue calling the same client methods
 
 #### Scenario: Secrets and local-only assumptions are absent from frontend artifacts
 
-- **WHEN** frontend source and built console assets are scanned for API keys, bearer tokens, secret-like placeholders such as `CHANGE_ME`, hardcoded mount paths, or embedded operational secrets
+- **WHEN** frontend source and built console assets are scanned for API keys, bearer tokens, Google client secrets, refresh tokens, or secret-like placeholders such as `CHANGE_ME`
 - **THEN** no such values are present
 
-#### Scenario: Local API-key auth still flows through the injectable boundary
+#### Scenario: Google sign-in does not require API-key paste
 
-- **WHEN** an operator authenticates for local operations using the worker API-key mechanism
-- **THEN** credentials are supplied only through the injectable auth provider at runtime and are not hardcoded in source, rendered HTML, or browser storage
+- **WHEN** an operator authenticates on the Google-enabled separated UI path
+- **THEN** credentials for the sign-in step are established via Google OIDC through the injectable auth provider and are not obtained by pasting the worker API key
 
+#### Scenario: Google path does not send worker API key on console calls
+
+- **WHEN** the Google-enabled AuthProvider issues typed-client requests after allowlisted sign-in
+- **THEN** those requests do not include an Authorization header bearing the worker API key
 
 ### Requirement: List and calendar share one normalized frontend model
 
@@ -228,7 +350,6 @@ The shared model MUST incorporate pending-supervision rows for pending operation
 
 - **WHEN** pending-supervision and schedule-visibility data are refreshed after a successful real mutation
 - **THEN** the shared model updates and both Week and Month presentations reflect the new state without a separate divergent calendar cache
-
 
 ### Requirement: Frontend validation covers build and key UX contracts
 
@@ -257,7 +378,6 @@ US-040B MUST include frontend validation appropriate to the React + TypeScript +
 
 - **WHEN** frontend validation for US-040B runs
 - **THEN** evidence covers both a desktop-width and a mobile-width presentation of the list and month calendar visibility console
-
 
 ### Requirement: Persistent view switcher preserves operator context
 
@@ -358,46 +478,48 @@ The console MUST NOT equate campaign `flow_a_complete`, blog handoff, editorial 
 
 ### Requirement: Operator-language LinkedIn publication status (US-083)
 
-For LinkedIn-channel items on the Silverman Authority Manager / LinkedIn console (Week, Month, EventModal, and related status chips/filters that surface publication labels), the console MUST present **operator-language primary status** that distinguishes at least:
+For LinkedIn-channel items on the Silverman Authority Manager / LinkedIn console (Week, Month, EventModal, status chips/filters/count cards, and related surfaces that surface publication labels), the console MUST present **operator-language primary status** that distinguishes at least:
 
-- **Scheduled** — not yet authorized to send (maps from `pending` / equivalent pre-send supervision window)
-- **Waiting to send** — authorized to send but not yet on LinkedIn (maps from `queued`, and from in-flight `publishing` when shown)
-- **Live on LinkedIn** — confirmed LinkedIn API publication evidence (maps from `published` and/or `linkedin_api_published === true`)
-- **Failed** — publication failed (maps from `failed`)
-- **Cancelled** — will not send unless restored via approved reopen (maps from `cancelled`)
+- **Programada** — not yet authorized to send (maps from `pending` / equivalent pre-send supervision window; formerly English “Scheduled”)
+- **En espera de envío** — authorized to send but not yet on LinkedIn (maps from `queued`, and from in-flight `publishing` when shown; formerly English “Waiting to send”)
+- **Publicada en LinkedIn** — confirmed LinkedIn API publication evidence (maps from `published` and/or `linkedin_api_published === true`; formerly English “Live on LinkedIn”)
+- **Fallida** — publication failed (maps from `failed`; formerly English “Failed”)
+- **Cancelada** — will not send unless restored via approved reopen (maps from `cancelled`; formerly English “Cancelled”)
 
-Technical `publish_state` / `publication_state` MAY remain visible as secondary diagnostics. The console MUST NOT invent new campaign `publish_state` wire values solely for this labeling.
+Additional primary operator labels required by US-106 for attention/system framing on primary surfaces include **Bloqueada**, **Requiere atención**, and **Procesamiento detenido** where those conditions are already evidenced by console data (without inventing new publication wire values).
 
-The console MUST make clear that **Waiting to send** / `queued` is **not** LinkedIn API published.
+Technical `publish_state` / `publication_state` MAY remain visible as secondary diagnostics. The console MUST NOT invent new campaign `publish_state` wire values solely for this labeling. Backend identifiers remain diagnostics/advanced/tooltip/test-id only under US-106.
 
-Blog-channel **Published on blog** (`publication_state: completed`) MUST remain visually and verbally distinct from **Live on LinkedIn**. The console MUST NOT label blog completed items as live on LinkedIn.
+The console MUST make clear that **En espera de envío** / `queued` is **not** LinkedIn API published / **Publicada en LinkedIn**.
 
-This requirement is the BL-032 / US-083 control-center **foundation** for honest status. Postpone/reschedule **control redesign** for not-Live variants including `pending` and `queued` is provided by US-084. Cancel for not-Live variants including `queued` is provided by US-085. Publish now for eligible not-Live variants is provided by US-086. This US-083 requirement itself MUST NOT reopen BL-015 as supervision-only product closure.
+Blog-channel **Publicada en blog** (`publication_state: completed`; formerly English “Published on blog”) MUST remain visually and verbally distinct from **Publicada en LinkedIn**. The console MUST NOT label blog completed items as Publicada en LinkedIn.
 
-#### Scenario: Pending shows as Scheduled, not live
+This requirement remains the BL-032 / US-083 control-center **foundation** for honest status, updated by US-106 for Spanish primary labels. Postpone/reschedule **control redesign** for not-Live variants including `pending` and `queued` remains US-084. Cancel for not-Live variants including `queued` remains US-085. Publish now for eligible not-Live variants remains US-086. This requirement MUST NOT reopen BL-015 as supervision-only product closure.
+
+#### Scenario: Pending shows as Programada, not live
 
 - **WHEN** the console renders a LinkedIn item whose display/publication state is `pending`
-- **THEN** the primary operator label is equivalent to **Scheduled** (not “live on LinkedIn”) and the presentation does not claim LinkedIn API published
+- **THEN** the primary operator label is **Programada** (not Publicada en LinkedIn) and the presentation does not claim LinkedIn API published
 
-#### Scenario: Queued shows as Waiting to send, not live
+#### Scenario: Queued shows as En espera de envío, not live
 
 - **WHEN** the console renders a LinkedIn item whose display/publication state is `queued`
-- **THEN** the primary operator label is equivalent to **Waiting to send** and the presentation makes clear the item is not yet on LinkedIn / not LinkedIn API published
+- **THEN** the primary operator label is **En espera de envío** and the presentation makes clear the item is not yet on LinkedIn / not LinkedIn API published
 
-#### Scenario: Published evidence shows Live on LinkedIn
+#### Scenario: Published evidence shows Publicada en LinkedIn
 
 - **WHEN** the console renders a LinkedIn item with `publication_state` `published` or `linkedin_api_published` true
-- **THEN** the primary operator label is equivalent to **Live on LinkedIn**
+- **THEN** the primary operator label is **Publicada en LinkedIn**
 
 #### Scenario: Failed and cancelled use operator language
 
 - **WHEN** the console renders LinkedIn items with display states `failed` and `cancelled`
-- **THEN** primary labels are equivalent to **Failed** and **Cancelled** respectively and neither is labeled live on LinkedIn
+- **THEN** primary labels are **Fallida** and **Cancelada** respectively and neither is labeled Publicada en LinkedIn
 
 #### Scenario: Blog published-on-site stays distinct from LinkedIn live
 
-- **WHEN** the console renders a blog item labeled Published on blog beside a LinkedIn item labeled Live on LinkedIn
-- **THEN** the two labels remain distinct and the blog item MUST NOT claim LinkedIn API published / live on LinkedIn
+- **WHEN** the console renders a blog item labeled Publicada en blog beside a LinkedIn item labeled Publicada en LinkedIn
+- **THEN** the two labels remain distinct and the blog item MUST NOT claim LinkedIn API published / Publicada en LinkedIn
 
 #### Scenario: US-083 foundation does not forbid later control-center mutations
 
@@ -1041,6 +1163,418 @@ This change MUST NOT duplicate or weaken completed work: BL-032 control-center l
 
 - **WHEN** US-087 implementation is complete
 - **THEN** schedule-time shift-forward (US-088) and replan (US-089) are not shipped by this change, and LinkedIn publication enablement is not bypassed
+
+### Requirement: Schedule-visibility sequence / due-but-not-sent blocker projection fields (US-103)
+
+Authenticated `GET /flow-a/schedule-visibility` LinkedIn-channel items that are **not Live on LinkedIn** MUST include additive **sequence / due-but-not-sent** blocker projection fields so the console can warn without browser filesystem SoT and without inventing a second sequence engine.
+
+For each such LinkedIn item the worker MUST evaluate whether a real publish-due / auto-queue path would refuse or skip **for sequence** under the US-020 meaning (same gate as live `linkedin_publish_blocked_sequence` / related auto-queue `linkedin_publish_auto_queue_skipped_sequence`): an earlier same-campaign variant in the canonical audience sequence is still **awaiting publication** (`publish_state` `pending` — including ineligible/deferred — or `queued` and unpublished).
+
+Additive fields MUST include at least:
+
+- `sequence_conflict` (boolean) — `true` only for the sequence refuse/skip condition (distinct from cadence)
+- `sequence_conflict_code` (`string` or null) — `linkedin_publish_blocked_sequence` when `sequence_conflict` is true; otherwise null
+- `sequence_blocking_variant_id` (`string` or null) — the earlier same-campaign variant id that is awaiting publication when known; otherwise null
+- `sequence_block_reason` (`string` or null) — stable reason when `sequence_conflict` is true (e.g. `earlier_variant_awaiting_publication`); otherwise null. When the blocking variant id is unknown, this reason MUST still be present so EventModal can explain without inventing copy.
+
+`sequence_conflict` MUST be **false** (and the sequence warning fields MUST NOT claim conflict) when no earlier same-campaign variant is awaiting publication, when the item is Live on LinkedIn, when the item is Cancelled, when the item is Failed (Failed remains a distinct status story), when the channel is blog, or when the condition is cadence-alone, density-full alone, OAuth missing, publication enablement off, or evidence-invalid alone.
+
+`sequence_conflict` MUST remain **distinct** from `cadence_conflict`: an item MAY have either, both, or neither; sequence projection MUST NOT set or clear cadence fields, and cadence projection MUST NOT fold sequence-alone into `cadence_conflict`.
+
+When `sequence_conflict` is true for a later variant whose `scheduled_at_utc` is already due (or otherwise past the ordinary timing gate), the projection MUST still mark the sequence blocker — the item MUST NOT be indistinguishable from a healthy Scheduled item that will auto-send.
+
+The schedule-visibility read MUST remain **read-only** (no campaign metadata mutation, no LinkedIn API call, no change to `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`). The browser MUST obtain these fields through authenticated worker HTTP (typed client); MUST NOT read raw mounts. Projection MUST NOT bypass US-020 guards and MUST NOT invent a second publish pipeline.
+
+#### Scenario: Sequence-blocked later Scheduled LinkedIn item is projected
+
+- **WHEN** an authenticated client requests schedule-visibility for a range containing a not-yet-Live LinkedIn variant whose earlier same-campaign sibling is still awaiting publication (`pending` or `queued`)
+- **THEN** that later item’s `sequence_conflict` is true and `sequence_conflict_code` is `linkedin_publish_blocked_sequence`
+
+#### Scenario: Blocking earlier variant id is named when known
+
+- **WHEN** `sequence_conflict` is true and the worker can identify the first earlier awaiting variant in canonical sequence order
+- **THEN** `sequence_blocking_variant_id` is that variant id and `sequence_block_reason` is a stable non-null reason
+
+#### Scenario: Stable reason when blocking variant is not named
+
+- **WHEN** `sequence_conflict` is true but the blocking earlier variant id cannot be named
+- **THEN** `sequence_blocking_variant_id` is null and `sequence_block_reason` remains a stable non-null reason
+
+#### Scenario: Sequence-clear LinkedIn item is not projected as sequence-conflicted
+
+- **WHEN** an authenticated client requests schedule-visibility for a not-yet-Live LinkedIn variant with no earlier same-campaign variant awaiting publication
+- **THEN** that item’s `sequence_conflict` is false and `sequence_conflict_code` is null
+
+#### Scenario: Due later item blocked by sequence is not healthy Scheduled
+
+- **WHEN** schedule-visibility returns a not-yet-Live LinkedIn variant that is due (or past ordinary timing) while an earlier same-campaign variant still awaits publication
+- **THEN** that item’s `sequence_conflict` is true so the console can distinguish it from a healthy Scheduled item that will auto-send
+
+#### Scenario: Live on LinkedIn is not sequence-conflict warned
+
+- **WHEN** schedule-visibility returns a LinkedIn variant that is Live on LinkedIn
+- **THEN** `sequence_conflict` is false for that item
+
+#### Scenario: Cadence-alone is not sequence conflict
+
+- **WHEN** a LinkedIn item is cadence-infeasible under US-020/US-087 but no earlier same-campaign variant is awaiting publication
+- **THEN** `sequence_conflict` is false for that item and existing `cadence_conflict` projection remains independently applicable
+
+#### Scenario: Sequence and cadence may both be true
+
+- **WHEN** a not-yet-Live LinkedIn item is blocked by an earlier awaiting sibling and is also cadence-infeasible at its slot
+- **THEN** `sequence_conflict` is true and `cadence_conflict` may independently be true; neither field replaces the other
+
+#### Scenario: Schedule-visibility sequence projection does not mutate or publish
+
+- **WHEN** schedule-visibility evaluates sequence-conflict fields
+- **THEN** no campaign metadata write, no LinkedIn API call, and no enablement bypass occurs
+
+### Requirement: Week and Month sequence-block visual warning (US-103)
+
+Silverman Authority Manager Week and Month views MUST show a **warning indicator** on LinkedIn-channel calendar items whose schedule-visibility (or shared model) `sequence_conflict` is true.
+
+The indicator MUST:
+
+- remain visible alongside the US-083 primary operator status (Scheduled / Waiting to send remain Scheduled / Waiting to send)
+- use a **distinct code/label** from the US-087 cadence-conflict indicator (operators MUST be able to tell sequence from cadence)
+- MUST NOT imply Live on LinkedIn
+- MUST NOT imply LinkedIn API published
+- MUST NOT imply density-full alone
+- MUST remain visually distinct from Failed, Cancelled, and Waiting to send primary status presentation
+- MUST NOT appear on items with `sequence_conflict` false
+- MUST NOT replace or remove the US-087 cadence-conflict indicator when `cadence_conflict` is also true
+
+Outcome MUST be readable on desktop and mobile calendar chips (or equivalent dense-month affordances). Due sequence-blocked items MUST NOT look indistinguishable from a healthy Scheduled chip that will auto-send.
+
+#### Scenario: Week shows warning on sequence-blocked Scheduled item
+
+- **WHEN** Week view renders a LinkedIn item with `sequence_conflict` true and primary status Scheduled
+- **THEN** a sequence-block warning indicator is visible on that chip and the primary status is not replaced by Live / Failed / Cancelled
+
+#### Scenario: Month shows warning on sequence-blocked item
+
+- **WHEN** Month view renders a LinkedIn item with `sequence_conflict` true
+- **THEN** a sequence-block warning indicator is visible for that item
+
+#### Scenario: Sequence-clear item has no sequence-block warning
+
+- **WHEN** Week or Month renders a LinkedIn item with `sequence_conflict` false
+- **THEN** the sequence-block warning indicator is not shown for that item
+
+#### Scenario: Sequence warning is distinct from cadence warning
+
+- **WHEN** the console shows a cadence-conflicted item and a sequence-blocked item (or an item with both) in Week or Month
+- **THEN** sequence and cadence indicators remain distinguishable by code/label (and test affordance)
+
+#### Scenario: Warning is distinct from Failed and density cues
+
+- **WHEN** the console shows a Failed LinkedIn chip or a US-040K density-full day cue in the same view as a sequence-blocked Scheduled item
+- **THEN** the sequence-block indicator remains distinguishable from Failed status styling and from the density-full day cue
+
+### Requirement: EventModal sequence-block explanation (US-103)
+
+When an operator opens a LinkedIn calendar/event item in EventModal (or equivalent detail) and `sequence_conflict` is true, the console MUST explain the blocker in **plain language**.
+
+Plain language MUST convey that send / auto-queue would be **blocked for campaign sequence** because an earlier same-campaign variant is still awaiting publication — not that the item is Live on LinkedIn, not cadence-alone, not density-full alone, and not Failed/Cancelled as the blocker class.
+
+When `sequence_blocking_variant_id` is present, the explanation MUST **name that earlier variant**. When it is null, the explanation MUST use the stable `sequence_block_reason` (or equivalent operator-safe wording derived from it) so the operator still understands why send did not / will not proceed.
+
+Copy MUST NOT claim LinkedIn API published and MUST NOT imply `publish_now` on the follower bypasses US-020 sequence.
+
+When `sequence_conflict` is true, the US-104 next-step / navigate-or-act requirements MUST apply on the same detail surface — US-103 explanation alone is no longer the terminal product path.
+
+Blocked states MUST be clearly communicated. Sequence-clear opens MUST NOT show the sequence-block explanation as if blocked.
+
+#### Scenario: EventModal explains sequence block and names blocking variant
+
+- **WHEN** an operator opens a LinkedIn item with `sequence_conflict` true and a non-null `sequence_blocking_variant_id` in EventModal
+- **THEN** the modal shows plain-language sequence-block copy that names that earlier variant
+
+#### Scenario: EventModal explains sequence block with stable reason when variant unknown
+
+- **WHEN** an operator opens a LinkedIn item with `sequence_conflict` true and null `sequence_blocking_variant_id`
+- **THEN** the modal shows plain-language sequence-block copy using the stable reason
+
+#### Scenario: EventModal does not claim Live or cadence-alone for sequence block
+
+- **WHEN** EventModal shows a sequence-block explanation
+- **THEN** the copy does not claim Live on LinkedIn / LinkedIn API published and does not describe the condition as cadence-alone or density-full alone
+
+#### Scenario: Sequence-clear item has no false sequence-block explanation
+
+- **WHEN** an operator opens a LinkedIn item with `sequence_conflict` false
+- **THEN** the EventModal does not present the sequence-block warning explanation as active for that item
+
+#### Scenario: Sequence explanation coexists with US-104 next steps
+
+- **WHEN** EventModal shows a US-103 sequence-block explanation after US-104 ships
+- **THEN** the same surface also presents US-104 next-step guidance (what releases the chain vs what does not) rather than implying diagnosis-only is the final operator path
+
+### Requirement: US-103 Visual DoD and non-duplication
+
+US-103 Story accepted MUST be supported by **desktop + mobile** visual evidence (screenshots or equivalent browser-driven capture) for at least: Week sequence-blocked chip (including a due-looking Scheduled case when practical); Month sequence-blocked item; EventModal sequence explanation naming the blocking earlier variant (or stable reason); sequence-clear item without sequence warning; distinctness from cadence-conflict indicator, Failed, and density-full cues; mobile-readable EventModal sequence copy — unless the operator explicitly waives the formal screenshot pack as with prior console stories. Vitest alone is insufficient for Story accepted.
+
+This requirement MUST NOT duplicate or weaken completed work: US-087 cadence projection retained; US-083 blog vs LinkedIn labels retained; BL-032 control-center actions remain available under existing rules; BL-036 shell chrome (AccountMenu / Tools / mobile metrics) preserved without redesign; no second publish pipeline; `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED` untouched; US-020 publish-time sequence/cadence guards remain authoritative at send. US-103 projection fields and Week/Month indicators remain the diagnosis SoT consumed by US-104. This US-103 requirement MUST NOT implement **US-105** periodic refresh. Implementation status for US-103 MUST remain recorded as implemented (not Story accepted) until its Visual DoD / operator acceptance completes; BL-037 MUST NOT be closed by US-103 alone.
+
+#### Scenario: Visual DoD scenes are required for Story accepted
+
+- **WHEN** operators evaluate US-103 for Story accepted
+- **THEN** desktop and mobile evidence for the listed sequence-block warning scenes is available unless explicitly waived by the operator
+
+#### Scenario: Non-goals hold — no US-105 or enablement bypass from US-103
+
+- **WHEN** US-103 implementation is complete
+- **THEN** US-105 periodic refresh is not shipped by the US-103 change, LinkedIn publication enablement is not bypassed, and US-087 cadence projection remains intact
+
+#### Scenario: US-104 may consume US-103 projection
+
+- **WHEN** US-104 resolve/repair console paths are implemented in a later approved change
+- **THEN** they MUST consume existing US-103 `sequence_conflict` fields rather than inventing a second sequence projection engine
+
+### Requirement: Sequence-block next-step copy and navigate or act on blocker (US-104)
+
+When an operator opens a LinkedIn calendar/event item in EventModal (or equivalent detail) and `sequence_conflict` is true, the console MUST provide **plain next-step copy** and a path to **navigate to or act on** the blocking earlier variant using **existing** control-center capabilities where eligible.
+
+Next-step copy MUST state:
+
+- what **releases** the chain per US-020: publish the earlier awaiting variant (successful Live / `published` with valid evidence), leave it **failed**, or **cancel** it (not-yet-Live withdraw)
+- what does **not** release the chain: `publish_now` / Publish now on the **follower** alone while the earlier variant still awaits publication; preview/dry-run outcomes; postpone/reschedule of the earlier variant while it remains awaiting (`pending` including deferred, or `queued`)
+
+When `sequence_blocking_variant_id` is present and that sibling exists in the shared console model for the same campaign, the operator MUST be able to **open** that earlier variant’s EventModal (or equivalent) from the sequence-blocked item without SSH or remote metadata edit.
+
+On the earlier variant, the operator MUST be able to use existing eligible BL-032 controls with US-083 preview vs real honesty:
+
+- open / inspect
+- postpone/reschedule (US-084) where schedule-editable — without claiming postpone releases sequence while still awaiting
+- cancel not-yet-Live (US-085)
+- publish now (US-086)
+
+Mutations MUST use only existing authenticated worker endpoints (`POST /defer-linkedin-variant`, `POST /cancel-linkedin-publication`, `POST /publish-linkedin-due-variants`) via the typed client — no second publish/cancel/defer pipeline, no browser filesystem SoT, no n8n Execute Command (ADR-0001).
+
+When `sequence_blocking_variant_id` is null or the sibling cannot be resolved in the model, the console MUST still show next-step copy using the stable `sequence_block_reason` and MUST NOT invent a fake successful open of a non-existent target.
+
+Copy MUST NOT claim LinkedIn API published unless a real mutation result establishes Live evidence. Sequence MUST remain distinct from `cadence_conflict` / US-089 replan.
+
+#### Scenario: Operator opens blocking earlier variant from sequence-blocked follower
+
+- **WHEN** an authenticated operator opens a LinkedIn item with `sequence_conflict` true and a resolvable `sequence_blocking_variant_id` in EventModal and activates the open-blocker control
+- **THEN** the console opens that earlier same-campaign variant’s EventModal (or equivalent) without remote file edit
+
+#### Scenario: Next-step copy states what releases vs what does not
+
+- **WHEN** EventModal shows a sequence-blocked LinkedIn item
+- **THEN** plain next-step copy states that publishing, failing, or cancelling the earlier awaiting variant releases the chain and that Publish now on the follower alone while the earlier variant still awaits does not
+
+#### Scenario: Act on blocker with existing publish now or cancel
+
+- **WHEN** an authenticated mutating operator opens the blocking earlier not-yet-Live variant from the US-104 path and uses eligible Publish now or Cancel with preview vs real honesty
+- **THEN** the console invokes only the existing US-086 or US-085 worker HTTP path for that earlier variant identity
+
+#### Scenario: Unknown or unresolved blocker still has honest next steps
+
+- **WHEN** `sequence_conflict` is true but `sequence_blocking_variant_id` is null or the sibling is not resolvable in the shared model
+- **THEN** the console shows stable-reason next-step copy and does not claim a successful open of a non-existent blocking item
+
+#### Scenario: Postpone on earlier variant is not claimed as sequence release
+
+- **WHEN** EventModal next-step copy discusses postpone/reschedule of the earlier awaiting variant
+- **THEN** the copy does not claim that postpone alone releases sequence while the variant remains awaiting publication
+
+### Requirement: Successful real sequence release restores follower eligibility under existing rules (US-104)
+
+After a **successful real** correction on the blocking earlier variant that releases sequence under US-020 (`published` with valid evidence, `failed`, or `cancelled`), the console MUST refresh worker schedule-visibility (and pending-supervision as applicable) so the follower’s `sequence_conflict` clears when no earlier awaiting sibling remains.
+
+The follower MUST then be eligible again under **existing** publish-due / auto-queue rules without requiring remote file edit as the happy path. US-104 MUST NOT invent a browser-owned publish-due cron or bypass remaining guards (cadence, enablement, OAuth, density, timing).
+
+Preview/dry-run success on the earlier variant MUST NOT claim sequence released or flip the follower to a healthy auto-send presentation.
+
+Scheduled ≠ Live on LinkedIn; pending ≠ LinkedIn API published; `flow_a_complete` ≠ LinkedIn API published.
+
+#### Scenario: Real cancel of earlier awaiting variant clears follower sequence conflict
+
+- **WHEN** a real cancel succeeds for the blocking earlier not-yet-Live variant and the console refreshes schedule-visibility
+- **THEN** the later follower’s `sequence_conflict` is false when no earlier awaiting sibling remains
+
+#### Scenario: Real publish of earlier awaiting variant clears follower sequence conflict
+
+- **WHEN** a real publish now succeeds for the blocking earlier variant (Live on LinkedIn with valid evidence) and the console refreshes schedule-visibility
+- **THEN** the later follower’s `sequence_conflict` is false when no earlier awaiting sibling remains
+
+#### Scenario: Preview correction does not claim sequence released
+
+- **WHEN** the operator runs preview/dry-run publish now or cancel on the earlier awaiting variant
+- **THEN** the console does not claim the follower sequence block is cleared and does not claim LinkedIn API published for a dry-run publish
+
+#### Scenario: Happy path needs no remote metadata edit
+
+- **WHEN** the operator completes a successful real sequence-releasing correction from the console
+- **THEN** the path does not require SSH or ad-hoc remote edit of `metadata/campaigns/<campaign-id>.json` as the routine happy path
+
+### Requirement: Sequence-resolve failures and residual blocks are clearly communicated (US-104)
+
+When a sequence-resolve attempt fails, is refused, or sequence releases but another guard still blocks the follower, the console MUST explain the outcome in **plain language** with a **usable next step**.
+
+This includes at least:
+
+- publication enablement off (`SILVERMAN_LINKEDIN_PUBLICATION_ENABLED` fail-closed) for real publish
+- OAuth / credentials / configuration blocks surfaced by existing worker vocabulary
+- cadence still blocking after sequence release (`cadence_conflict` / US-020 cadence)
+- ineligible state, session cannot mutate, or existing US-084/US-085/US-086 refusal reasons
+
+The console MUST NOT claim Live on LinkedIn / LinkedIn API published for failed or blocked outcomes, and MUST NOT claim the follower will auto-send while residual guards remain.
+
+#### Scenario: Enablement still blocks real publish after sequence guidance
+
+- **WHEN** the operator attempts real publish now on the earlier variant while LinkedIn publication is not enabled
+- **THEN** the console communicates the enablement block in plain language and does not claim Live on LinkedIn
+
+#### Scenario: Cadence remains after sequence release
+
+- **WHEN** sequence clears for a follower but `cadence_conflict` remains true (or publish-due would still refuse for cadence)
+- **THEN** the console communicates the residual cadence block (or existing cadence UX) and does not claim healthy auto-send solely because sequence cleared
+
+#### Scenario: OAuth or config block after sequence path
+
+- **WHEN** publish now on the earlier variant is refused for OAuth or configuration reasons
+- **THEN** the console shows plain-language refusal with a usable next step and does not claim sequence repair completed as Live publication
+
+### Requirement: US-104 Visual DoD and non-duplication
+
+US-104 Story accepted MUST be supported by **desktop + mobile** visual evidence (screenshots or equivalent browser-driven capture) for at least: sequence-blocked follower EventModal with next-step copy and open-blocker control; earlier variant EventModal reachable from that path with eligible cancel and/or publish now; after successful real sequence-releasing correction, follower sequence warning cleared; residual cadence or enablement messaging when practical; distinctness from US-087/US-089 cadence repair UX; mobile-readable next-step copy — unless the operator explicitly waives the formal screenshot pack. Vitest alone is insufficient for Story accepted.
+
+This change MUST NOT duplicate or weaken completed work: US-103 projection fields and indicators retained as SoT; US-087/US-088/US-089 cadence projection and repair remain intact and distinct; US-083 honesty and BL-032 endpoints reused (no second pipeline); BL-036 shell chrome preserved without redesign; no second sequence engine; `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED` untouched; US-020 publish-time sequence/cadence guards remain authoritative at send (`publish_now` on follower MUST NOT bypass sequence). This change MUST NOT implement US-105 periodic refresh. Implementation status MUST be recorded as implemented (not Story accepted); US-105 MUST remain open; BL-037 MUST NOT be closed by this change alone.
+
+#### Scenario: Visual DoD scenes are required for Story accepted
+
+- **WHEN** operators evaluate US-104 for Story accepted
+- **THEN** desktop and mobile evidence for the listed sequence-resolve scenes is available unless explicitly waived by the operator
+
+#### Scenario: Non-goals hold — no US-105, no enablement bypass, no second pipeline
+
+- **WHEN** US-104 implementation is complete
+- **THEN** US-105 periodic refresh is not shipped by this change, LinkedIn publication enablement is not bypassed, US-020 sequence evaluation is unchanged, cadence repair paths remain distinct, and no second publish pipeline is introduced
+
+### Requirement: Periodic authenticated refresh of schedule and pending-supervision (US-105)
+
+While the operator session is **authenticated** and the supervision console is **open** (operator UI loaded with a visible document/tab), the console MUST refresh **schedule-visibility** and **pending-supervision** (or equivalent shared store sources already used by Manual Refresh) on a **documented periodic interval** without requiring the operator to press Refresh.
+
+Periodic refresh MUST use the same authenticated worker HTTP read path and shared normalized store as Manual Refresh — typed client + injectable auth only. It MUST NOT invent a second in-memory data source of truth, MUST NOT read editorial mounts from the browser, MUST NOT bypass worker auth, and MUST NOT invoke publish-due, cancel, defer, or any mutation as part of the periodic tick (refresh is **reads only** — not a browser-owned publish-due or auto-queue cron).
+
+Periodic refresh MUST run only while the session remains authenticated. It MUST pause or no-op when the document/tab is not visible. Overlapping in-flight refreshes MUST NOT stampede duplicate concurrent coordinated reads for the same tick policy.
+
+The interval MUST be documented for operators/maintainers (constant and/or CURRENT-STATE note). Manual Refresh MUST remain available as a primary header affordance and MUST continue to refresh the same store sources.
+
+#### Scenario: Authenticated open console refreshes without Manual Refresh
+
+- **WHEN** an authenticated operator keeps the supervision console open and visible and the documented periodic interval elapses without pressing Refresh
+- **THEN** the shared store updates from authenticated pending-supervision and schedule-visibility reads
+
+#### Scenario: Periodic refresh uses the same store SoT as Manual Refresh
+
+- **WHEN** a periodic refresh tick succeeds
+- **THEN** Week/Month and pending join reflect the same shared model path Manual Refresh uses, without a second browser-owned schedule SoT
+
+#### Scenario: Periodic tick does not publish or mutate
+
+- **WHEN** a periodic refresh tick runs
+- **THEN** the console does not call publish-due, cancel, defer, or other mutation endpoints as part of that tick
+
+#### Scenario: Hidden or unauthenticated console does not keep refreshing as authenticated
+
+- **WHEN** the session is not authenticated, or the console document/tab is not visible
+- **THEN** periodic authenticated coordinated refresh ticks do not continue as if the operator had an active visible authenticated session
+
+#### Scenario: Manual Refresh remains available
+
+- **WHEN** an authenticated operator uses the header Refresh control
+- **THEN** pending-supervision and schedule-visibility refresh through the existing store path regardless of the periodic timer
+
+### Requirement: Periodic refresh preserves unsaved editor and modal drafts (US-105)
+
+Periodic refresh MUST **pause, skip, or otherwise avoid clobbering** an open editor/modal that has **unsaved operator edits**. The console MUST fail closed toward preserving drafts: local unsaved edit content and unsaved schedule drafts MUST NOT be silently discarded or overwritten by a background snapshot replace.
+
+When a tick is skipped because unsaved drafts exist, the console MUST NOT present that skip as a successful mutation or as LinkedIn API published.
+
+#### Scenario: Unsaved schedule or edit draft blocks clobbering refresh
+
+- **WHEN** an authenticated operator has an unsaved edit draft or unsaved schedule draft open and a periodic refresh interval elapses
+- **THEN** the console skips applying a background refresh that would clobber those drafts (or otherwise preserves the drafts) and does not silently discard them
+
+#### Scenario: Clean authenticated session still refreshes periodically
+
+- **WHEN** an authenticated operator has no unsaved edit or schedule drafts and the console is open and visible
+- **THEN** periodic refresh continues on the documented interval
+
+### Requirement: Auth failure during background refresh uses existing session vocabulary (US-105)
+
+When a periodic/background refresh receives unauthorized or forbidden (or equivalent session-invalidating) worker responses, the console MUST surface the **existing** session failure vocabulary (`expired`, `forbidden`, and related operator banners) and MUST NOT silently keep a mutable-looking authenticated UI (`canMutate` MUST NOT remain true for an expired/forbidden session).
+
+Unsaved schedule drafts kept in memory by existing expiry rules MUST NOT be discarded solely because a background refresh failed authentication. Service-unavailable failures MUST remain distinct from anonymous/expired/forbidden messaging per existing session semantics.
+
+#### Scenario: Expired session during periodic refresh is unmistakable
+
+- **WHEN** a periodic refresh fails because the operator credential is no longer accepted (unauthorized / expired-session)
+- **THEN** the console presents the existing expired-session vocabulary and does not leave the UI looking like an idle authenticated mutable session
+
+#### Scenario: Forbidden during periodic refresh is unmistakable
+
+- **WHEN** a periodic refresh fails with forbidden / not-authorized session semantics
+- **THEN** the console presents the existing forbidden vocabulary distinct from authenticated success
+
+#### Scenario: Background auth failure does not discard drafts solely by expiry
+
+- **WHEN** a periodic refresh transitions the session to expired-session while unsaved schedule drafts exist in memory
+- **THEN** those drafts are not discarded solely because of that auth failure (existing preserve-on-expiry semantics)
+
+### Requirement: Freshness is visible and failures are clear (US-105)
+
+The operator MUST be able to understand whether schedule/pending data is stale or freshly read. The console MUST expose an understandable freshness signal such as a **last-updated** time and/or a **quiet refresh indicator** during background reads.
+
+Quiet periodic success MUST NOT spam the operator with the same full success celebration as every Manual Refresh if that would make freshness mysterious or noisy — but failures, partial reads, and blocked states MUST remain clearly communicated in plain language without claiming LinkedIn API published.
+
+Scheduled ≠ Live on LinkedIn; pending ≠ LinkedIn API published; `flow_a_complete` ≠ LinkedIn API published. Refreshing data MUST NOT be described as publishing.
+
+#### Scenario: Last-updated or quiet indicator shows freshness
+
+- **WHEN** an authenticated console has completed at least one successful coordinated refresh (manual or periodic)
+- **THEN** the operator can see a last-updated and/or quiet refresh indicator that makes freshness understandable
+
+#### Scenario: Periodic refresh failure is communicated
+
+- **WHEN** a periodic refresh fails for a non-auth reason (for example network or partial/error banner conditions already modeled)
+- **THEN** the console communicates the failure or blocked/partial state in plain language without claiming LinkedIn API published
+
+#### Scenario: Refresh does not claim Live on LinkedIn
+
+- **WHEN** periodic or manual refresh completes successfully
+- **THEN** the console does not claim that refreshing made items Live on LinkedIn or LinkedIn API published
+
+### Requirement: US-105 Visual DoD and non-duplication
+
+US-105 Story accepted MUST be supported by **desktop + mobile** visual evidence (screenshots or equivalent browser-driven capture) for at least: authenticated console showing freshness advancing without pressing Refresh; pause/skip while an unsaved schedule or edit draft is open; auth expiry/forbidden during or after background refresh showing existing session vocabulary (not silent mutable UI); Manual Refresh still present; sequence and/or cadence indicators still sensible after auto-refresh when fixtures allow — unless the operator explicitly waives the formal screenshot pack as with prior console stories. Vitest alone is insufficient for Story accepted.
+
+This requirement MUST NOT duplicate or unintentionally change completed work: ADR-0001 (HTTP worker only; no n8n Execute Command); no browser-owned publish-due cron; `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED` untouched; US-020 publish-time sequence/cadence evaluation unchanged; US-103 sequence projection and US-104 resolve/next-step path remain consumers that keep working under periodic refresh (no second sequence engine or second publish pipeline); US-083 honesty retained; US-087/US-088/US-089 cadence projection + repair remain intact and distinct from sequence; BL-032 control-center actions unchanged; BL-036 shell chrome (US-100 AccountMenu, US-101 Tools, US-102 mobile metrics) preserved without redesign. Implementation status for US-105 MUST be recorded as implemented (not Story accepted) until Visual DoD / operator acceptance completes; US-103 and US-104 MUST NOT be marked Story accepted by the US-105 change alone; BL-037 MUST NOT be closed by propose or apply alone.
+
+#### Scenario: Visual DoD scenes are required for Story accepted
+
+- **WHEN** operators evaluate US-105 for Story accepted
+- **THEN** desktop and mobile evidence for the listed freshness, draft-pause, and session-failure scenes is available unless explicitly waived by the operator
+
+#### Scenario: Non-goals hold — no publish cron or enablement bypass
+
+- **WHEN** US-105 implementation is complete
+- **THEN** the browser does not own a publish-due or auto-queue cron, LinkedIn publication enablement is not mutated, and Manual Refresh still uses the same store SoT
+
+#### Scenario: US-103 and US-104 keep working under periodic refresh
+
+- **WHEN** periodic refresh updates the shared schedule model for an authenticated console
+- **THEN** US-103 sequence_conflict projection/indicators and US-104 next-step / open-blocker paths remain available from that model without a second sequence engine
+
+#### Scenario: BL-037 not closed and prior stories not Story-accepted by US-105 alone
+
+- **WHEN** US-105 is implemented under this change
+- **THEN** product progress does not mark US-103 or US-104 Story accepted solely because US-105 landed, and BL-037 is not closed by propose or apply alone
 
 ### Requirement: Same item recognizable across Week and Month
 
@@ -1793,15 +2327,19 @@ Auth MUST remain injectable at the client boundary. Schedule editor and calendar
 
 ### Requirement: Console represents explicit auth session states
 
-The supervision console MUST represent the following operator-facing session states in the UI, even while the current local implementation uses the existing worker API-key auth mechanism:
+The supervision console MUST represent the following operator-facing session states in the UI, including under Google (OIDC) identity activation and operator JWT/session console auth (US-097/US-098):
 
 - anonymous (no credential held)
-- authenticated (credential held and session usable)
+- authenticated (credential held and session usable — allowlisted Google identity with valid operator JWT/session)
 - expired-session (prior credential invalidated; re-auth required)
-- forbidden (credential present but not authorized)
+- forbidden (credential/identity present but not authorized — including non-allowlisted Google identity)
 - service-unavailable (worker/API unreachable or HTTP 5xx)
 
 Session-state presentation MUST be understandable without implying LinkedIn API published, and MUST NOT equate `pending`, `queued`, `cancelled`, `flow_a_complete`, or blog handoff with LinkedIn API published.
+
+Non-allowlisted Google sign-in MUST surface as `forbidden` (or equivalent clear denied) and MUST NOT silently appear as a normal authenticated empty console.
+
+Expired or invalid operator JWT/session responses MUST surface as `expired-session` (or clear re-auth guidance) without claiming mutation success.
 
 #### Scenario: Anonymous state is visible
 
@@ -1820,8 +2358,8 @@ Session-state presentation MUST be understandable without implying LinkedIn API 
 
 #### Scenario: Forbidden state is visible
 
-- **WHEN** the typed client receives HTTP 403
-- **THEN** the UI presents a forbidden/not-authorized state distinct from expired-session
+- **WHEN** the typed client receives HTTP 403 or Google identity is denied by allowlist
+- **THEN** the UI presents a forbidden/not-authorized state distinct from expired-session and authenticated
 
 #### Scenario: Service unavailable state is visible
 
@@ -1877,35 +2415,78 @@ The console MUST guide the operator back to authentication and, after successful
 
 ### Requirement: Same-origin default and documented CORS readiness
 
-Browser calls from the supervision console to worker APIs MUST use same-origin relative paths by default while the console is served by the worker.
+Browser calls from the supervision console to worker APIs MUST use the typed client with a configured absolute worker API base URL on the supported separated UI path (BL-034 / US-096). Worker-served same-origin relative console delivery MUST NOT remain the default or supported production path.
 
-If a future architecture serves the console from a distinct origin, the project MUST document an explicit CORS allowlist strategy that can be restricted for public exposure (allowed origins, methods, and headers; no wildcard-with-credentials). US-040D MUST NOT enable permissive public CORS as part of readiness.
+Cross-origin browser calls from the separated UI origin to the worker MUST continue to rely on the documented worker CORS allowlist (`SILVERMAN_OPERATOR_UI_ORIGINS` or equivalent). US-040D MUST NOT enable permissive public CORS as part of auth readiness; public exposure remains a separate security change (BL-026 / BL-035).
 
-#### Scenario: Console API calls are same-origin by default
+#### Scenario: Separated console API calls use absolute worker base URL
 
-- **WHEN** the built console calls pending-supervision, schedule-visibility, or mutation endpoints
-- **THEN** those calls use same-origin relative URLs under the worker host that serves the console
+- **WHEN** the built separated console calls pending-supervision, schedule-visibility, or mutation endpoints with a valid absolute API base URL
+- **THEN** those calls target that worker origin and do not assume the UI origin is the API host
 
 #### Scenario: Public CORS activation is not implied by readiness
 
 - **WHEN** US-040D auth readiness is implemented
 - **THEN** documentation states that any cross-origin CORS policy for public exposure requires a separate security change and is not activated by this slice
 
+### Requirement: Former embedded console routes fail closed with operator-visible messaging
+
+After US-096, the worker MUST NOT return the operator-console SPA shell or its hashed static assets for former embedded console URLs, including `GET /flow-a/console/linkedin-variant-supervision` and asset paths under that prefix.
+
+The worker MUST respond with a clear operator-visible decommission outcome (HTML and/or structured error body) that does not include secrets and that directs operators to the supported separated operator UI on the LAN UI port (default `8011`) without inventing public internet hosting.
+
+#### Scenario: Console index path is decommissioned
+
+- **WHEN** a client requests `GET /flow-a/console/linkedin-variant-supervision` on the worker API after US-096
+- **THEN** the response is not the Vite console `index.html` SPA and clearly communicates that the embedded console is decommissioned
+
+#### Scenario: Former console asset path is decommissioned
+
+- **WHEN** a client requests a former path under `/flow-a/console/linkedin-variant-supervision/assets/` on the worker API after US-096
+- **THEN** the worker does not serve console JavaScript/CSS assets and returns a clear fail-closed outcome
+
 ### Requirement: Public URL and Google authentication activation remain deferred
 
-US-040D MUST document that public deployment (internet exposure of the console URL) and Google/OIDC authentication activation are out of scope for this backlog slice and require a separate approved security OpenSpec change before internet exposure.
+US-040D readiness documentation historically deferred public deployment and Google/OIDC activation. Under BL-035:
 
-US-040D MUST NOT activate public URL hosting, MUST NOT integrate a live Google OAuth/OIDC identity provider, MUST NOT introduce a backend-for-frontend, database, or user-management product, and MUST NOT use n8n Execute Command or browser filesystem writes.
+- **US-097** activates Google (OIDC) identity and email allowlist on the separated operator UI (LAN and, when US-099 is active, public UI URL).
+- **US-098** activates operator JWT/session console→API auth (no worker API key on the Google browser path).
+- **US-099** activates public URL hosting / Cloudflare Tunnel front-only exposure of the operator UI with private worker API and private UI→API hop.
+- US-097/US-098/US-099 MUST NOT introduce a general user-management product, MUST NOT use n8n Execute Command, and MUST NOT use browser filesystem writes as the auth source of truth.
 
-#### Scenario: Activation deferred is recorded
+#### Scenario: Public URL activation is in scope for US-099
 
-- **WHEN** US-040D implementation is complete
-- **THEN** CURRENT-STATE or equivalent operator documentation records that public URL hosting and Google authentication are not activated and require a separate security change before internet exposure
+- **WHEN** an implementer inspects the US-099 change scope
+- **THEN** front-only Cloudflare Tunnel (or equivalent) public UI exposure with private API and private UI→API hop is required, and the worker API is not published on the public internet
 
-#### Scenario: No live IdP integration in this slice
+#### Scenario: Google identity activation is in scope for US-097
 
-- **WHEN** an implementer inspects the US-040D change scope
-- **THEN** there is no live Google OAuth/OIDC login flow required for local API-key operations through the injectable auth boundary
+- **WHEN** an implementer inspects the US-097 change scope
+- **THEN** a live Google OAuth/OIDC login flow for allowlisted operators on the separated UI is required, and worker API-key paste is not required for that sign-in step
+
+#### Scenario: Operator JWT console auth is in scope for US-098
+
+- **WHEN** an implementer inspects the US-098 change scope
+- **THEN** Google-path browser→worker calls must use operator JWT/session credentials (not the worker API key), and the worker must fail closed on invalid operator credentials
+
+#### Scenario: Public console uses private-hop API base
+
+- **WHEN** US-099 front-only topology is active and the separated UI typed client issues worker capability calls
+- **THEN** those calls use a same-origin or otherwise private API base and do not require a publicly routable worker API hostname in the browser
+
+### Requirement: Unauthenticated and forbidden Google states block mutations
+
+On the Google-enabled separated UI path, anonymous sessions and forbidden sessions (including non-allowlisted Google identities) MUST NOT execute mutating console capabilities. `canMutate` MUST be false in those states. Failures and blocked states MUST be clearly communicated and MUST NOT be presented as successful mutations.
+
+#### Scenario: Anonymous Google-path visitor cannot mutate
+
+- **WHEN** the Google-enabled separated UI has an anonymous session
+- **THEN** mutating controls are non-executable and the UI communicates that sign-in is required
+
+#### Scenario: Non-allowlisted Google session cannot mutate
+
+- **WHEN** the session is forbidden because the Google email is not allowlisted
+- **THEN** mutating controls are non-executable and the UI communicates denied/forbidden without claiming authenticated normal use
 
 ### Requirement: US-040D scope preserves A–C baselines and defers US-040E
 
@@ -2482,19 +3063,35 @@ Desktop MUST present a centered or anchored modal with clear hierarchy (title �
 
 ### Requirement: Empty day click must not open day-agenda dump
 
-Clicking empty day space (day cell/header without activating an event chip) MUST NOT open a multi-item day-agenda dump that competes with the event modal.
+Clicking empty day space (day cell/header without activating an event chip) MUST NOT open an **uncontrolled** multi-item day-agenda dump that replaces the event modal as the primary *item* action surface or that opens the event modal for multiple items at once.
 
-Days MAY keep light hover or selected focus styling only. Month overflow cues such as “+N more” MUST NOT restore a multi-item agenda panel as the primary inspection path.
+After US-111, empty day space / day chrome on Month (and on Week when day selection is supported) MUST open or focus a **controlled SelectedDayAgenda** (desktop side panel or mobile bottom sheet/drawer) that lists that local day’s items for planning. The agenda is a day-planning surface; it MUST NOT become a bulk multi-item editor that bypasses EventModal for per-item actions.
 
-#### Scenario: Empty day click stays on calendar
+Days MAY keep light hover or selected focus styling in addition to opening the agenda.
 
-- **WHEN** an operator clicks empty day space on Week or Month
-- **THEN** the console does not open a multi-item day-agenda dump and does not open the event modal for multiple items
+Month overflow cues such as “+N more” MUST open or focus the SelectedDayAgenda for that day. They MUST NOT restore an uncontrolled multi-item dump that competes with EventModal as the primary item inspection path.
 
-#### Scenario: Month day-focus chip list is absent
+Event chip activation MUST continue to open the event modal for that single item (US-040H).
 
-- **WHEN** a day is selected or focused on Month after US-040H
-- **THEN** the console does not render a multi-item `month-day-focus` chip-list dump as an operator action surface
+#### Scenario: Empty day click opens controlled agenda
+
+- **WHEN** an operator clicks empty day space or day chrome on Month (without activating an event chip)
+- **THEN** the console opens or focuses the SelectedDayAgenda for that local day and does not open the event modal for multiple items at once
+
+#### Scenario: Month overflow opens agenda not dump
+
+- **WHEN** an operator activates a Month “+N more” (or equivalent overflow) control for a day
+- **THEN** the SelectedDayAgenda for that day opens or receives focus and EventModal is not opened for multiple items at once
+
+#### Scenario: Event chip still opens EventModal
+
+- **WHEN** an operator activates an event chip on Week or Month
+- **THEN** the console opens the event modal for that single item
+
+#### Scenario: Uncontrolled multi-edit dump remains forbidden
+
+- **WHEN** a day is selected or focused on Month after US-111
+- **THEN** the console does not present an uncontrolled multi-item dump that replaces EventModal as the primary per-item action surface
 
 ### Requirement: Ephemeral toast feedback (US-040H)
 
@@ -2533,7 +3130,9 @@ Failures and blocked states MUST be communicated via error toasts and/or in-moda
 
 ### Requirement: Quiet app-bar context instead of green success banners
 
-The primary scan path MUST NOT show persistent full-width green “everything is fine” success or enablement banners for happy-path status. LinkedIn publish-guard and session context MAY remain visible as a compact chip or quiet status in the app bar / session strip.
+The primary scan path MUST NOT show persistent full-width green “everything is fine” success or enablement banners for happy-path status. LinkedIn publish-guard MAY remain visible as a compact chip or quiet status in the app bar, but long enablement / publish-guard prose MUST NOT permanently occupy a large header chunk after login (US-101 — chip, menu detail, or tooltip is acceptable).
+
+When the session state is `authenticated`, session context MUST appear as compact account chrome (avatar, initials, or equivalent account menu per US-100) and MUST NOT appear as a permanent full-width educational session strip. When the session requires action (`anonymous`, `expired`, `forbidden`, `service_unavailable`), prominent session messaging remains required and MUST stay unmistakable.
 
 Structural warn/error context that is not happy-path success (for example filter-hidden critical notices or calendar issue warnings) MAY remain as non-green banners where already required.
 
@@ -2542,10 +3141,982 @@ Structural warn/error context that is not happy-path success (for example filter
 - **WHEN** LinkedIn publication enablement context is shown on the primary scan path
 - **THEN** it appears as a compact chip or quiet status and not as a persistent full-width green success banner
 
+#### Scenario: Long enablement prose does not dominate header (US-101)
+
+- **WHEN** LinkedIn publication enablement / publish-guard context is shown after login
+- **THEN** long enablement prose does not permanently occupy a large header chunk (quiet chip, menu detail, or tooltip is acceptable)
+
 #### Scenario: Happy-path green success banners absent
 
 - **WHEN** the operator is scanning Week or Month without an active error condition after a successful prior action
 - **THEN** the primary scan path does not retain a persistent full-width green success banner from that action
+
+#### Scenario: Authenticated session context is compact (US-100)
+
+- **WHEN** the session state is `authenticated` and the operator is on the primary scan path
+- **THEN** session identity appears as compact account chrome and not as a permanent full-width educational session strip
+
+### Requirement: Compact authenticated session chrome (US-100)
+
+When the operator session state is `authenticated`, the supervision console MUST NOT keep a full-width educational session strip (long ADR-0001 / allowlist / pending-≠-LinkedIn-API-published lecture copy) as permanent primary chrome.
+
+Authenticated identity MUST be reachable via compact account chrome (avatar, initials, or equivalent account menu) that includes clear session / sign-out.
+
+Brief post-login success feedback MAY use the existing toast / short-lived notice path; it MUST dismiss without requiring the operator to hunt for a close control on a permanent banner.
+
+Non-happy session states that require action (`anonymous`, `expired`, `forbidden`, `service_unavailable`) MUST remain unmistakable and operator-visible and MUST NOT look like a successful idle authenticated session.
+
+ADR-0001 / “pending ≠ LinkedIn API published” (and related glossary-qualified honesty) MUST remain available on demand or in diagnostics and MUST NOT dominate the first viewport after login when the session is authenticated.
+
+This requirement MUST NOT change Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary meanings, n8n→worker API-key auth (ADR-0001), or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST NOT implement US-102 mobile operational-metrics reflow. Header secondary-action menus are owned by US-101 and MUST NOT restore a permanent educational authenticated session strip when that work lands.
+
+#### Scenario: Authenticated session has no permanent educational strip
+
+- **WHEN** the session state is `authenticated`
+- **THEN** the primary chrome does not show a full-width permanent educational session strip with long ADR/disclaimer lecture copy
+
+#### Scenario: Compact account control exposes clear session
+
+- **WHEN** the session state is `authenticated`
+- **THEN** the operator can open compact account chrome (avatar, initials, or equivalent menu) and clear the session / sign out from that control
+
+#### Scenario: Post-login success is transient
+
+- **WHEN** the operator newly enters an authenticated session and brief success feedback is shown
+- **THEN** that feedback uses toast or an equivalently short-lived notice that auto-dismisses or is dismissible without living as a permanent full-width banner
+
+#### Scenario: Action-required session states stay unmistakable
+
+- **WHEN** the session state is `anonymous`, `expired`, `forbidden`, or `service_unavailable`
+- **THEN** the UI presents unmistakable operator-visible session messaging distinct from a successful idle authenticated session (including Sign in affordance when re-auth is required)
+
+#### Scenario: Honesty copy available without dominating authenticated viewport
+
+- **WHEN** the session state is `authenticated`
+- **THEN** ADR-0001 / pending-≠-LinkedIn-API-published honesty remains reachable on demand or in diagnostics and does not permanently dominate the first viewport
+
+#### Scenario: US-100 preserves auth and enablement baselines
+
+- **WHEN** US-100 compact session chrome is implemented
+- **THEN** Google allowlist + operator JWT path, US-040D session vocabulary meanings, n8n API-key machine auth, and LinkedIn publication enablement semantics remain unchanged, and US-102 product is not claimed delivered by US-100 alone
+
+### Requirement: Primary vs secondary header affordances (US-101)
+
+The supervision console MUST keep contextual primary operator affordances immediately visible within the active work area as applicable: Week/Month view switching when on **Calendario**, Filters, Refresh, and dry-run vs commit (or an equally clear primary safety control).
+
+US-106 app-style primary navigation supersedes Tools-only access for **Drafts IA** (Flow B drafts) and **Backlog** (editorial content backlog). Those destinations MUST be first-class navigation (or equally visible work-area entry points) and MUST NOT be presented only as Tools overflow items.
+
+Secondary / settings actions that remain non-destination tools (at minimum Gap settings, and optionally enablement detail) MUST be reached from an overflow / More / Tools menu, AccountMenu, or equivalent and MUST NOT appear as a permanent peer row of full-width buttons competing with primary controls on mobile.
+
+Long LinkedIn enablement / publish-guard prose MUST be quiet or on-demand (compact chip, menu detail, or tooltip) and MUST NOT permanently occupy a large header chunk after login.
+
+The UAT/prod pairing env badge MUST remain visible without requiring a permanent educational authenticated session banner (US-100 compact account chrome remains the authenticated identity surface).
+
+Gap settings modal capability MUST remain reachable from an overflow / Account / Tools path. Flow B drafts and Content backlog capabilities MUST remain reachable via their US-106 first-class destinations (and MAY additionally remain linked from Tools for continuity). This requirement MUST NOT change Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary meanings, n8n→worker API-key auth (ADR-0001), or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST NOT restore a permanent educational authenticated session strip.
+
+#### Scenario: Calendario contextual affordances stay immediately visible
+
+- **WHEN** the operator is on Calendario
+- **THEN** Week/Month, Filters, Refresh, and dry-run vs commit (or an equally clear primary safety control) remain immediately visible without opening an overflow menu
+
+#### Scenario: Drafts IA and Backlog are not Tools-only
+
+- **WHEN** the operator needs Drafts IA or Backlog
+- **THEN** those destinations are reachable from primary navigation (or equally visible work-area entry points) and are not solely Tools overflow items
+
+#### Scenario: Gap settings remains secondary
+
+- **WHEN** the operator needs Gap settings
+- **THEN** that action is reached from an overflow / More / Tools / Account path (or equivalent) and is not presented as a permanent peer row of full-width header buttons on mobile
+
+#### Scenario: Secondary settings modal remains reachable
+
+- **WHEN** the operator chooses Gap settings from the overflow / Account / Tools path
+- **THEN** the corresponding modal still opens with existing capability preserved
+
+#### Scenario: Enablement prose is quiet or on-demand
+
+- **WHEN** LinkedIn publication enablement / publish-guard context is shown after login
+- **THEN** long enablement prose does not permanently occupy a large header chunk and is quiet or on-demand (compact chip, menu detail, or tooltip)
+
+#### Scenario: Env badge remains without educational session banner
+
+- **WHEN** environment pairing succeeds and the session is authenticated
+- **THEN** the UAT/prod env badge remains visible and the UI does not require a permanent educational authenticated session strip to show pairing
+
+#### Scenario: US-101 plus US-106 preserves auth, enablement, and US-100 chrome
+
+- **WHEN** US-106 navigation reframing updates header/secondary affordances
+- **THEN** Google allowlist + operator JWT path, US-040D session vocabulary meanings, n8n API-key machine auth, and LinkedIn publication enablement semantics remain unchanged, and US-100 compact account chrome remains (no restored educational session strip)
+
+### Requirement: Responsive operational metrics for mobile (US-102)
+
+On a narrow viewport, the supervision console’s seven operational count cards MUST NOT force a long vertical gauntlet before Week/Month content. The console MUST reflow those counts via a denser strip, a collapsible metrics summary, or an equivalent compact presentation so calendar supervision remains reachable near the top of the primary scan path after header chrome.
+
+Desktop-width presentation MAY keep the existing multi-column count strip.
+
+Metric focus navigation MUST remain available after the mobile reflow: activating a count MUST still apply the existing shared focus-filter behavior and navigate or focus within Week or Month (MUST NOT reopen or depend on a List view; MUST NOT require the Filters modal solely to apply focus).
+
+Count labels and semantics MUST remain honest to US-083 / US-106 vocabulary:
+
+- **Programada** (`pending`) MUST NOT be labeled or counted as Publicada en LinkedIn / LinkedIn API published
+- Live recently / **Publicada en LinkedIn** recent counts MUST reflect LinkedIn API published evidence in the documented recent window and MUST NOT mean Publicada en blog or campaign `flow_a_complete`
+
+This requirement MUST NOT change operational count derivation formulas, publish/queue/schedule pipeline semantics, Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary meanings, n8n→worker API-key auth (ADR-0001), or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST preserve US-100 compact account chrome (`AccountMenu`) and quiet enablement chip patterns, and MUST remain compatible with US-106 primary navigation (Drafts IA / Backlog first-class destinations).
+
+#### Scenario: Narrow viewport avoids metric gauntlet before Week/Month
+
+- **WHEN** an authenticated operator views the loaded operational console on a narrow viewport (~375px class width)
+- **THEN** the seven operational counts are presented in a denser strip, collapsible summary, or equivalent compact form and do not force a long single-column vertical stack of tall count cards before Week/Month content
+
+#### Scenario: Desktop strip may remain
+
+- **WHEN** an authenticated operator views the loaded operational console on a desktop-width viewport
+- **THEN** the console MAY keep the existing multi-column operational count strip
+
+#### Scenario: Metric focus remains after mobile reflow
+
+- **WHEN** the operator activates an operational count after the narrow-viewport reflow (including after expanding a collapsible metrics summary when that pattern is used)
+- **THEN** the console applies the existing metric focus-filter behavior and stays on Week or Month without opening a List view
+
+#### Scenario: Programada and Publicada en LinkedIn stay honest
+
+- **WHEN** operational counts are shown after US-106 language reframing
+- **THEN** Programada counts are not labeled as Publicada en LinkedIn, and recent Publicada en LinkedIn counts do not mean Publicada en blog or `flow_a_complete`
+
+### Requirement: App-style primary navigation (US-106)
+
+Silverman Authority Manager MUST expose primary navigation for at least: **Inicio**, **Calendario**, **Artículos**, **LinkedIn**, **Drafts IA**, **Backlog**, and **Sistema**.
+
+A new authenticated operator on desktop MUST be able to identify where to review the calendar, LinkedIn publications, AI drafts, backlog, and system health within approximately 10 seconds from the primary chrome (navigation labels visible without opening a Tools-only overflow for those destinations).
+
+**Drafts IA** and **Backlog** MUST be first-class navigation destinations (or equally visible work-area entry points) and MUST NOT be reachable only through a hidden/secondary Tools menu.
+
+**Calendario** MUST keep the existing Week and Month calendar views reachable and operational.
+
+**LinkedIn** MUST keep existing LinkedIn publication control-center capabilities from BL-032 / BL-037 reachable, and those controls MUST remain reachable from contextual item details where already appropriate.
+
+**Inicio** MUST remain a primary destination. After US-107, Inicio MUST host the operational Action Inbox (see US-107 requirements); US-106 alone MUST NOT be cited as delivering Action Inbox content.
+
+**Artículos** MUST remain a reachable destination. After US-108, Artículos MUST host article list/detail administration (see US-108 requirements); US-106 navigation reachability alone MUST NOT be cited as delivering Article administration.
+
+**Sistema** MUST remain a reachable destination. After US-110, Sistema and/or LinkedIn MUST host the LinkedIn Health panel (see US-110 requirements); US-106 navigation reachability alone MUST NOT be cited as delivering LinkedIn Health. After US-109, Sistema MUST host the Recovery Center (see US-109 requirements); US-106 navigation reachability alone MUST NOT be cited as delivering Recovery Center. Calendar operational upgrades (US-111) and Drafts IA / Backlog deep workflows (US-112) MUST NOT be claimed delivered by navigation reachability or US-106 scaffolding alone.
+
+This requirement MUST NOT change backend contracts, `campaign_id` format, publication rules, cadence/sequence/density logic, auth topology, n8n workflows, or `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. It MUST NOT expose the worker API publicly or introduce n8n Execute Command (ADR-0001).
+
+#### Scenario: Seven primary nav destinations are present
+
+- **WHEN** an authenticated operator views the console primary chrome
+- **THEN** navigation exposes Inicio, Calendario, Artículos, LinkedIn, Drafts IA, Backlog, and Sistema as primary destinations
+
+#### Scenario: Calendario keeps Week and Month operational
+
+- **WHEN** the operator opens Calendario
+- **THEN** existing Week and Month calendar views remain reachable and operational
+
+#### Scenario: LinkedIn controls remain reachable
+
+- **WHEN** the operator opens LinkedIn or a contextual LinkedIn item detail
+- **THEN** existing LinkedIn publication control-center capabilities remain reachable without requiring a separate Tools-only path as the only entry
+
+#### Scenario: Drafts IA and Backlog are first-class
+
+- **WHEN** the operator needs Flow B drafts or editorial backlog
+- **THEN** those work areas are reachable from primary navigation (or equally visible work-area entry points) and are not Tools-only destinations
+
+#### Scenario: Later-owned destinations do not claim unfinished stories
+
+- **WHEN** the operator navigates via US-106 scaffolding alone for later-owned depth (US-111 / US-112)
+- **THEN** those destinations remain reachable with operator-facing framing, and US-111 / US-112 products are not claimed delivered solely by that reachability
+
+#### Scenario: Artículos administration is owned by US-108
+
+- **WHEN** the operator opens Artículos after US-108
+- **THEN** Artículos presents the article list/detail administration required by US-108 and US-106 is not cited as the sole delivery of that administration
+
+#### Scenario: Inicio Action Inbox is owned by US-107
+
+- **WHEN** the operator opens Inicio after US-107
+- **THEN** Inicio presents the Action Inbox capability required by US-107 and US-106 is not cited as the sole delivery of that inbox
+
+#### Scenario: LinkedIn Health is owned by US-110
+
+- **WHEN** the operator opens Sistema (or the LinkedIn Health entry) after US-110
+- **THEN** LinkedIn Health presents the publication-readiness panel required by US-110 and US-106 is not cited as the sole delivery of that Health panel
+
+#### Scenario: Recovery Center is owned by US-109
+
+- **WHEN** the operator opens Sistema Recovery Center after US-109
+- **THEN** Recovery Center presents the inspect/mutation depth required by US-109 and US-106 is not cited as the sole delivery of that Recovery Center
+
+#### Scenario: US-106 navigation preserves contracts and guards
+
+- **WHEN** US-106 navigation and language changes are applied
+- **THEN** backend contracts, campaign_id format, publication rules, cadence/sequence/density logic, auth topology, n8n workflows, and SILVERMAN_LINKEDIN_PUBLICATION_ENABLED remain unchanged
+
+### Requirement: Inicio default landing and Action Inbox (US-107)
+
+After successful authentication, Silverman Authority Manager MUST land the operator on **Inicio** as the default work area unless a deep link targets another work area, calendar view/day, or specific item.
+
+**Inicio** MUST present a prioritized **Action Inbox** that aggregates actionable operational work from existing schedule-visibility, pending-supervision, filter/hidden-critical, freshness, Flow B drafts, backlog, session, and LinkedIn readiness signals already available to the console (frontend aggregation preferred). The inbox MUST NOT invent new publication truth, MUST NOT equate **En espera de envío** with **Publicada en LinkedIn**, and MUST NOT introduce background publish cron, browser-owned auto-publish, n8n activation, or LinkedIn auto-publish behavior.
+
+Action counts and item presence MUST stay consistent with existing schedule / pending-supervision / operational count data already shown elsewhere in the console.
+
+This requirement MUST NOT rename backend contracts or `campaign_id`, MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`, MUST NOT change cadence/sequence/density rules, MUST NOT expose the worker API publicly, and MUST NOT introduce n8n Execute Command (ADR-0001). US-106 navigation and operator language MUST remain in force. US-108–US-112 product depth MUST NOT be claimed delivered by inbox destination links alone.
+
+#### Scenario: Default landing is Inicio after auth
+
+- **WHEN** an authenticated operator opens the console without a deep link to another work area, day, or item
+- **THEN** the active work area is Inicio with the Action Inbox visible
+
+#### Scenario: Deep link preserves non-Inicio target
+
+- **WHEN** a deep link targets another work area, calendar day, or specific item
+- **THEN** the console opens that target and does not force Inicio over the deep link
+
+#### Scenario: Inbox does not invent publication truth
+
+- **WHEN** Action Inbox items and counts are derived
+- **THEN** they remain consistent with existing schedule-visibility / pending-supervision / operational data and do not claim LinkedIn API published for Programada or En espera de envío items
+
+#### Scenario: No auto-publish or n8n activation from US-107
+
+- **WHEN** US-107 Action Inbox is implemented
+- **THEN** no background publish cron, browser-owned auto-publish, n8n activation, or LinkedIn auto-publish behavior is introduced
+
+### Requirement: Action Inbox item shape, severity, and grouping (US-107)
+
+Each Action Inbox item MUST include: a plain title, a short reason, an affected entity label, a severity, a last observed time when available, and one recommended next step.
+
+The inbox MUST group and prioritize actionable work by severity and type, covering at least when evidenced: critical failures, blocked LinkedIn publications, due-but-not-sent / sequence / cadence blockers, stale/incomplete articles, LinkedIn auth/token problems, AI drafts waiting approval, calendar gaps, and critical items hidden by filters.
+
+Highest-risk items MUST appear first. Severity MUST be conveyed with both text and visual treatment, not color alone. Primary copy MUST answer “what happened?” and “what can I do?” without exposing raw error codes as the first sentence.
+
+Dashboard metrics shown with Inicio MUST be operational counts (schedule/pending/health/freshness class), not business-performance or engagement analytics, and MUST NOT imply reach/engagement unless sourced from real metrics capabilities (out of scope for this story).
+
+#### Scenario: Item fields are present
+
+- **WHEN** an actionable condition is evidenced and rendered in the Action Inbox
+- **THEN** the item shows plain title, short reason, affected entity label, severity, recommended next step, and last observed time when available
+
+#### Scenario: Highest-risk items appear first
+
+- **WHEN** multiple action items of different severities are present
+- **THEN** the highest-risk item appears first and severity is communicated with text and visual treatment
+
+#### Scenario: Plain language before raw codes
+
+- **WHEN** an action item describes a failure or blocker
+- **THEN** the first sentence answers what happened and what the operator can do without leading with a raw error code
+
+#### Scenario: Metrics stay operational
+
+- **WHEN** Inicio shows summary counts beside or below the inbox
+- **THEN** labels remain operational (not engagement/reach analytics) and preserve US-083 / US-106 honesty
+
+### Requirement: Action Inbox destination routing (US-107)
+
+Each action item MUST link to the most useful destination among: publication detail, article detail, Recovery Center, LinkedIn Health, Drafts IA, Backlog, or Calendar day.
+
+After US-108, article destinations MUST open **Artículos** article detail (selecting/highlighting by **ID técnico** when provided and evidenced). After US-110, LinkedIn Health destinations MUST open the real LinkedIn Health panel under **Sistema** and/or **LinkedIn**. After US-109, Recovery Center destinations MUST open the real Recovery Center under **Sistema** (selecting/highlighting by **ID técnico** when provided and evidenced). Drafts IA and Backlog MUST open their existing first-class work areas. Publication detail and Calendar day MUST reuse existing EventModal / Calendario day selection behavior.
+
+#### Scenario: Publication and calendar destinations open useful targets
+
+- **WHEN** the operator activates an inbox item for a LinkedIn publication or calendar-day issue
+- **THEN** the console navigates to publication detail (EventModal or equivalent) or the relevant Calendar day
+
+#### Scenario: Drafts IA and Backlog destinations are first-class
+
+- **WHEN** the operator activates an inbox item for AI drafts waiting approval or backlog attention
+- **THEN** the console opens Drafts IA or Backlog without requiring a Tools-only path
+
+#### Scenario: Article destinations open Artículos detail after US-108
+
+- **WHEN** the operator activates an inbox item whose destination is an article with an evidenced ID técnico
+- **THEN** the console opens Artículos and selects or highlights that article detail
+
+#### Scenario: LinkedIn Health destinations open Health after US-110
+
+- **WHEN** the operator activates an inbox item whose destination is LinkedIn Health
+- **THEN** the console opens the LinkedIn Health panel and does not leave the operator on scaffold-only copy that claims Health is unfinished
+
+#### Scenario: Recovery Center destinations open Recovery after US-109
+
+- **WHEN** the operator activates an inbox item whose deepest fix belongs to Recovery Center
+- **THEN** the console opens the real Recovery Center on Sistema and does not leave the operator on placeholder-only unfinished Recovery copy
+
+### Requirement: Action Inbox empty state and first viewport (US-107)
+
+When nothing needs action, Inicio MUST show a useful empty state: the next scheduled publications and confirmation of system data freshness, not a blank dashboard.
+
+On desktop, the first viewport MUST show the Action Inbox plus a compact system freshness/health summary. On mobile, the first viewport MUST show the top urgent inbox items before secondary metrics.
+
+#### Scenario: Useful empty state
+
+- **WHEN** the Action Inbox has no actionable items
+- **THEN** Inicio shows next scheduled publications and system data freshness instead of a blank dashboard
+
+#### Scenario: Desktop first viewport
+
+- **WHEN** an authenticated operator views Inicio on desktop with actionable items present
+- **THEN** the first viewport shows the Action Inbox plus a compact freshness/health summary
+
+#### Scenario: Mobile urgent-first
+
+- **WHEN** an authenticated operator views Inicio on a narrow/mobile viewport with actionable items present
+- **THEN** top urgent items appear before secondary metrics
+
+### Requirement: Session vs LinkedIn expiry and hidden-critical surfacing (US-107)
+
+The Action Inbox and Inicio copy MUST distinguish operator session expiry from LinkedIn OAuth/token expiry. The console MUST NOT tell the operator a campaign or article expired when the actual issue is operator login/session expiry or LinkedIn reauthorization.
+
+Stale/incomplete article conditions, when evidenced, MUST use operator labels such as **Procesamiento detenido**, **Requiere atención**, or recovery-oriented framing — not “expired campaign.”
+
+Critical items hidden by filters MUST be surfaced from Inicio without requiring the operator to know which filter hides them.
+
+#### Scenario: Operator session expiry is not campaign expiry
+
+- **WHEN** the operator session is expired (or otherwise action-required session vocabulary applies)
+- **THEN** messaging uses session vocabulary and does not claim a campaign or article expired
+
+#### Scenario: LinkedIn token/OAuth problem is distinct
+
+- **WHEN** LinkedIn OAuth/token/reauthorization problems are evidenced
+- **THEN** inbox copy identifies LinkedIn reauthorization/token issues and does not describe them as operator session expiry or campaign expiry
+
+#### Scenario: Hidden critical items surface on Inicio
+
+- **WHEN** filters hide one or more critical failures
+- **THEN** Inicio Action Inbox surfaces that condition with a recommended next step that does not require the operator to know which filter is hiding them
+
+### Requirement: US-107 evidence expectations
+
+US-107 implementation evidence MUST include automated tests for prioritization, empty state, destination routing, hidden-critical surfacing, and session-vs-LinkedIn-expiry wording.
+
+Story accepted for US-107 still REQUIRES an operator walkthrough of dense and empty Action Inbox states on desktop and mobile (screenshots or equivalent) in addition to Vitest. Vitest alone is insufficient for Story accepted.
+
+#### Scenario: Automated tests cover core inbox behaviors
+
+- **WHEN** the US-107 test suite runs
+- **THEN** prioritization, empty state, destination routing, hidden-critical surfacing, and session-vs-LinkedIn-expiry wording are covered
+
+#### Scenario: Story accepted needs operator walkthrough
+
+- **WHEN** US-107 is evaluated for Story accepted
+- **THEN** dense and empty inbox walkthrough evidence on desktop and mobile is required unless the operator explicitly waives the formal pack, and Vitest alone is not treated as Story accepted
+
+### Requirement: Artículos list of article records (US-108)
+
+**Artículos** MUST list article records derived from Flow A campaign metadata and related calendar/schedule (and other existing console-readable operational) data using operator labels. Primary visible language MUST use **Artículo** for each record and MUST NOT use “Campaign” as a primary visible label.
+
+Each article row/card MUST show at minimum when evidenced: article title or best available slug-derived title, flow origin when known (Flow A / Flow B-origin), blog status, LinkedIn package/schedule status, number of LinkedIn publications, next scheduled publication, and attention status.
+
+Title and status MUST dominate the row; **ID técnico** (`campaign_id`) MUST be secondary and MUST NOT dominate the primary row presentation.
+
+The list MUST support search/filter by title, status, origin, attention-required, and date window where data exists.
+
+Article records MUST be derived without inventing publication truth: **Publicada en blog** MUST remain distinct from **Publicada en LinkedIn**; Programada / En espera de envío MUST NOT be labeled as LinkedIn live; `flow_a_complete` and `distribution_scheduled` MUST NOT appear as the primary operator-facing status vocabulary.
+
+Prefer frontend aggregation over new worker endpoints. No campaign metadata schema rename and no persisted article concept as a new backend SoT unless a separate additive read-only helper is strictly necessary and justified.
+
+#### Scenario: Artículos lists operator-facing articles
+
+- **WHEN** an authenticated operator opens Artículos with at least one evidenced Flow A campaign / schedule article record
+- **THEN** the work area lists article rows/cards using Artículo terminology (not Campaign) with the minimum fields required when evidenced
+
+#### Scenario: Title and status dominate over ID técnico
+
+- **WHEN** an article row is rendered with both a title (or slug-derived title) and an ID técnico
+- **THEN** title and status are primary and the ID técnico is secondary
+
+#### Scenario: Blog live is distinct from LinkedIn live
+
+- **WHEN** an article has blog published/live evidence and separately LinkedIn publication states
+- **THEN** blog status and LinkedIn package/schedule/live status are visually and verbally distinct and do not collapse into a single “live” claim
+
+#### Scenario: List search and filters work where data exists
+
+- **WHEN** the operator searches or filters by title, status, origin, attention-required, or date window and matching data exists
+- **THEN** the list narrows accordingly without inventing articles that lack evidence
+
+#### Scenario: No Campaign primary label on Artículos
+
+- **WHEN** the operator views Artículos list chrome, headings, filters, cards, or empty states
+- **THEN** “Campaign” does not appear as a primary visible label
+
+### Requirement: Article detail pipeline and LinkedIn publications (US-108)
+
+Article detail MUST show an article pipeline timeline from evidenced stages only, covering when available: approved/ready, queued, blog handoff / published-on-blog when evidenced, LinkedIn package generated, distribution scheduled, source processed, and failures/recovery state where available.
+
+The timeline MUST help the operator understand whether the blog is live, whether LinkedIn is live, and what remains to do without requiring the operator to read `flow_a_complete` or `distribution_scheduled` as primary copy.
+
+Article detail MUST show all derived LinkedIn publications grouped under that article with current operator states and next actions.
+
+Stale/incomplete article states MUST be labeled **Procesamiento detenido** or **Requiere recuperación** (or compatible US-106 attention labels such as **Requiere atención** when that is the evidenced class) — never “expired campaign.”
+
+#### Scenario: Pipeline timeline uses evidenced stages
+
+- **WHEN** the operator opens article detail for an Artículo with partial pipeline evidence
+- **THEN** the timeline shows only stages for which evidence exists and does not invent completed stages
+
+#### Scenario: LinkedIn publications are grouped under the article
+
+- **WHEN** an Artículo has one or more derived LinkedIn publications
+- **THEN** article detail lists those publications under the article with operator states and next actions
+
+#### Scenario: Stale incomplete is not expired campaign
+
+- **WHEN** stale or incomplete processing is evidenced for an article
+- **THEN** primary copy uses Procesamiento detenido or Requiere recuperación (or Requiere atención when that is the evidenced class) and does not say “expired campaign”
+
+#### Scenario: Operator understands blog vs LinkedIn remaining work
+
+- **WHEN** the operator views article detail
+- **THEN** they can distinguish blog live vs LinkedIn live vs remaining work without reading flow_a_complete or distribution_scheduled as primary status text
+
+### Requirement: Gated diagnostics and safe article actions (US-108)
+
+Article detail MUST provide an advanced diagnostics section that exposes `campaign_id` / **ID técnico**, lifecycle / **Estado del flujo**, source paths, technical evidence, and raw reason codes only after deliberate expansion (collapsed by default).
+
+Actions shown from Article detail MUST be only those backed by existing safe capabilities or explicitly implemented by this story or a later story that owns the action depth: open publications, open calendar slot, open Recovery Center for an eligible article, refresh, and view diagnostics.
+
+Opening Recovery Center from Artículos MUST navigate to the real **Sistema** Recovery Center (US-109). Opening the link alone MUST NOT perform recovery mutations; inspect/mutation depth is owned by Recovery Center after navigation.
+
+Opening or listing articles MUST NOT trigger Flow A re-execution, publish, package, schedule, recovery mutation, or LinkedIn mutation.
+
+This requirement MUST NOT rename backend contracts or `campaign_id`, MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`, MUST NOT change cadence/sequence/density rules, MUST NOT expose the worker API publicly, and MUST NOT introduce n8n Execute Command (ADR-0001). US-106 navigation/language and US-107 Action Inbox MUST remain in force. US-111–US-112 product depth MUST NOT be claimed delivered by this story.
+
+#### Scenario: Diagnostics are collapsed by default
+
+- **WHEN** the operator opens article detail
+- **THEN** advanced diagnostics (ID técnico, Estado del flujo, source paths, technical evidence, raw reason codes) are not the primary first-viewport content and appear only after deliberate expansion
+
+#### Scenario: Safe actions only
+
+- **WHEN** the operator views article detail actions
+- **THEN** only open publications, open calendar slot, open Recovery Center (when eligible), refresh, and view diagnostics are offered as article-administration actions
+
+#### Scenario: Open and list do not mutate pipelines
+
+- **WHEN** the operator opens Artículos or an article detail
+- **THEN** no Flow A re-execution, publish, package, schedule, recovery mutation, or LinkedIn mutation is triggered by that open/list alone
+
+#### Scenario: Recovery link opens real Recovery Center after US-109
+
+- **WHEN** the operator chooses open Recovery Center for an eligible article
+- **THEN** the console navigates to Sistema Recovery Center depth and selects or highlights that article when the ID técnico is evidenced, without performing a recovery mutation from the Artículos click alone
+
+### Requirement: Action Inbox deep-link into Artículos detail (US-108)
+
+When an Action Inbox item (or equivalent deep link) targets an article with an **ID técnico** / `campaign_id`, opening that destination MUST navigate to **Artículos** and select or highlight the matching article detail when that article is evidenced in the article catalog.
+
+If the targeted ID técnico is not present in the current evidenced catalog, the console MUST open Artículos with a clear not-found / unavailable framing and MUST NOT invent an article record.
+
+#### Scenario: Inbox article destination selects the article
+
+- **WHEN** the operator activates an Action Inbox item whose destination is Artículos with a known ID técnico that exists in the article catalog
+- **THEN** Artículos opens and that article is selected or highlighted in detail
+
+#### Scenario: Missing ID técnico is honest
+
+- **WHEN** the operator activates an article destination whose ID técnico is not in the evidenced catalog
+- **THEN** Artículos opens without inventing the article and shows a clear unavailable/not-found framing
+
+### Requirement: Artículos dense empty and mobile UX (US-108)
+
+Artículos MUST remain usable on desktop and mobile within the US-106 app-style navigation shell.
+
+On desktop, list and detail MUST use available width with clear hierarchy (title/status primary; diagnostics secondary). On mobile, list rows MUST remain touch-friendly; detail MUST keep title, blog vs LinkedIn status, and attention status above folded diagnostics and long technical evidence.
+
+When no articles are evidenced, Artículos MUST show a useful empty state that explains no articles are available yet and points the operator toward Inicio / Calendario / refresh — not a blank panel and not Campaign jargon.
+
+#### Scenario: Useful empty Artículos state
+
+- **WHEN** no article records are evidenced
+- **THEN** Artículos shows a useful empty state without Campaign jargon and without implying LinkedIn or blog live content exists
+
+#### Scenario: Mobile keeps status above diagnostics
+
+- **WHEN** an authenticated operator views article detail on a narrow/mobile viewport
+- **THEN** title, blog vs LinkedIn status, and attention status appear before folded diagnostics
+
+### Requirement: US-108 evidence expectations
+
+US-108 implementation evidence MUST include automated tests for article grouping, status vocabulary, diagnostics gating, linked publication association, no-mutation reads, and dense/empty/mobile article views.
+
+Story accepted for US-108 still REQUIRES an operator walkthrough of dense and empty Artículos states on desktop and mobile (screenshots or equivalent) in addition to Vitest. Vitest alone is insufficient for Story accepted.
+
+#### Scenario: Automated tests cover core article behaviors
+
+- **WHEN** the US-108 test suite runs
+- **THEN** article grouping, status vocabulary, diagnostics gating, linked publication association, no-mutation reads, and dense/empty/mobile article views are covered
+
+#### Scenario: Story accepted needs operator walkthrough
+
+- **WHEN** Story accepted is evaluated for US-108
+- **THEN** Vitest alone is insufficient and an operator dense/empty Artículos walkthrough on desktop and mobile is still required
+
+### Requirement: LinkedIn Health panel and publication readiness (US-110)
+
+**Sistema** and/or **LinkedIn** MUST expose a clear **LinkedIn Health** panel that separates LinkedIn connection and publication readiness from the operator console session and from article state.
+
+The panel MUST present, when evidenced from existing safe reads (frontend aggregation preferred; existing `GET /linkedin/oauth/status` and schedule/pending enablement fields):
+
+- OAuth / token status (safe diagnostics only)
+- Member identity status (presence of member URN / identity readiness — not secret payloads)
+- Required scopes / scope status when available
+- Publish guard state
+- Last successful API publication when available
+- Current blockers with severity and a precise next step
+
+The panel MUST NOT invent LinkedIn API published success for **Programada** or **En espera de envío** items, MUST NOT equate operator session expiry with LinkedIn token/OAuth failure, and MUST NOT use “campaign expired” (or equivalent) for token or OAuth issues.
+
+This requirement MUST NOT rename backend contracts or `campaign_id`, MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`, MUST NOT change cadence/sequence/density rules, MUST NOT expose the worker API publicly, MUST NOT introduce n8n Execute Command (ADR-0001), and MUST NOT claim US-111 Calendar upgrades or US-112 Drafts IA / Backlog deep workflows. Recovery Center depth is owned by US-109 and MUST remain available on Sistema alongside Health without Health regressing.
+
+#### Scenario: LinkedIn Health panel is reachable
+
+- **WHEN** an authenticated operator opens Sistema (or the LinkedIn Health entry under LinkedIn when provided)
+- **THEN** a LinkedIn Health panel is visible with operator-facing readiness content (not US-106 scaffold-only copy claiming Health is unfinished)
+
+#### Scenario: Panel shows readiness fields when evidenced
+
+- **WHEN** safe OAuth status and/or schedule/pending readiness signals are available
+- **THEN** the panel shows OAuth/token status, member identity status, scopes when available, publish guard state, last successful API publication when available, and current blockers
+
+#### Scenario: Session and article state stay separate
+
+- **WHEN** LinkedIn Health is rendered
+- **THEN** operator session state and article/pipeline state are not presented as LinkedIn token readiness, and token/OAuth issues are not labeled “campaign expired”
+
+#### Scenario: No enablement mutation or forbidden topology
+
+- **WHEN** US-110 LinkedIn Health is implemented
+- **THEN** `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED` is not mutated by the panel, the worker API is not exposed publicly, and n8n Execute Command is not introduced
+
+### Requirement: LinkedIn Health blocker vocabulary and severity (US-110)
+
+LinkedIn Health MUST distinguish at least the following conditions when evidenced, each with clear severity and a precise next step (concise cards/rows — not raw JSON or long diagnostic paragraphs as the primary presentation):
+
+- Operator session expired
+- LinkedIn access token expired
+- Refresh token missing or expired
+- OAuth reauthorization required
+- Publication guard disabled
+- Insufficient permission
+- Missing member URN
+- LinkedIn API / publish failures
+
+Operator session expired MUST use existing session chrome / vocabulary and MUST remain distinct from LinkedIn access-token expiry and OAuth reauthorization required. Publication guard disabled MUST remain distinct from OAuth/token problems.
+
+Primary copy MUST answer “what happened?” and “what can I do?” without leading with raw error codes or secret material.
+
+#### Scenario: Access token expiry is distinct from operator session expiry
+
+- **WHEN** LinkedIn access token is expired (or OAuth status indicates access-token expiry) while the operator session is authenticated
+- **THEN** LinkedIn Health presents LinkedIn access-token / reauth framing and does not claim the operator console session expired
+
+#### Scenario: Operator session expiry is distinct from LinkedIn token problems
+
+- **WHEN** the operator session is expired (or equivalent action-required session state)
+- **THEN** the console uses session vocabulary / chrome and does not present that condition as LinkedIn access-token expiry alone
+
+#### Scenario: Refresh missing/expired and reauth required are explicit
+
+- **WHEN** refresh token is missing or expired, or OAuth status requires reauthorization
+- **THEN** LinkedIn Health labels that condition distinctly from guard-disabled and from operator session expiry
+
+#### Scenario: Guard disabled is distinct from OAuth failure
+
+- **WHEN** publication enablement is off and OAuth/token evidence does not indicate reauth
+- **THEN** LinkedIn Health presents publication guard disabled as its own blocker class
+
+#### Scenario: Insufficient permission, missing URN, and API/publish failures are labeled
+
+- **WHEN** evidence indicates insufficient permission, missing member URN, or LinkedIn API/publish failure
+- **THEN** LinkedIn Health presents the matching blocker vocabulary with severity and next step
+
+#### Scenario: Concise cards not raw JSON
+
+- **WHEN** blockers are shown
+- **THEN** primary presentation is concise cards/rows with severity and next step, not raw JSON dumps
+
+### Requirement: Reconectar LinkedIn and publish guard operator language (US-110)
+
+When reauthorization is required, LinkedIn Health MUST provide a clear **Reconectar LinkedIn** (or equivalent) action/path when supported by existing OAuth authorize endpoints. If browser reauth start is not available in the current deployment path, the panel MUST give a precise next step and MUST NOT pretend the console fixed LinkedIn connectivity.
+
+Publish guard state MUST be explained in operator terms:
+
+- **Publicación automática/API habilitada** when enablement is on
+- **Publicación API deshabilitada** when enablement is off
+
+Guard copy MUST NOT imply that scheduled or pending items are already **Publicada en LinkedIn**. LinkedIn Health MUST remain read-only for publication enablement and MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`. Allowed adjacent mutations are limited to existing or explicitly added OAuth start / logout / reauth flows that target existing OAuth endpoints.
+
+#### Scenario: Reconectar LinkedIn when authorize is supported
+
+- **WHEN** OAuth reauthorization is required and existing authorize start is available to the console
+- **THEN** LinkedIn Health exposes Reconectar LinkedIn (or equivalent) that starts the existing OAuth authorize path
+
+#### Scenario: Precise next step when reauth UI cannot complete fix
+
+- **WHEN** reauthorization is required but the console cannot complete reauth via an available authorize path
+- **THEN** LinkedIn Health states a precise next step and does not claim LinkedIn was fixed
+
+#### Scenario: Guard language is honest
+
+- **WHEN** publication enablement is on or off
+- **THEN** the panel shows Publicación automática/API habilitada or Publicación API deshabilitada respectively without claiming Programada or En espera de envío items are Publicada en LinkedIn
+
+#### Scenario: Enablement remains non-mutable from Health
+
+- **WHEN** the operator uses LinkedIn Health
+- **THEN** the panel does not provide a control that writes or toggles `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`
+
+### Requirement: LinkedIn Health links to affected publications and Action Inbox (US-110)
+
+LinkedIn Health MUST link affected blocked or failed LinkedIn publications and related Action Inbox items when those items are evidenced in existing schedule / pending-supervision / Action Inbox data.
+
+Links MUST reuse existing publication detail (EventModal or equivalent) and Inicio Action Inbox destinations. Links to Recovery Center MUST open the real Sistema Recovery Center (US-109) when the destination is recovery-related; Health MUST NOT claim Recovery Center mutation depth as part of LinkedIn Health itself.
+
+#### Scenario: Blocked or failed publications are linkable
+
+- **WHEN** LinkedIn Health shows blockers that affect specific blocked or failed publications evidenced in console data
+- **THEN** the operator can navigate to those publication details (or the most useful LinkedIn/Calendario detail path)
+
+#### Scenario: Related Action Inbox items are reachable
+
+- **WHEN** Action Inbox contains LinkedIn auth/token or readiness items that map to LinkedIn Health
+- **THEN** LinkedIn Health provides a path back to Inicio Action Inbox (or equivalent) and inbox LinkedIn Health destinations open the real Health panel
+
+### Requirement: LinkedIn Health secrets discipline and mobile UX (US-110)
+
+Token cleartext, client secrets, refresh tokens, API keys, and sensitive OAuth payloads MUST NOT render in the LinkedIn Health UI, logs, tests, docs, or error banners.
+
+On mobile, LinkedIn Health MUST keep the primary status and reauth action above technical details.
+
+#### Scenario: No secrets in Health UI
+
+- **WHEN** OAuth status or error content is rendered in LinkedIn Health
+- **THEN** access tokens, refresh tokens, client secrets, API keys, and sensitive OAuth payloads are absent from the rendered UI and from test fixtures that assert UI output
+
+#### Scenario: Mobile primary status above details
+
+- **WHEN** an authenticated operator views LinkedIn Health on a narrow viewport
+- **THEN** primary status and the reauth action (when shown) appear above technical detail sections
+
+### Requirement: US-110 evidence expectations
+
+Evidence for US-110 MUST include automated tests for:
+
+- each health status vocabulary class listed in the blocker vocabulary requirement
+- no-secret rendering
+- operator-session-vs-LinkedIn-expiry distinction
+- link-out to affected publications
+
+Story acceptance MUST still require an operator walkthrough (or equivalent screenshots) covering healthy, reauth-required, and guard-disabled states on desktop and mobile. Implementation alone MUST NOT mark US-110 or BL-038 Story accepted / closed.
+
+#### Scenario: Vitest covers vocabulary and secrets
+
+- **WHEN** US-110 automated tests run
+- **THEN** they cover each health status vocabulary class, no-secret rendering, session-vs-LinkedIn expiry distinction, and publication link-outs
+
+#### Scenario: Story accepted still needs walkthrough
+
+- **WHEN** implementation and Vitest pass
+- **THEN** US-110 / BL-038 are not marked Story accepted solely by that evidence; operator walkthrough for healthy, reauth-required, and guard-disabled on desktop/mobile remains required
+
+### Requirement: Recovery Center list and operator classification labels (US-109)
+
+**Sistema** MUST expose a **Recovery Center** (**Centro de recuperación**) that lists articles/campaigns whose processing is incomplete, stale, blocked, or inconsistent according to existing worker data — not a new recovery taxonomy.
+
+The list MUST classify candidates using existing BL-012 / `flow-a-operational-queue-lifecycle` / incomplete-campaign recovery vocabulary when evidenced, covering at least:
+
+- incomplete
+- stale (technical only — see wording rules below)
+- retryable
+- repair-required
+- requeue-required
+- active non-stale processing
+- manual-intervention-required
+- recovery-cancelled
+
+Primary operator labels MUST use Spanish:
+
+- **Procesamiento detenido**
+- **Reintento disponible**
+- **Reparación requerida**
+- **Requiere reencolar**
+- **En proceso**
+- **Intervención manual requerida**
+- **Recuperación cancelada**
+
+The word “stale” (or equivalent English jargon) MUST appear only in advanced technical details. Primary copy MUST say processing is stopped or delayed and whether it is recoverable — never “expired campaign.”
+
+Each list item MUST answer, when evidenced: affected article (title / operator entity, with **ID técnico** secondary), why it is stuck, risk level, recommended action, and what will happen if a mutating recovery is committed.
+
+Prefer frontend aggregation over existing schedule/pending issues, Artículos attention signals, and existing incomplete-campaign recovery inspect responses. An additive read-only list/aggregation worker endpoint MAY be added only if those sources are strictly insufficient; inventing classifications without worker evidence is forbidden.
+
+LinkedIn Health (US-110) MUST remain present and functional on Sistema; Recovery Center is additive alongside Health and MUST NOT regress Health.
+
+This requirement MUST NOT rename backend contracts or `campaign_id`, MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`, MUST NOT change cadence/sequence/density rules, MUST NOT expose the worker API publicly, MUST NOT introduce n8n Execute Command (ADR-0001), MUST NOT invent a new recovery taxonomy, and MUST NOT claim US-111 Calendar upgrades or US-112 Drafts IA / Backlog deep workflows.
+
+#### Scenario: Recovery Center is reachable on Sistema
+
+- **WHEN** an authenticated operator opens Sistema
+- **THEN** Centro de recuperación is visible with operator-facing recovery content (not US-106/US-110 placeholder-only copy claiming Recovery is unfinished) and LinkedIn Health remains present
+
+#### Scenario: List uses existing classification vocabulary
+
+- **WHEN** worker-evidenced incomplete, retryable, repair-required, requeue-required, active non-stale processing, manual-intervention-required, or recovery-cancelled candidates exist
+- **THEN** Recovery Center lists them with the matching Spanish operator labels without introducing new taxonomy values
+
+#### Scenario: Stale is not primary copy
+
+- **WHEN** a candidate is stale by worker rules
+- **THEN** primary copy uses Procesamiento detenido (or another Spanish primary label from the required set that matches the evidenced recoverable/blocked state) and “stale” appears only in advanced technical details
+
+#### Scenario: Each item answers stuck / risk / recommended / commit effect
+
+- **WHEN** the operator views a Recovery Center list item or selected detail
+- **THEN** the UI answers affected article, why stuck, risk level, recommended action, and what happens if committed when those facts are evidenced
+
+#### Scenario: Empty recovery list is honest
+
+- **WHEN** no recovery candidates are evidenced
+- **THEN** Recovery Center shows a useful empty state and does not invent stuck articles
+
+#### Scenario: Health is preserved
+
+- **WHEN** Recovery Center is implemented on Sistema
+- **THEN** the LinkedIn Health panel required by US-110 remains reachable and functional on Sistema
+
+### Requirement: Recovery Center inspect depth (US-109)
+
+Selecting or inspecting a Recovery Center candidate MUST call the existing incomplete-campaign recovery inspect capability (`GET /flow-a/incomplete-campaign-recovery/{campaign_id}` or the console’s authenticated equivalent) and MUST display when returned:
+
+- last valid stage
+- recommended recovery action
+- reason (stable reason code and/or operator-readable reason)
+- summary
+- next stage when known
+- recent recovery attempts (newest attempts readable; technical fields secondary)
+
+Inspect MUST remain read-only: opening Recovery Center or inspecting a candidate MUST NOT resume, repair, cancel, move files, edit campaign JSON, or invent stage success.
+
+#### Scenario: Inspect shows last-valid-stage and recommendation
+
+- **WHEN** the operator inspects an evidenced Recovery Center candidate
+- **THEN** the console shows last valid stage, recommended recovery action, reason, summary, next stage when known, and recent attempts from the inspect response
+
+#### Scenario: Inspect does not mutate
+
+- **WHEN** the operator opens Recovery Center or inspects a candidate
+- **THEN** no resume, repair, cancel, filesystem move, or raw JSON edit occurs from that open/inspect alone
+
+#### Scenario: Attempt history is readable
+
+- **WHEN** inspect returns recovery attempts
+- **THEN** newest attempts are readable in the primary history presentation and raw technical fields are secondary
+
+### Requirement: Confirmation-gated recovery mutations with dry-run honesty (US-109)
+
+Mutating recovery actions offered by Recovery Center MUST be limited to existing incomplete-campaign recovery capabilities:
+
+- resume
+- repair (including allowlisted `clear_stale_execution_claim` when the backend reports it eligible)
+- cancel recovery
+
+Every mutating action MUST be explicit and confirmation-gated. When the console’s global dry-run mode is active, mutating recovery actions MUST default to preview/dry-run. Dry-run vs commit MUST be clear before and after every mutating recovery operation.
+
+Destructive or irreversible choices (especially cancel recovery) MUST use stronger confirmation language than routine resume/refresh.
+
+Successful applied (`dry_run=false`) mutations MUST refresh Action Inbox, Article detail, Calendar/LinkedIn views where affected, and System health signals without requiring a full page reload.
+
+Recovery Center MUST NOT invent stage success, move files directly from the browser, edit raw JSON, bypass recovery cancellation, or bypass existing claim/stale/idempotency rules. Clear stale execution claim MUST go through the allowlisted repair path only when eligible.
+
+#### Scenario: Dry-run default when global dry-run is active
+
+- **WHEN** global dry-run is active and the operator initiates resume, repair, clear stale claim, or cancel recovery
+- **THEN** the console defaults to preview/dry-run and labels the mode clearly before submission
+
+#### Scenario: Dry-run vs commit visible after mutation
+
+- **WHEN** a mutating recovery operation completes
+- **THEN** the UI clearly indicates whether the result was dry-run preview or committed mutation
+
+#### Scenario: Resume repair and cancel are confirmation-gated
+
+- **WHEN** the operator chooses resume, repair (including clear stale claim when eligible), or cancel recovery
+- **THEN** the console requires explicit confirmation before calling the mutating worker endpoint
+
+#### Scenario: Cancel uses stronger confirmation
+
+- **WHEN** the operator chooses cancel recovery
+- **THEN** confirmation language is stronger than routine resume/refresh and states the irreversible eligibility impact
+
+#### Scenario: Applied mutation refreshes related surfaces
+
+- **WHEN** an applied recovery mutation succeeds
+- **THEN** Action Inbox, Article detail, Calendar/LinkedIn views where affected, and System health refresh without a full page reload
+
+#### Scenario: Browser cannot bypass recovery rules
+
+- **WHEN** Recovery Center is used
+- **THEN** the console does not move editorial files itself, edit raw campaign JSON, invent stage success, clear cancel state outside worker rules, or bypass claim/stale/idempotency gates
+
+### Requirement: Refuse unsafe recovery actions with next safe step (US-109)
+
+The UI MUST refuse or hide unsafe mutating recovery actions when the backend reports non-stale processing, ambiguous evidence, cancelled recovery, or an otherwise ineligible state.
+
+When an action is refused or hidden, Recovery Center MUST explain the next safe step in operator language (for example wait for active processing, repair ambiguity first, requeue explicitly, or accept that recovery is cancelled).
+
+#### Scenario: Active non-stale processing blocks unsafe mutations
+
+- **WHEN** inspect or a mutation response reports active non-stale processing / manual intervention required
+- **THEN** unsafe resume/repair actions are refused or hidden and the UI explains the next safe step
+
+#### Scenario: Cancelled recovery blocks resume and repair
+
+- **WHEN** recovery is cancelled
+- **THEN** resume and repair are refused or hidden, cancel bypass is not offered, and the UI explains that recovery eligibility remains cancelled
+
+#### Scenario: Ambiguous or ineligible evidence blocks unsafe actions
+
+- **WHEN** the backend reports ambiguous evidence or an ineligible repair/resume state
+- **THEN** unsafe actions are refused or hidden with a next-safe-step explanation
+
+### Requirement: Recovery destination wiring from Action Inbox and Artículos (US-109)
+
+Action Inbox destinations of kind Recovery Center / `sistema_recovery` MUST open the real Recovery Center on Sistema (not placeholder-only copy). When an **ID técnico** / `campaign_id` is evidenced on the destination, Recovery Center MUST select or highlight that candidate when present in the recovery list or after inspect.
+
+Artículos “open Recovery Center” for an eligible article MUST navigate to the real Recovery Center and select/highlight that article’s recovery candidate when the ID técnico is evidenced.
+
+#### Scenario: Inbox sistema_recovery opens real Recovery Center
+
+- **WHEN** the operator activates an Action Inbox item whose destination is Recovery Center / `sistema_recovery`
+- **THEN** the console opens Sistema Recovery Center depth and does not leave the operator on placeholder-only unfinished copy
+
+#### Scenario: Inbox selects campaign when ID técnico evidenced
+
+- **WHEN** a Recovery Center inbox destination includes an evidenced ID técnico that resolves to a recovery candidate or inspectable campaign
+- **THEN** Recovery Center selects or highlights that candidate
+
+#### Scenario: Artículos open Recovery Center selects the article
+
+- **WHEN** the operator chooses open Recovery Center from an eligible Artículos detail
+- **THEN** the console opens Recovery Center and selects or highlights that article’s recovery candidate when the ID técnico is evidenced
+
+### Requirement: US-109 evidence expectations
+
+Evidence for US-109 MUST include:
+
+- frontend tests for each recovery class/label mapping in scope
+- frontend tests for each mutating recovery action path (resume, repair/clear-stale-claim when eligible, cancel)
+- dry-run vs commit confirmation tests
+- blocked-action / refuse-unsafe-action tests
+- backend/API contract tests **if** a new aggregation endpoint is added
+
+Story acceptance MUST still require an operator walkthrough with at least one retryable fixture and one blocked fixture. Implementation alone MUST NOT mark US-109 or BL-038 Story accepted / closed.
+
+#### Scenario: Vitest covers classes actions dry-run and blocked paths
+
+- **WHEN** US-109 automated tests run
+- **THEN** they cover recovery class/label mapping, mutating action confirmation paths, dry-run vs commit honesty, and blocked-action cases
+
+#### Scenario: Aggregation endpoint requires contract tests when added
+
+- **WHEN** an additive recovery list/aggregation worker endpoint is introduced
+- **THEN** backend/API contract tests cover that endpoint
+
+#### Scenario: Story accepted still needs walkthrough
+
+- **WHEN** implementation and automated tests pass
+- **THEN** US-109 / BL-038 are not marked Story accepted solely by that evidence; operator walkthrough with at least one retryable and one blocked fixture remains required
+
+### Requirement: Operator editorial language and Campaign ban (US-106)
+
+On primary operator-facing surfaces (navigation, page headings, filters, cards, primary buttons, and normal empty states), the console MUST use editorial/operational language:
+
+- **Artículo** for the operator-facing representation of a campaign/blog-post record
+- **Publicación LinkedIn** for a LinkedIn variant
+- **ID técnico** for `campaign_id` when identity must be shown outside advanced diagnostics
+- **Estado del flujo** for campaign lifecycle state when that concept is shown outside advanced diagnostics
+
+The term **“Campaign”** MUST NOT appear as a primary visible label in navigation, page headings, filters, cards, primary buttons, or normal operator-facing empty states.
+
+Raw backend identifiers (`campaign_id`, `variant_id`, `publish_state`, `operator_supervision`, and equivalent wire tokens) MUST remain available only in diagnostics, advanced details, tooltips, copy-to-debug affordances, or test IDs where implementation requires them. Backend field names MUST NOT be renamed.
+
+Operator-visible content/system state labels on primary surfaces MUST use:
+
+- **Programada**
+- **En espera de envío**
+- **Publicada en LinkedIn**
+- **Publicada en blog**
+- **Cancelada**
+- **Fallida**
+- **Bloqueada**
+- **Requiere atención**
+- **Procesamiento detenido**
+
+US-083 honesty MUST be preserved under the Spanish labels: **En espera de envío** MUST NOT be presented as LinkedIn API published / **Publicada en LinkedIn**; **Publicada en blog** MUST remain visually and verbally distinct from **Publicada en LinkedIn**; campaign `flow_a_complete` and blog handoff MUST NOT be equated with LinkedIn live.
+
+Session states MUST remain unmistakable and separate from content/system states: unauthenticated, authenticated, expired session, forbidden, and service unavailable (US-040D / US-100 meanings preserved).
+
+#### Scenario: Primary surfaces use Artículo and Publicación LinkedIn
+
+- **WHEN** the console renders primary headings, filters, cards, or empty states that refer to a campaign/blog-post record or LinkedIn variant
+- **THEN** primary visible labels use Artículo and Publicación LinkedIn (not Campaign as the primary term)
+
+#### Scenario: Campaign banned on primary surfaces
+
+- **WHEN** an authenticated operator scans navigation, page headings, filters, cards, primary buttons, and normal empty states
+- **THEN** “Campaign” does not appear as a primary visible label on those surfaces
+
+#### Scenario: Technical IDs stay secondary
+
+- **WHEN** `campaign_id` or equivalent wire identifiers are shown
+- **THEN** they appear as ID técnico / diagnostics / advanced / tooltip / copy-to-debug / test-id surfaces rather than as the primary row title language
+
+#### Scenario: Spanish publication states preserve honesty
+
+- **WHEN** the console renders LinkedIn items in pending, queued, published, failed, cancelled, or blog completed states
+- **THEN** primary labels use Programada / En espera de envío / Publicada en LinkedIn / Fallida / Cancelada / Publicada en blog as applicable, En espera de envío is not claimed Publicada en LinkedIn, and Publicada en blog stays distinct from Publicada en LinkedIn
+
+#### Scenario: Session states stay separate from content states
+
+- **WHEN** the session is anonymous, expired, forbidden, or service unavailable
+- **THEN** the UI presents those session states unmistakably and does not relabel them as content states such as Cancelada, Fallida, or Procesamiento detenido
+
+### Requirement: Desktop and mobile navigation UX (US-106)
+
+Desktop layout MUST use app-style navigation that uses available width and MUST NOT cram every feature into one crowded header.
+
+Mobile navigation MUST be touch-friendly and collapsible, and MUST NOT hide critical session or system warnings while collapsed or while the operator opens navigation.
+
+Long educational or disclaimer text MUST NOT permanently dominate the first viewport; such details MAY remain available on demand (including AccountMenu / diagnostics patterns from US-100).
+
+The dark theme MUST be preserved with modern spacing, hierarchy, and controls. The result MUST NOT look like a legacy form/table skin.
+
+Story accepted for US-106 still REQUIRES an operator desktop and mobile visual walkthrough or screenshots in addition to automated Vitest coverage for navigation presence and language replacement.
+
+#### Scenario: Desktop nav is app-style and not a crowded header dump
+
+- **WHEN** an authenticated operator views the console on a desktop-width viewport
+- **THEN** primary destinations are presented in app-style navigation that uses available width and does not cram every feature into one crowded header
+
+#### Scenario: Mobile nav collapses without hiding critical warnings
+
+- **WHEN** an authenticated operator views the console on a narrow viewport and opens or collapses navigation
+- **THEN** navigation is touch-friendly and collapsible, and critical session/system warnings remain operator-visible
+
+#### Scenario: Disclaimer text is on demand
+
+- **WHEN** the session is authenticated and the first viewport is shown
+- **THEN** long educational/disclaimer text does not permanently dominate the first viewport and remains available on demand
+
+#### Scenario: Dark modern visual baseline
+
+- **WHEN** the US-106 navigation and language reframing is rendered
+- **THEN** the dark theme remains with modern spacing/hierarchy/controls and does not present as a legacy form/table skin
 
 ### Requirement: Event modal keyboard and accessibility (US-040H)
 
@@ -3074,13 +4645,19 @@ The console MUST NOT become a separate Flow B-only application. The settings sur
 
 ### Requirement: Editorial content backlog surface in Authority Manager
 
-Silverman Authority Manager (the existing LinkedIn supervision console product surface) SHALL provide an authenticated UI for operators to list, create, and edit editorial content backlog items defined by capability `editorial-content-backlog`. The UI MUST use the worker HTTP backlog API as its source of truth, MUST present the capture fields (topic, audience, objective, format, priority, status, target date), LinkedIn derivative planning notes, **dependencies** (`depends_on_item_ids` resolved to understandable labels when possible), and **queue order / prioritization** controls in operator-understandable language, and MUST clearly communicate failures or blocked states (including auth/session, validation, dangling dependency, and cycle failures).
+Silverman Authority Manager (the existing LinkedIn supervision console product surface) SHALL provide an authenticated UI for operators to list, create, and edit editorial content backlog items defined by capability `editorial-content-backlog`. After US-112, that UI MUST be the first-class **Backlog** work area (dense list/detail), reachable from primary navigation, and MUST NOT depend on discovering a generic Tools overflow menu as the only path.
 
-The console MUST NOT become a separate Flow B-only application. The backlog surface MUST NOT expose secrets, MUST NOT claim that saving a backlog item publishes to LinkedIn or starts Flow B discovery/gap trigger, MUST NOT implement discovery seed/override from the backlog, and MUST NOT redesign the console chrome or introduce a new UI component kit.
+The UI MUST use the worker HTTP backlog API as its source of truth, MUST present the capture fields (topic, audience, objective, format, priority, status, target date), LinkedIn derivative planning notes, **dependencies** (`depends_on_item_ids` resolved to understandable labels when possible), and **queue order / prioritization** controls in operator-understandable language, and MUST clearly communicate failures or blocked states (including auth/session, validation, dangling dependency, and cycle failures).
+
+Where useful, the Backlog work area MUST support filtering by status, priority, and/or target date without inventing new backlog SoT fields.
+
+The console MUST NOT become a separate Flow B-only application. The backlog surface MUST NOT expose secrets, MUST NOT claim that saving a backlog item publishes to LinkedIn or starts Flow B discovery/gap trigger, MUST NOT implement discovery seed/override from the backlog, MUST NOT introduce a new mandatory dependency from Flow B discovery/draft/gap-trigger to backlog, and MUST NOT redesign the console chrome into a new unrelated product kit.
+
+Routine backlog work MUST NOT require an oversized modal-only experience as the primary path; a modal MAY remain as an optional continuity affordance but MUST NOT be the only way to complete create/update/reorder.
 
 #### Scenario: Authenticated operator can list and create backlog items
 
-- **WHEN** an authenticated operator opens the Authority Manager backlog surface and creates a valid backlog item
+- **WHEN** an authenticated operator opens the Authority Manager Backlog work area from primary navigation and creates a valid backlog item
 - **THEN** the console persists it via the worker backlog API and shows the item in the list with capture fields visible
 - **AND** validation or worker errors are shown in plain language without secret material
 
@@ -3114,6 +4691,646 @@ The console MUST NOT become a separate Flow B-only application. The backlog surf
 
 #### Scenario: Empty backlog is understandable and not a failure
 
-- **WHEN** an authenticated operator opens the backlog surface and the worker returns an empty list
-- **THEN** the UI communicates that no backlog items exist yet
+- **WHEN** an authenticated operator opens the Backlog work area and the worker returns an empty list
+- **THEN** the UI communicates that no backlog items exist yet with a purposeful next safe step
 - **AND** does not present emptiness as a system failure or as a blocker for Flow B
+
+#### Scenario: Backlog is not Tools-overflow-only
+
+- **WHEN** an authenticated operator needs the editorial backlog
+- **THEN** Backlog is reachable from primary navigation as a first-class work area without requiring a Tools overflow discovery path
+
+### Requirement: Calendario Month and Week coexistence as planning surface (US-111)
+
+**Calendario** MUST continue to expose **Month** and **Week** as coexisting, reachable views. Week MUST remain useful for near-term operation and MUST NOT regress current chip interactions, density cues, sequence/cadence warnings, or EventModal access.
+
+Month MUST support selecting a day and showing a SelectedDayAgenda listing that day’s blog and LinkedIn items in chronological or other operator-useful order derived from the shared schedule snapshot.
+
+This requirement MUST NOT implement US-112 Drafts IA / Backlog deep workflows, MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`, MUST NOT rename backend contracts or `campaign_id`, MUST NOT rewrite cadence/sequence rule engines, MUST NOT expose the worker API publicly, MUST NOT introduce n8n Execute Command (ADR-0001), and MUST NOT introduce a new browser-owned scheduler or publish engine.
+
+US-106 navigation, US-107 Action Inbox, US-108 Artículos, US-109 Recovery Center, and US-110 LinkedIn Health MUST remain reachable and functional.
+
+#### Scenario: Month and Week remain reachable from Calendario
+
+- **WHEN** an authenticated operator opens Calendario
+- **THEN** Week and Month are both reachable via the view switcher and neither permanently hides the other
+
+#### Scenario: Week chip and warning behavior preserved
+
+- **WHEN** the operator uses Week after US-111
+- **THEN** event chips, density cues, sequence/cadence warnings, and EventModal access continue to work without regression relative to the pre-US-111 Week surface
+
+#### Scenario: Month day select shows agenda items
+
+- **WHEN** the operator selects a Month day that has schedule items after filters
+- **THEN** SelectedDayAgenda lists that day’s blog and LinkedIn items in chronological or operator-useful order from the shared schedule model
+
+#### Scenario: Prior BL-038 surfaces preserved
+
+- **WHEN** US-111 Calendario upgrades are present
+- **THEN** Inicio, Artículos, LinkedIn, Drafts IA, Backlog, Sistema Recovery Center, and LinkedIn Health remain reachable from primary navigation or their established mounts
+
+### Requirement: Selected-day agenda desktop and mobile UX (US-111)
+
+SelectedDayAgenda MUST present as:
+
+- **Desktop:** a side agenda/panel adjacent to the calendar so month cells stay readable and detail lives in the agenda
+- **Mobile:** a bottom sheet or drawer with touch-friendly actions while the month grid remains navigable
+
+Month cells MUST remain readable at realistic density and MUST NOT become tiny unreadable text blocks; overflow belongs in the agenda.
+
+Primary chip action MUST open details (EventModal). Secondary actions MUST live in detail/agenda, not overload event chips.
+
+Drag-and-drop is NOT required for US-111. If omitted, the UI MUST still provide efficient reschedule controls via existing ScheduleEditor / EventModal paths. If drag-and-drop is later added, it MUST include keyboard and touch fallback plus existing scheduling guardrails.
+
+#### Scenario: Desktop side agenda
+
+- **WHEN** the console is at a desktop width and a Month day with items is selected
+- **THEN** SelectedDayAgenda appears as a side panel/agenda and month cells remain readable without packing full detail into the cell
+
+#### Scenario: Mobile bottom sheet
+
+- **WHEN** the console is at a mobile width and a Month day with items is selected
+- **THEN** SelectedDayAgenda appears as a bottom sheet or drawer with touch-friendly actions and the month grid remains navigable
+
+#### Scenario: Chip primary opens details
+
+- **WHEN** an operator activates a calendar event chip
+- **THEN** the primary action opens item details (EventModal) and does not require a cluttered multi-action chip
+
+#### Scenario: Efficient reschedule without required DnD
+
+- **WHEN** an eligible item needs rescheduling and drag-and-drop is not implemented
+- **THEN** the operator can still reschedule efficiently through existing ScheduleEditor / EventModal controls
+
+### Requirement: Calendar channel and state labels (US-111)
+
+Calendar chips and SelectedDayAgenda rows MUST clearly distinguish channel and state using operator-facing labels, covering at least when evidenced:
+
+- blog item
+- LinkedIn scheduled (**Programada** / pending)
+- LinkedIn waiting to send (**En espera de envío** / queued)
+- LinkedIn live (**Publicada en LinkedIn** when API/live evidence exists)
+- blog published (**Publicada en blog** / completed blog calendar honesty)
+- failed, blocked, cancelled, deferred
+
+Draft or backlog placeholders MUST appear only when supported by existing data. The console MUST NOT invent draft/backlog calendar placeholders as part of US-111.
+
+Raw English wire channel strings (`blog` / `linkedin`) MUST NOT be the only channel cue on primary calendar chips/agenda rows. Backend publication state values remain unchanged; Spanish/operator labels are presentation only.
+
+US-083 honesty MUST hold: queued ≠ live; blog published ≠ LinkedIn API published; `distribution_scheduled` MUST NOT be presented as LinkedIn live.
+
+#### Scenario: LinkedIn scheduled vs waiting vs live
+
+- **WHEN** calendar items include pending, queued, and published-with-live-evidence LinkedIn variants
+- **THEN** chips/agenda rows distinguish Programada, En espera de envío, and Publicada en LinkedIn without implying queued items are live
+
+#### Scenario: Blog vs LinkedIn channel is clear
+
+- **WHEN** a local day has both a blog calendar item and a LinkedIn variant
+- **THEN** channel is visually and verbally distinguishable on chips/agenda without relying solely on raw wire strings
+
+#### Scenario: No invented draft placeholders
+
+- **WHEN** no draft/backlog calendar placeholder data exists
+- **THEN** Calendario does not fabricate draft/backlog placeholder items
+
+### Requirement: Calendar item actions and destinations (US-111)
+
+From a calendar item (via EventModal and/or SelectedDayAgenda detail), the operator MUST be able to open the relevant Publication detail or Article detail when those surfaces exist, and MUST be able to perform eligible **existing** actions only:
+
+- reschedule / postpone
+- cancel
+- reopen
+- publish now
+- open blocker
+- open Recovery Center or LinkedIn Health when relevant
+
+Actions MUST call existing worker HTTP contracts (defer, calendar update-item-schedule, cancel, reopen, publish-now, replan, and existing navigation destinations). The browser MUST NOT invent new publish/schedule engines or write calendar files directly.
+
+Rescheduling from the calendar MUST preserve US-083 dry-run vs commit honesty and MUST preserve US-084 / US-088 / US-089 cadence, density, and shift-forward rules enforced by the worker (with existing client-side density pre-checks allowed).
+
+Google/JWT console auth and `canMutate` gating MUST be preserved.
+
+#### Scenario: Open article or publication from calendar item
+
+- **WHEN** the operator opens details for a calendar item tied to an article or LinkedIn publication
+- **THEN** the console provides a path to Article detail and/or Publication detail as appropriate without requiring SSH or raw metadata files
+
+#### Scenario: Eligible actions reuse worker APIs
+
+- **WHEN** the operator performs reschedule, cancel, reopen, or publish now from a calendar entry point
+- **THEN** the console uses existing authenticated worker endpoints and does not invent a browser-owned schedule/publish engine
+
+#### Scenario: Dry-run vs commit remains unmistakable
+
+- **WHEN** a reschedule is previewed under dry-run versus committed for real
+- **THEN** the UI clearly distinguishes preview (no mutation) from real commit and does not claim success for a dry-run as a persisted schedule change
+
+#### Scenario: Density or cadence refusal is honest
+
+- **WHEN** a reschedule would violate density or cadence rules
+- **THEN** the console does not claim success and surfaces the refusal with a plain next step consistent with existing US-084/US-088/US-089 behavior
+
+### Requirement: Calendar density, local time, and empty or filter honesty (US-111)
+
+Calendar density warnings MUST continue to use authoritative schedule data (unfiltered density membership per US-040K). When filters hide critical failure items, the console MUST keep a visible hidden-critical cue (count, warning, or show-critical affordance). Critical failures MUST NOT be hidden silently.
+
+Calendar MUST show local operator date/time clearly enough to avoid UTC confusion (`America/Bogota` when that is the operator zone, or the console’s configured/browser operator zone already used for US-040I placement). UTC `Z` strings MUST NOT be the primary planning time presentation on agenda rows or chips that show time.
+
+Calendar empty states MUST explain whether there is truly no schedule for the visible period/day or whether filters hid items, with a path to clear or reset filters when filters caused emptiness. SelectedDayAgenda empty states MUST follow the same honesty.
+
+Prefer existing `GET /flow-a/schedule-visibility` and existing mutation endpoints. An additive aggregation endpoint MAY be added only if strictly necessary; inventing a second calendar SoT in the browser is forbidden.
+
+#### Scenario: Density cue when filters hide members
+
+- **WHEN** filters hide one or more density members or critical failures on a local day
+- **THEN** density/critical honesty remains cued (unfiltered density and/or hidden-critical affordance) and is not silently dropped
+
+#### Scenario: Agenda uses local time
+
+- **WHEN** SelectedDayAgenda lists items with scheduled times
+- **THEN** times are shown in operator-local interpretation with enough timezone clarity to avoid presenting UTC as the primary planning clock
+
+#### Scenario: Empty day vs filter-hidden day
+
+- **WHEN** the selected day has no items after filters but unfiltered items exist for that day
+- **THEN** the agenda empty state indicates filters hid items and offers a clear/reset filters path
+
+#### Scenario: Truly empty day
+
+- **WHEN** the selected day has no schedule items even before filters
+- **THEN** the agenda shows an honest empty state that does not claim a filter problem
+
+### Requirement: US-111 evidence and Story-accepted gate
+
+Automated evidence for US-111 MUST include frontend tests covering:
+
+- Month and Week coexistence under Calendario
+- Selected-day agenda behavior
+- Item channel/state labels
+- Local time presentation on the agenda/calendar planning surface
+- Hidden-critical cue when filters hide criticals
+- Reschedule dry-run vs commit / guardrail honesty
+- Empty vs filter-hidden states
+
+Backend/API contract tests are required only if a new aggregation endpoint is added.
+
+Story accepted for US-111 still requires a desktop and mobile visual walkthrough (or equivalent operator visual evidence). Vitest alone MUST NOT mark the story Story accepted.
+
+#### Scenario: Vitest covers planning-surface contracts
+
+- **WHEN** the US-111 change is implemented
+- **THEN** automated frontend tests cover month/week coexistence, selected-day agenda, state labels, local time, hidden-critical cue, reschedule guardrails, and empty/filter states
+
+#### Scenario: Story accepted remains walkthrough-gated
+
+- **WHEN** Vitest for US-111 passes
+- **THEN** CURRENT-STATE / progress language records implemented pending desktop/mobile visual walkthrough and does not claim Story accepted from tests alone
+
+### Requirement: Drafts IA first-class work area (US-112)
+
+**Drafts IA** MUST be a first-class Authority Manager work area reachable from primary navigation. It MUST present pending Flow B blog drafts from existing worker pending-approval APIs with at least: title/topic, origin/gap context when available, image presence, approval status, and next action.
+
+Selecting a draft MUST open a detail surface that supports existing safe actions via worker HTTP: preview draft body/image, approve, reject, and promote an approved draft to `ready/` when eligible. When related calendar or gap context exists in existing draft/sidecar data, the detail MUST offer a way to open that planning context without inventing new schedule truth.
+
+Drafts IA MUST NOT depend on discovering a generic Tools overflow menu. US-106 scaffold-only placeholders MUST NOT remain the primary Drafts IA content after US-112. Routine draft review MUST NOT require an oversized modal-only experience as the only path; a modal MAY remain as optional continuity.
+
+This requirement MUST NOT invent a new browser-owned Flow B discovery, draft generation, or gap-trigger engine. Prefer existing `GET/POST /flow-b/pending-approval-drafts*` endpoints; additive aggregation only if strictly necessary. Existing Flow B backend contracts MUST NOT be broken.
+
+#### Scenario: Drafts IA reachable from primary nav
+
+- **WHEN** an authenticated operator selects Drafts IA in primary navigation
+- **THEN** the Drafts IA work area opens with a list of pending Flow B drafts (or a purposeful empty state) without requiring Tools overflow
+
+#### Scenario: Draft list shows operator-useful fields
+
+- **WHEN** one or more pending-approval drafts exist
+- **THEN** each list row shows title/topic, approval status, image presence, next action, and origin/gap context when those fields are available from the worker
+
+#### Scenario: Draft detail supports safe actions
+
+- **WHEN** the operator opens a draft detail
+- **THEN** the console supports preview and the eligible existing actions among approve, reject, and promote via authenticated worker HTTP
+- **AND** ineligible actions are unavailable or fail closed with clear operator language
+
+#### Scenario: Calendar or gap context link when available
+
+- **WHEN** a draft carries gap/calendar context fields already returned by the worker
+- **THEN** Drafts IA offers a way to open related Calendario planning context
+- **AND** opening that link does not by itself mutate discovery, draft generation, scheduling, or LinkedIn publication
+
+#### Scenario: US-106 scaffold is not the primary Drafts IA surface
+
+- **WHEN** US-112 Drafts IA depth is present
+- **THEN** the primary Drafts IA destination is the list/detail work area, not a US-106 scaffold that only opens a modal
+
+### Requirement: Drafts IA mandatory Flow B human gate honesty (US-112)
+
+Drafts IA MUST clearly communicate that approving and promoting the blog draft is the mandatory Flow B human gate onto the Flow A path. The UI MUST NOT imply that a second mandatory LinkedIn review gate is required after successful promotion.
+
+Promote eligibility and outcomes MUST remain honest with US-080/US-081 semantics: approve is decision-only until promote; promote moves to `ready/` for Flow A reuse; promote MUST NOT be presented as LinkedIn API published or as enabling `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`.
+
+#### Scenario: Human gate copy is explicit
+
+- **WHEN** an authenticated operator reviews Drafts IA list or detail
+- **THEN** the console communicates that blog approve/promote is the mandatory Flow B human gate
+
+#### Scenario: No second mandatory LinkedIn review gate after promote
+
+- **WHEN** an approved draft is eligible to promote or has been promoted
+- **THEN** the UI does not require or imply a second mandatory LinkedIn review gate as a condition of promotion success
+
+#### Scenario: Promote is not LinkedIn live
+
+- **WHEN** promote succeeds
+- **THEN** the console does not present the outcome as Publicada en LinkedIn or as LinkedIn API publication enabled
+
+### Requirement: Backlog first-class work area density and filters (US-112)
+
+The **Backlog** work area MUST use a modern dense admin list/detail pattern. The list MUST show priority, rank, dependencies, status, target date, and enough of audience/objective/format to identify the item; detail MUST expose full capture fields and planning notes where available.
+
+Filtering by status, priority, and/or target date MUST be available where useful without inventing new backend filter contracts beyond client-side filtering of the existing list response.
+
+Backlog MUST remain independently verifiable from Drafts IA and MUST preserve create/update, dependency validation, and reorder/rank behaviors from the existing worker backlog API.
+
+#### Scenario: Dense list shows planning fields
+
+- **WHEN** backlog items exist
+- **THEN** the Backlog list shows priority, rank, dependencies, status, target date, and identifying audience/objective/format cues
+
+#### Scenario: Useful filters work without new SoT
+
+- **WHEN** the operator filters by status, priority, or target date where those controls are provided
+- **THEN** the visible list reflects the filter using existing backlog item fields
+- **AND** no new mandatory Flow B discovery dependency on backlog is introduced
+
+#### Scenario: Mobile primary backlog action is usable
+
+- **WHEN** the console is at a mobile width and the operator opens a backlog item
+- **THEN** the operator can read the item and take a primary action without horizontal scrolling or cramped primary buttons
+
+### Requirement: Drafts IA and Backlog empty states and mobile UX (US-112)
+
+Drafts IA and Backlog MUST each provide purposeful empty states with a next safe step (for example: wait for gap-generated drafts / open Gap settings in Sistema; create first backlog item), not generic “no data.”
+
+On mobile, both work areas MUST allow reading a selected draft or backlog item and taking the primary action without horizontal scrolling or cramped primary buttons.
+
+#### Scenario: Drafts IA empty state has next step
+
+- **WHEN** an authenticated operator opens Drafts IA and no pending drafts exist
+- **THEN** the UI shows a purposeful empty state with a next safe step and does not present emptiness as a system failure
+
+#### Scenario: Backlog empty state has next step
+
+- **WHEN** an authenticated operator opens Backlog and no items exist
+- **THEN** the UI shows a purposeful empty state with a next safe step (such as create an item) and does not present emptiness as Flow B blocked
+
+#### Scenario: Mobile draft primary action usable
+
+- **WHEN** the console is at a mobile width and the operator opens a draft detail
+- **THEN** the operator can read the draft and take an eligible primary action without horizontal scrolling or cramped primary buttons
+
+### Requirement: No auto-mutation from Drafts IA or Backlog planning links (US-112)
+
+Drafts IA and Backlog MAY link to calendar planning context when data exists. Those surfaces MUST NOT auto-mutate Flow B discovery, draft generation, Flow A scheduling, or LinkedIn publication without an explicit operator action that calls an existing supported worker endpoint.
+
+Gap settings MAY remain under **Sistema** or settings/Tools overflow. Drafts IA and Backlog MUST NOT require Gap settings to be discovered only through those surfaces in order to use draft approval or backlog management.
+
+This requirement MUST NOT mutate `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED`, MUST NOT rename backend contracts or `campaign_id`, MUST NOT rewrite cadence/sequence rule engines, MUST NOT expose the worker API publicly, MUST NOT introduce n8n Execute Command (ADR-0001), and MUST NOT invent browser-owned discovery/draft/schedule/publish engines.
+
+#### Scenario: Opening calendar context does not mutate pipelines
+
+- **WHEN** the operator follows a Drafts IA or Backlog link into Calendario planning context
+- **THEN** no Flow B discovery, draft generation, Flow A schedule mutation, or LinkedIn publication occurs solely from that navigation
+
+#### Scenario: Explicit mutation still requires existing backend support
+
+- **WHEN** the operator performs approve, reject, promote, backlog create/update, or reorder
+- **THEN** the console calls the existing authenticated worker endpoints and does not invent a new browser-owned mutation engine
+
+#### Scenario: Gap settings remain optional for Drafts/Backlog use
+
+- **WHEN** the operator uses Drafts IA or Backlog
+- **THEN** those work areas function without requiring the operator to first discover Gap settings via Tools overflow
+
+### Requirement: Prior BL-038 surfaces preserved after US-112
+
+US-112 MUST preserve US-106 primary navigation and operator language, US-107 Action Inbox, US-108 Artículos, US-110 LinkedIn Health, US-109 Recovery Center, and US-111 Calendario SelectedDayAgenda behavior. Action Inbox destinations to Drafts IA and Backlog MUST open the first-class work areas (optionally selecting a draft/item when an id is provided and evidenced).
+
+Google allowlist semantics, operator JWT console→API auth, US-040D session vocabulary, and `canMutate` gating MUST remain in force.
+
+#### Scenario: Prior work areas remain reachable
+
+- **WHEN** US-112 Drafts IA and Backlog depth is present
+- **THEN** Inicio, Calendario (including SelectedDayAgenda), Artículos, LinkedIn Health, Recovery Center, Drafts IA, Backlog, and Sistema remain reachable from primary navigation or their established mounts
+
+#### Scenario: Inbox opens first-class Drafts IA or Backlog
+
+- **WHEN** an Action Inbox item targets Drafts IA or Backlog
+- **THEN** the console opens the corresponding first-class work area without requiring a Tools-only path
+
+### Requirement: Artículos Markdown upload primary action (US-113)
+
+**Artículos** MUST expose a clear primary action such as **Nuevo artículo** or **Subir Markdown** that opens a controlled upload workflow.
+
+The workflow MUST be a short stepper or modal/page with plain decisions: choose file, preview validation, choose mode, confirm commit, observe result.
+
+The upload control MUST be touch-friendly on mobile, keyboard-navigable on desktop, and MUST avoid horizontal scrolling on common phone widths.
+
+US-108 list/detail, diagnostics gating, and no-mutation-on-open/list rules remain in force. Opening the upload workflow alone MUST NOT commit files or start process-now.
+
+#### Scenario: Artículos exposes upload primary action
+
+- **WHEN** an authenticated operator opens Artículos
+- **THEN** a clear primary action equivalent to Nuevo artículo or Subir Markdown is available and opens the upload workflow
+
+#### Scenario: Opening upload workflow does not commit
+
+- **WHEN** the operator opens the upload workflow without confirming commit
+- **THEN** no ready write, process-now execution, LinkedIn schedule mutation, or blog publish occurs from that open alone
+
+#### Scenario: Upload workflow is mobile and keyboard usable
+
+- **WHEN** the operator uses the upload workflow on a common phone width or via keyboard on desktop
+- **THEN** primary controls remain usable without horizontal scrolling and without requiring pointer-only interaction for core steps
+
+### Requirement: Upload mode honesty and dry-run/commit clarity (US-113)
+
+The upload workflow copy MUST make the difference between **ready for next run**, **processed now**, **scheduled on LinkedIn**, and **published live on LinkedIn** unmistakable.
+
+The UI MUST explain that **Dejar en ready / próxima corrida** leaves the article for the existing scheduled n8n/Flow A folder process, and that **Procesar ahora** runs the existing Flow A ready path immediately without claiming LinkedIn API published solely because packaging/scheduling succeeded.
+
+Blog handoff MUST NOT be labeled as site published/live unless evidenced by existing honesty rules.
+
+When the console is in global dry-run mode, mutating upload actions MUST default to preview and require an explicit commit affordance before changing files or metadata. Preview versus real change MUST be unmistakable before submit and after outcome (US-083 honesty).
+
+#### Scenario: Ready vs process-now copy is distinct
+
+- **WHEN** the operator views the mode selection step
+- **THEN** ready-for-next-run and process-now are presented as distinct choices with plain-language consequences
+
+#### Scenario: Scheduled is not live on LinkedIn
+
+- **WHEN** process-now succeeds through LinkedIn packaging/scheduling
+- **THEN** the UI does not claim the article or variants are published live on LinkedIn solely from that outcome
+
+#### Scenario: Dry-run default requires explicit commit
+
+- **WHEN** the console is in dry-run mode and the operator reaches a mutating upload action
+- **THEN** the UI defaults to preview and requires an explicit commit affordance before a real write or process-now execution
+
+### Requirement: Upload preview, progress, and result navigation (US-113)
+
+After a successful preview, the UI MUST show the planned preview fields returned by the worker (normalized filename, title, slug, publication date, target intake, strategy, technical ID when present, planned LinkedIn variants/schedule when present).
+
+Progress states MUST show what is happening now and what remains without requiring the operator to read n8n logs or server filenames as primary copy.
+
+After a successful **Procesar ahora**, the UI MUST show a progress/result timeline and offer direct navigation to the created Article detail, Calendar day/month, generated LinkedIn publications, and Recovery Center if execution ends incomplete or blocked.
+
+After a successful **Dejar en ready / próxima corrida**, the UI MUST show the ready/intake status, expected next scheduled scan when known, and a link to the Article/diagnostic record if one exists.
+
+Action Inbox and Artículos MUST refresh after upload/execute so the new or affected article is visible without a full page reload.
+
+#### Scenario: Preview fields are shown
+
+- **WHEN** preview succeeds for a valid Markdown upload
+- **THEN** the UI displays the planned preview fields returned by the worker
+
+#### Scenario: Process-now success offers navigation
+
+- **WHEN** process-now completes successfully
+- **THEN** the UI shows a result timeline and offers navigation to Article detail, Calendar, and LinkedIn publications
+
+#### Scenario: Process-now incomplete routes to Recovery Center
+
+- **WHEN** process-now ends incomplete or blocked
+- **THEN** the UI offers navigation to Recovery Center as a next safe step
+
+#### Scenario: Ready-only success shows intake status
+
+- **WHEN** ready-only commit succeeds
+- **THEN** the UI shows ready/intake status and expected next scan when known without claiming the article was processed now
+
+#### Scenario: Surfaces refresh without full reload
+
+- **WHEN** upload/execute succeeds
+- **THEN** Action Inbox and Artículos refresh so the new or affected article is visible without a full page reload
+
+### Requirement: Upload errors are operator-facing in the console (US-113)
+
+The console MUST present actionable errors for invalid Markdown/frontmatter, duplicate slug, image generation unavailable, public blog repository/handoff unavailable, strategy cannot find feasible LinkedIn slots, Flow A execution already in progress, authentication/session failure, and unexpected backend failure.
+
+Primary error copy MUST NOT expose secrets, raw stack traces, local absolute filesystem paths, or implementation-only environment values. Technical details MAY appear only in diagnostics.
+
+#### Scenario: Duplicate rejection is clear in UI
+
+- **WHEN** the worker rejects a duplicate slug
+- **THEN** the console shows a clear duplicate/collision message and does not invent a successful article
+
+#### Scenario: Auth failure uses existing session vocabulary
+
+- **WHEN** upload fails because the operator session is unauthorized or expired
+- **THEN** the console uses existing session/auth failure vocabulary and does not execute the mutating commit
+
+### Requirement: US-113 console evidence expectations
+
+US-113 frontend evidence MUST include automated tests for the upload workflow, preview/commit modes, progress/result states, actionable errors, Artículos/Action Inbox refresh, mobile layout, and keyboard-accessible controls.
+
+Story accepted for US-113 still REQUIRES an operator walkthrough showing: valid `.md` preview, ready-only commit, process-now success, duplicate rejection, invalid file rejection, and a process-now failure that routes to a useful next step. Vitest alone is insufficient for Story accepted.
+
+This requirement MUST NOT reopen US-106–US-112 beyond necessary upload wiring and refresh hooks, MUST NOT rename backend `campaign_id`, MUST NOT mutate publication enablement, MUST NOT change cadence/sequence rules, MUST NOT expose the worker API publicly, and MUST NOT introduce n8n Execute Command (ADR-0001).
+
+#### Scenario: Frontend tests cover upload workflow
+
+- **WHEN** the US-113 frontend test suite runs
+- **THEN** it covers upload workflow, preview/commit modes, progress/result states, actionable errors, Artículos/Action Inbox refresh, mobile layout, and keyboard-accessible controls
+
+#### Scenario: Story accepted still needs operator walkthrough
+
+- **WHEN** Story accepted is evaluated for US-113
+- **THEN** Vitest alone is insufficient and the operator walkthrough checklist above is still required
+
+#### Scenario: Closed BL-038 stories are preserved
+
+- **WHEN** US-113 upload UI is added to Artículos
+- **THEN** US-106–US-112 navigation, Inbox, Artículos administration, LinkedIn Health, Recovery Center, Calendar planning, and Drafts IA/Backlog work areas remain reachable and are not rewritten as new engines
+
+### Requirement: Failed LinkedIn publication recovery assistance (US-114)
+
+Calendar/Event details for a failed LinkedIn publication MUST help the operator recover safely without guessing or using scraping. When schedule visibility has a failed LinkedIn item, the console MUST show the attempted draft text when safely available, the public blog URL, failed-at time, stable error evidence, recovery classification, and the confirmation required before requeue.
+
+The console MUST NOT depend on `r_member_social` or browser scraping to verify whether the uncertain post exists on LinkedIn. If LinkedIn read verification is unavailable, the UI MUST provide copyable evidence and require explicit operator attestation before requeue when recovery classification requires it (for example `linkedin_post_absence_verified` for uncertain outcomes).
+
+Failed publication recovery MUST reuse the existing `/queue-linkedin-publication` recovery contract. It MUST preserve retry/recovery evidence and MUST NOT call the LinkedIn publish API directly from the recovery form. When the operator provides a new recovery time for a failed requeue, the calendar-visible `scheduled_at_utc` SHOULD move to that selected time after the real requeue so the calendar remains operationally understandable.
+
+#### Scenario: Failed event shows the attempted content
+
+- **WHEN** the operator opens a failed LinkedIn event whose derivative artifact is readable
+- **THEN** the modal shows the attempted draft text and public blog URL before asking the operator to recover or requeue
+
+#### Scenario: Uncertain failures require manual absence confirmation
+
+- **WHEN** the failed publication recovery classification requires `linkedin_post_absence_verified`
+- **THEN** the operator cannot requeue from the console until they check the explicit confirmation control
+
+#### Scenario: Recovery does not scrape LinkedIn
+
+- **WHEN** the console presents failed publication recovery
+- **THEN** it states that it does not scrape LinkedIn or rely on unavailable read permissions, and it provides copyable evidence for manual verification instead
+
+### Requirement: Authority Manager uses Spanish-first compact operator chrome
+
+Authority Manager SHALL present primary operator-facing chrome, navigation, controls, session labels, mode labels, and routine action labels in Spanish. English backend terms MAY appear only in diagnostics, code/test identifiers, immutable API fields, or quoted external error details. The product name **Silverman** MAY remain branded text, but primary workflow labels MUST be Spanish.
+
+#### Scenario: Primary shell avoids mixed language
+
+- **WHEN** an operator opens the console shell
+- **THEN** the visible primary actions use Spanish labels such as Actualizar, Filtros, Herramientas, Vista previa, Aplicar cambios, Iniciar sesión, and Cerrar sesión
+- **AND** labels such as Refresh, Tools, Dry-run, Commit, Sign in, Close, and Clear session do not appear as primary operator-facing chrome
+- **AND** technical/API wording remains available only in secondary diagnostic or advanced contexts
+
+### Requirement: Operational messages are concise by default with progressive detail
+
+Operational messages SHALL prioritize the state and next action in the first view. Long explanations such as "por qué importa", "qué no hará el sistema automáticamente", raw diagnostics, and backend reasons SHALL be available through disclosure, details, or advanced sections when useful, instead of always consuming primary screen space.
+
+#### Scenario: Compact message exposes key decision first
+
+- **WHEN** Inicio or an event/detail surface shows a primary operational message
+- **THEN** the first visible content identifies what happened and the recommended next action
+- **AND** longer explanation is collapsed or visually secondary by default
+- **AND** expanding detail does not mutate data or trigger backend calls
+
+### Requirement: Console controls use dense modern sizing without losing mobile usability
+
+The console SHALL use compact tool-style controls on desktop while preserving at least 44px touch targets on mobile. Primary actions SHALL remain visually distinct, but secondary controls SHALL not dominate page width or height.
+
+#### Scenario: Header and Inicio controls are dense on desktop
+
+- **WHEN** the console is viewed at laptop or wider desktop widths
+- **THEN** header controls and Inicio quick actions fit in compact rows without excessive button height
+- **AND** only the most important action on a surface receives primary visual weight
+- **AND** controls do not wrap into large landing-page style button blocks unless the viewport requires it
+
+#### Scenario: Mobile keeps touch-safe controls
+
+- **WHEN** the console is viewed at common mobile widths
+- **THEN** controls remain at least 44px high
+- **AND** compact density does not require horizontal scrolling for primary workflows
+
+### Requirement: Inicio behaves as a dense operator cockpit
+
+Inicio SHALL act as a compact operational cockpit, not a long explanatory page. It SHALL show one top priority when present, compact quick actions, compact operational counts, freshness/session state, and a scannable action list. Explanatory onboarding copy SHALL not dominate the first viewport.
+
+#### Scenario: Inicio first viewport is scannable
+
+- **WHEN** an authenticated operator opens Inicio with operational data loaded
+- **THEN** the first viewport shows the current operational state, top priority or calm state, shortcuts, and counts
+- **AND** action list rows show severity, title, next action, and concise context without repeating full "Qué pasó / Qué hacer ahora" prose per row
+- **AND** raw item types, campaign IDs, backend states, and long diagnostic text remain secondary
+
+### Requirement: US-116 preserves existing product contracts and pending story boundaries
+
+US-116 SHALL be a frontend UX refinement within BL-038. It MUST NOT introduce X/Twitter publishing, effectiveness analytics dashboards, metric auto-fetching, new publication paths, new browser-owned schedulers, direct LinkedIn publish bypasses, scraping, or changes to Flow A/Flow B/backend schedule rules. US-113, US-114, and US-115 remain pending Story accepted until operator walkthrough.
+
+#### Scenario: Future backlog items are not implemented accidentally
+
+- **WHEN** US-116 is implemented
+- **THEN** publication in X/Twitter remains a separate future product capability
+- **AND** effectiveness analysis remains a separate future product capability built on the existing US-053 through US-056 metrics contracts
+- **AND** BL-038 status is updated only for US-116 implementation evidence, not for operator acceptance of US-113/US-114/US-115
+
+### Requirement: Authority Manager presents clear responsive operational UX
+
+The Authority Manager console SHALL present primary operator surfaces as clear operational product screens rather than technical dumps. The console SHALL use structured chunks, badges, status indicators, modals/drawers or focused panels, and responsive layouts to help an operator understand the current operational state and next action.
+
+Primary operational messages SHOULD follow the structure:
+
+- what happened
+- why it matters
+- what to do now
+- what the system will not do automatically, when relevant
+
+Technical diagnostics, raw IDs, backend field names, and paths SHALL remain secondary to the main operator copy.
+
+#### Scenario: Inicio is a command center
+
+- **WHEN** an authenticated operator opens Inicio
+- **THEN** the console shows a scannable command-center layout with top priority, quick actions, operational freshness, and operational counts
+- **AND** the top priority explains what happened, why it matters, and what to do now
+- **AND** the UI does not present operational counts as reach, engagement, or performance analytics
+
+#### Scenario: Artículos frames state and attention as operator decisions
+
+- **WHEN** an operator opens Artículos
+- **THEN** the console shows article summary metrics and status badges
+- **AND** article detail explains the article state, why attention matters when blocked, and the next safe action
+- **AND** diagnostics remain available but secondary
+
+#### Scenario: Markdown upload uses a guided stepper
+
+- **WHEN** an operator opens the US-113 Subir Markdown flow
+- **THEN** the console presents a guided sequence for file selection, validation preview, mode choice, commit, and result
+- **AND** each step uses clear operator copy instead of raw backend status as the primary message
+- **AND** result copy distinguishes ready, processed now, scheduled on LinkedIn, and live on LinkedIn
+
+#### Scenario: Failed LinkedIn recovery proposes but does not impose schedule
+
+- **WHEN** an operator opens recovery for a failed LinkedIn publication
+- **THEN** the console shows the attempted draft, public blog URL, failure evidence, and required manual confirmation when applicable
+- **AND** the console proposes a future recovery schedule using visible calendar capacity and preferred operating windows
+- **AND** the operator can accept the proposal or choose a different local date/time before preview or real requeue
+- **AND** requeue uses the existing `/queue-linkedin-publication` recovery contract without scraping or LinkedIn read-permission dependency
+
+#### Scenario: Responsive behavior remains usable
+
+- **WHEN** the console is used on common mobile widths
+- **THEN** primary actions remain touch-friendly
+- **AND** operational messages, steppers, filters, and result timelines avoid required horizontal scrolling
+
+#### Scenario: No business behavior changes
+
+- **WHEN** US-114 is applied
+- **THEN** existing US-106 through US-113 capabilities remain reachable
+- **AND** the redesign does not add backend endpoints, direct LinkedIn publishing, browser-owned schedulers, Flow A/Flow B rule changes, n8n Execute Command, public worker API exposure, or a second ingest pipeline
+
+### Requirement: Console offers campaign schedule repair from blocked publication details
+
+Authority Manager SHALL offer an operator-facing **Reparar programación** action from LinkedIn publication details when the opened item belongs to a campaign with sequence/cadence/deferred blockers or multiple awaiting variants that can be reorganized at campaign level.
+
+The action MUST be separate from `Publish now`. The copy MUST explain that repair reorganizes remaining scheduled publications and does not publish anything immediately.
+
+The action MUST be available only to sessions with mutation permission. Read-only or expired sessions MUST show a clear blocked reason and MUST NOT call the mutation endpoint.
+
+#### Scenario: Sequence-blocked follower offers repair
+
+- **GIVEN** a LinkedIn publication detail shows a sequence conflict because an earlier same-campaign variant awaits publication
+- **WHEN** the operator opens the detail
+- **THEN** the UI offers **Reparar programación**
+- **AND** the UI explains that repair will preview a campaign-level plan before changing schedules
+
+#### Scenario: Repair preview is understandable
+
+- **WHEN** the operator opens **Reparar programación**
+- **THEN** the console calls the worker in dry-run mode
+- **AND** shows a compact plan with each affected publication, current local date/time, proposed local date/time, outcome, and skipped/blocked reason
+- **AND** the primary language is Spanish operator copy while technical IDs stay in diagnostics or secondary labels
+
+#### Scenario: Real repair requires confirmation
+
+- **WHEN** a preview contains at least one movable eligible publication
+- **THEN** the console offers a commit action that clearly says it will change schedules but will not publish to LinkedIn now
+- **AND** real apply requires explicit confirmation naming the campaign/article and the number of publications to move
+- **AND** after success, the console refreshes schedule visibility and shows a success toast
+
+#### Scenario: Failed or cancelled items are explained, not hidden
+
+- **WHEN** the repair plan includes failed or cancelled variants
+- **THEN** the UI lists them under "No se tocará" or equivalent
+- **AND** failed items point the operator to the existing recovery path rather than implying schedule repair fixed them
+
+#### Scenario: Repair failure is actionable
+
+- **WHEN** the worker cannot produce or apply a full feasible repair plan
+- **THEN** the console shows what happened, why it matters, and what to do next
+- **AND** it does not claim the campaign was repaired or that LinkedIn was published

@@ -37,6 +37,10 @@ function scheduleItem(partial: Partial<ScheduleItem> & { itemId: string }): Sche
     cadenceConflict: partial.cadenceConflict ?? false,
     cadenceConflictCode: partial.cadenceConflictCode ?? null,
     cadenceEarliestFeasibleAtUtc: partial.cadenceEarliestFeasibleAtUtc ?? null,
+    sequenceConflict: partial.sequenceConflict ?? false,
+    sequenceConflictCode: partial.sequenceConflictCode ?? null,
+    sequenceBlockingVariantId: partial.sequenceBlockingVariantId ?? null,
+    sequenceBlockReason: partial.sequenceBlockReason ?? null,
     actions: partial.actions ?? [],
     statusColor: partial.statusColor ?? STATUS_COLOR[partial.publicationState ?? "planned"],
   };
@@ -45,11 +49,11 @@ function scheduleItem(partial: Partial<ScheduleItem> & { itemId: string }): Sche
 describe("US-040M completed blog display", () => {
   const nowMs = Date.parse("2026-07-18T12:00:00Z");
 
-  it("labels completed as Published on blog, distinct from LinkedIn published", () => {
+  it("labels completed as Publicada en blog, distinct from LinkedIn published", () => {
     expect(PUBLICATION_STATES).toContain("completed");
-    expect(PUBLICATION_STATE_LABEL.completed).toBe("Published on blog");
-    expect(publicationStateLabel("completed")).toBe("Published on blog");
-    expect(publicationStateLabel("published")).toBe("Live on LinkedIn");
+    expect(PUBLICATION_STATE_LABEL.completed).toBe("Publicada en blog");
+    expect(publicationStateLabel("completed")).toBe("Publicada en blog");
+    expect(publicationStateLabel("published")).toBe("Publicada en LinkedIn");
     expect(STATUS_COLOR.completed).not.toBe(STATUS_COLOR.published);
   });
 
@@ -76,11 +80,11 @@ describe("US-040M completed blog display", () => {
     expect(item.linkedinApiPublished).toBe(false);
     expect(item.scheduleEditable).toBe(false);
     expect(publicationStateLabel(item.publicationState, item.linkedinApiPublished)).toBe(
-      "Published on blog",
+      "Publicada en blog",
     );
   });
 
-  it("filters include completed / Published on blog without matching LinkedIn published", () => {
+  it("filters include completed / Publicada en blog without matching LinkedIn published", () => {
     const completed = scheduleItem({
       itemId: "blog-completed",
       channel: "blog",

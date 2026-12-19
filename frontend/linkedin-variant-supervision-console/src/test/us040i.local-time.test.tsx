@@ -130,7 +130,7 @@ describe("US-040I local-day bucketing and timezone cues", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(screen.getByTestId("load-btn"));
     // Navigate Week to the week containing 2026-07-19.
@@ -178,7 +178,7 @@ describe("US-040I local-day bucketing and timezone cues", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {
       expect(screen.getByTestId("calendar-grid")).toBeInTheDocument();
@@ -256,7 +256,7 @@ describe("US-040I local-first ScheduleEditor", () => {
     ];
     const { client } = makeClient(items);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {
       expect(screen.getByTestId("calendar-grid")).toBeInTheDocument();
@@ -374,7 +374,7 @@ describe("US-040I local-first ScheduleEditor", () => {
     });
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {
       expect(screen.getByTestId("calendar-grid")).toBeInTheDocument();
@@ -458,9 +458,9 @@ describe("US-040I viewport matrix (implementation evidence, not Story accepted)"
     await assertAtWidths(async () => {
       const { client } = makeClient(items);
       const user = userEvent.setup();
-      const { unmount } = render(<App client={client} />);
+      const { unmount } = render(<App client={client}  initialWorkArea="calendario" />);
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
-      expect(screen.getByTestId("week-tz-note").textContent).toMatch(/Local calendar/);
+      expect(screen.getByTestId("week-tz-note").textContent).toMatch(/Hora local/);
       expect(screen.getByTestId("week-tz-note").textContent).not.toMatch(/\(UTC\)/);
       expect(screen.getByTestId("week-label").textContent).not.toMatch(/\(UTC\)/);
 

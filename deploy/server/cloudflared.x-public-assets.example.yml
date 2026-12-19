@@ -1,0 +1,18 @@
+# Cloudflare Tunnel — public X image assets only.
+#
+# Publish ONLY the read-only image gateway on :8012. Do not publish MinIO, the
+# worker API (:8010), or the operator UI through this hostname.
+#
+# Expected public path:
+#   https://x-assets.silverman.pro/x/{campaign_id}/{x_post_id}.png
+#
+# The gateway supports only GET/HEAD for normalized .png object paths and reads
+# from the dedicated MinIO bucket configured by SILVERMAN_X_PUBLIC_ASSET_BUCKET.
+
+tunnel: CHANGE_ME_TUNNEL_UUID
+credentials-file: /path/to/CHANGE_ME_TUNNEL_CREDENTIALS.json
+
+ingress:
+  - hostname: x-assets.silverman.pro
+    service: http://127.0.0.1:8012
+  - service: http_status:404

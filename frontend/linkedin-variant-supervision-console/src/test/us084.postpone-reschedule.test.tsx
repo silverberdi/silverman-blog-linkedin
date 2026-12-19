@@ -52,6 +52,10 @@ function scheduleItem(
     cadenceConflict: false,
     cadenceConflictCode: null,
     cadenceEarliestFeasibleAtUtc: null,
+    sequenceConflict: false,
+    sequenceConflictCode: null,
+    sequenceBlockingVariantId: null,
+    sequenceBlockReason: null,
     actions: ["edit", "defer", "cancel"],
     statusColor: "#888",
     ...partial,
@@ -95,8 +99,8 @@ describe("US-084 action matrix and refusal copy", () => {
       });
       const reschedule = rows.find((r) => r.id === "reschedule");
       expect(reschedule?.available).toBe(true);
-      expect(reschedule?.label).toBe("Postpone / reschedule");
-      expect(reschedule?.reason).toMatch(/Preview \(no change\)|Make real change/i);
+      expect(reschedule?.label).toBe("Aplazar / reprogramar");
+      expect(reschedule?.reason).toMatch(/hora local futura|aplica el cambio/i);
     }
   });
 
@@ -250,7 +254,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     const user = userEvent.setup();
     const client = makeClient({ publicationState: "pending" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -266,15 +270,15 @@ describe("US-084 calendar agreement after real postpone", () => {
       within(oldDay).getByTestId("schedule-open-month"),
     );
     expect(screen.getByTestId("row-defer")).toHaveTextContent(
-      /Postpone \/ reschedule/i,
+      /Mover/i,
     );
     await user.click(screen.getByTestId("row-defer"));
     expect(screen.getByTestId("postpone-control-framing")).toBeInTheDocument();
     expect(screen.getByTestId("schedule-mode-banner").textContent).toMatch(
-      /Preview/i,
+      /vista previa/i,
     );
     expect(screen.getByTestId("schedule-submit")).toHaveTextContent(
-      /Preview \(no change\)/i,
+      /Validar sin cambiar/i,
     );
   });
 
@@ -286,7 +290,7 @@ describe("US-084 calendar agreement after real postpone", () => {
       mutateScheduleOnRefresh: false,
     });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -312,7 +316,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     await user.click(screen.getByTestId("schedule-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("toast").textContent).toMatch(
-        /Schedule was not saved/i,
+        /La agenda no se guardó/i,
       );
     });
     expect(
@@ -330,7 +334,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const client = makeClient({ publicationState: "pending" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -353,13 +357,13 @@ describe("US-084 calendar agreement after real postpone", () => {
     await user.click(screen.getByTestId("row-defer"));
     await user.click(screen.getByTestId("schedule-dry-run"));
     expect(screen.getByTestId("schedule-submit")).toHaveTextContent(
-      /Make real change/i,
+      /Confirmar movimiento/i,
     );
     await user.clear(screen.getByTestId("schedule-datetime"));
     await user.type(screen.getByTestId("schedule-datetime"), NEW_LOCAL);
     await user.click(screen.getByTestId("schedule-submit"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast").textContent).toMatch(/^Saved:/);
+      expect(screen.getByTestId("toast").textContent).toMatch(/^Guardado:/);
       expect(screen.getByTestId("toast").textContent).toMatch(NEW_UTC_CHICAGO);
     });
     await waitFor(() => {
@@ -381,7 +385,7 @@ describe("US-084 calendar agreement after real postpone", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const client = makeClient({ publicationState: "queued" });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />

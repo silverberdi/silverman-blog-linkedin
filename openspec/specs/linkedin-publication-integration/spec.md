@@ -3,9 +3,7 @@
 ## Purpose
 
 Flow A deferred LinkedIn API publication for the `silverman-blog-linkedin` HTTP worker: queue-and-safety-delay model with separate queue, publish-due, and cancel actions; worker-side scheduling only (no LinkedIn native scheduling); personal-profile text posts; per-variant state model; dry-run defaults; smoke tooling; and operator documentation. Implements umbrella slice 8 as a follow-up to Flow A Core.
-
 ## Requirements
-
 ### Requirement: Umbrella and dependency references
 
 This child change SHALL implement Flow A LinkedIn API publication under umbrella `flow-a-automatic-blog-linkedin-publishing-roadmap` (child slice 8), as a **follow-up** to Flow A Core completion at `distribution_scheduled`.
@@ -281,6 +279,7 @@ Apply phase MUST verify exact current LinkedIn Posts API payload and required he
 
 - **WHEN** a real publish-due request evaluates a `queued` variant blocked by the sequence, cadence, or evidence rule
 - **THEN** the variant is reported with the corresponding stable guard reason, remains `queued`, and no LinkedIn API call occurs
+
 ### Requirement: Per-campaign publish-time sequence and cadence guard
 
 The worker MUST enforce a per-campaign guard with two rules — audience **sequence** and real publication **cadence** — every time a `queued` variant is evaluated for publication by the publish-due service. The guard MUST apply identically in the plain publish-due path (`auto_queue_pending` `false` or omitted), in the combined flow (`auto_queue_pending` `true`), for targeted requests (`campaign_id`/`variant` provided), and for variants reached through the bounded cross-campaign scan. Variants queued manually via `POST /queue-linkedin-publication` are governed by the guard at publish time exactly like auto-queued variants; that endpoint's queue contract is unchanged, but manual queueing MUST NOT allow publication that the guard forbids.
@@ -462,6 +461,8 @@ Request model MUST use `extra="forbid"`.
 
 Response MUST include at minimum: `status`, `campaign_id`, `variant`, `state`, `publish_state`, `dry_run`, `publish_after_utc`, `errors`, `warnings`, `metadata_written`, and additive nullable `publication_attempt_count`, `manual_retries_used`, `manual_retries_remaining`, and `recovery_classification`.
 
+For failed-state recovery requeue only, when the request supplies an explicit `publish_after_utc`, the worker MUST also update that variant's calendar-visible `scheduled_at_utc` to the same normalized UTC instant. This keeps Calendar/Event recovery understandable while preserving the existing retry/recovery evidence and without creating a separate schedule mutation path. Pending-state queue requests MUST NOT change `scheduled_at_utc` merely because `publish_after_utc` is supplied.
+
 #### Scenario: Queue endpoint defaults to dry-run
 
 - **WHEN** request omits `dry_run`
@@ -481,6 +482,11 @@ Response MUST include at minimum: `status`, `campaign_id`, `variant`, `state`, `
 
 - **WHEN** a pending queue request supplies either recovery confirmation
 - **THEN** queue returns `linkedin_publish_recovery_confirmation_invalid` and leaves the variant pending
+
+#### Scenario: Failed recovery requeue moves the visible schedule
+
+- **WHEN** a failed variant is requeued with a valid explicit `publish_after_utc` and the required recovery confirmation, when applicable
+- **THEN** the worker changes `publish_state` to `queued`, sets `publish_after_utc`, preserves failed publication evidence, appends recovery history, and sets `scheduled_at_utc` to that same instant for Calendar visibility
 
 ### Requirement: HTTP endpoint POST /publish-linkedin-due-variants
 
@@ -621,6 +627,7 @@ Excluded variants MUST NOT change `publish_state` and MUST NOT by themselves cau
 
 - **WHEN** publish-due runs with `auto_queue_pending` true for a campaign whose earlier-sequence variant is awaiting publication and whose later variant is not due per `scheduled_at_utc` with `publish_now` false
 - **THEN** the later variant is reported with `linkedin_publish_auto_queue_skipped_not_due` (not the sequence reason), preserving pre-existing skip-reason behavior
+
 ### Requirement: Bounded cross-campaign pending scan
 
 When `auto_queue_pending` is `true` and `campaign_id` is omitted, the worker MUST bound the pending scan to campaign metadata documents under `metadata/campaigns/` and MUST consider only campaigns with `flow` `flow_a` and `state` `distribution_scheduled`.
@@ -686,6 +693,7 @@ Responses MUST NOT include variant body text or secret values.
 
 - **WHEN** a real combined run with `auto_queue_pending` true results in a variant `published`, or encounters a variant already `published` with stored evidence
 - **THEN** that variant's `auto_queue_results` entry includes non-null `linkedin_post_urn` and `published_at`
+
 ### Requirement: Once-only publication under auto-queue
 
 The combined operation MUST NOT create duplicate LinkedIn posts or duplicate queue metadata:
@@ -829,6 +837,7 @@ LinkedIn publication MUST use stable error codes including at minimum:
 
 - **WHEN** a known eligibility, configuration, or recovery failure occurs
 - **THEN** `errors[]` contains the documented stable code string
+
 ### Requirement: Safety and orchestration boundaries
 
 All LinkedIn publication endpoints MUST default to `dry_run: true`.
@@ -992,6 +1001,7 @@ OAuth lifecycle tests belong to `linkedin-oauth-token-lifecycle` but publication
 
 - **WHEN** `pytest` runs after apply
 - **THEN** `tests/test_linkedin_publication.py` passes
+
 ### Requirement: LinkedIn publication smoke script
 
 The repository MUST provide `deploy/server/run-linkedin-publication-smoke.sh` that:
@@ -1634,3 +1644,73 @@ US-040K MUST NOT activate public URL hosting, MUST NOT integrate live Google/OID
 
 - **WHEN** US-040K implementation lands
 - **THEN** status language does not mark BL-015 closed or US-040G/H/I/J/K Story accepted by implementation alone
+
+### Requirement: Campaign-level LinkedIn schedule repair
+
+The worker SHALL expose a campaign-level LinkedIn schedule repair service for one Flow A campaign. The service MUST support preview by default (`dry_run=true`) and real apply (`dry_run=false`). The service MUST NOT call the LinkedIn API, DeepSeek, ComfyUI, Git, n8n, or any browser-owned scheduler.
+
+The repair service MUST analyze the campaign as a whole and produce a deterministic plan that:
+
+- keeps variants with `publish_state` `published` unchanged and preserves all LinkedIn publication evidence;
+- refuses to mutate variants with `publish_state` `failed` and reports that the existing failed-publication recovery path is required;
+- skips/carries variants with `publish_state` `cancelled`;
+- selects eligible variants with `publish_state` `pending` or `queued`;
+- orders selected variants by canonical audience sequence;
+- proposes new `scheduled_at_utc` values using existing approved cadence/density/window feasibility helpers;
+- preserves the existing campaign strategy rather than allowing the operator to bypass sequence or cadence silently.
+
+When `dry_run=true`, the service MUST return the complete plan and MUST NOT mutate campaign metadata.
+
+When `dry_run=false`, the service MUST apply the feasible plan atomically for the campaign. If any selected eligible variant cannot be placed in a feasible slot, the service MUST fail closed and MUST NOT partially mutate the campaign.
+
+For a real repair, the service MUST update `scheduled_at_utc` for moved `pending` and `queued` variants. For `queued` variants, the service MUST also update `publish_after_utc` to the same value. For `pending` variants whose only automatic-send blocker is prior operator defer/replan supervision, the service MUST clear the stale auto-queue exclusion by setting `operator_supervision.auto_queue_eligible` to true and recording a repair audit event. The service MUST NOT change `publish_state` to `queued` or `published`.
+
+The repair audit MUST record at least: action `repair_campaign_schedule`, repair timestamp, previous schedule, new schedule, actor, source, reason when supplied, and enough blocker/plan context for the operator to understand why the repair occurred. Audit metadata MUST NOT include LinkedIn tokens, raw API bodies, or variant body text.
+
+#### Scenario: Preview returns campaign repair plan without mutation
+
+- **GIVEN** a Flow A campaign with published earlier variants and pending/deferred later variants that are sequence-blocked or cadence-infeasible
+- **WHEN** the repair service is called with `dry_run=true`
+- **THEN** it returns `status=completed`, `metadata_written=false`, and per-variant plan rows showing current schedule, proposed schedule, outcome, and blocking/skipped reasons
+- **AND** campaign metadata is unchanged
+
+#### Scenario: Apply repairs eligible pending variants in sequence
+
+- **GIVEN** a Flow A campaign with published earlier variants, a pending earlier variant blocked by stale defer/replan supervision, and a later pending follower
+- **WHEN** the repair service is called with `dry_run=false`
+- **THEN** eligible pending variants are rescheduled in canonical sequence to feasible future slots
+- **AND** prior stale `auto_queue_eligible=false` supervision on those pending variants no longer blocks automatic publishing after the new due time
+- **AND** `publish_state` remains `pending`
+- **AND** audit history records the campaign repair
+
+#### Scenario: Queued repair keeps queue truth aligned
+
+- **GIVEN** an eligible queued variant is included in a real repair
+- **WHEN** its schedule is moved
+- **THEN** both `scheduled_at_utc` and `publish_after_utc` are updated to the new UTC time
+- **AND** `publish_state` remains `queued`
+
+#### Scenario: Failed variants are not silently repaired
+
+- **GIVEN** a campaign contains a failed LinkedIn variant
+- **WHEN** campaign schedule repair is previewed or applied
+- **THEN** the failed variant is reported as requiring failed-publication recovery
+- **AND** the repair service does not change its `publish_state`, schedule, failure evidence, retry counters, or recovery history
+
+#### Scenario: No partial mutation on infeasible plan
+
+- **GIVEN** at least one eligible selected variant cannot be placed in a feasible slot
+- **WHEN** campaign schedule repair is called with `dry_run=false`
+- **THEN** the response is failed with stable no-feasible-slot evidence
+- **AND** no campaign metadata is written
+
+### Requirement: Campaign repair remains distinct from publish-now override
+
+Campaign schedule repair MUST reorganize eligible future publication metadata so the existing automatic scheduler can proceed. It MUST NOT publish immediately, bypass sequence, bypass cadence, mark a variant as published, or act as an admin override for failed or already-live posts.
+
+#### Scenario: Repair does not publish
+
+- **WHEN** campaign schedule repair succeeds
+- **THEN** no LinkedIn API post is created
+- **AND** no variant becomes `published`
+- **AND** the next real publication still occurs through the existing publish-due path

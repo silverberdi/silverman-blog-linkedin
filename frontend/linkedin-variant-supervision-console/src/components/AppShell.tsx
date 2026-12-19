@@ -1,255 +1,312 @@
+/**
+ * App shell: Authority Manager chrome (US-106 nav + language), quiet session
+ * (US-100), Tools overflow for Gap settings (US-101), Week | Month under Calendario.
+ * US-112: Drafts IA + Backlog are first-class work areas (not modal-primary).
+ */
 import { type ReactNode, useCallback, useState } from "react";
+import { AccountMenu } from "./AccountMenu";
 import { Banner } from "./Banner";
-import { ContentBacklogModal } from "./ContentBacklogModal";
 import { FiltersModal } from "./FiltersModal";
-import { FlowBPendingDraftsModal } from "./FlowBPendingDraftsModal";
-import { GapSettingsModal } from "./GapSettingsModal";
-import { StatusSummary } from "./StatusSummary";
+import { ArticulosWorkArea } from "./ArticulosWorkArea";
+import { BacklogWorkArea } from "./BacklogWorkArea";
+import { DraftsIaWorkArea } from "./DraftsIaWorkArea";
+import { InicioActionInbox } from "./InicioActionInbox";
+import { PrimaryNav } from "./PrimaryNav";
+import { SistemaWorkArea } from "./SistemaWorkArea";
 import { ToastHost } from "./ToastHost";
 import { ViewSwitcher } from "./ViewSwitcher";
+import { monthLabel, weekLabel } from "../models/dateHelpers";
 import { countActiveFilters } from "../models/supervision";
 import { useSupervisionStore } from "../models/store";
+import {
+  displayDeploymentEnvironment,
+  type DeploymentEnvironment,
+} from "../config/operatorUiConfig";
+import { isCalendarWorkArea, type WorkArea } from "../models/workArea";
+import { WORK_AREA_LABEL } from "../models/workArea";
+import { Button, cn } from "./ui";
 
-/**
- * App shell: quiet session + enablement chip (US-040H), dry-run default,
- * Week | Month views, operational count strip. Filters live in a header
- * modal (US-040L) — no permanent FOCUS/Filters dock.
- */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  deploymentEnvironment,
+}: {
+  children: ReactNode;
+  /** US-094: active paired environment when separated UI pairing succeeds. */
+  deploymentEnvironment?: DeploymentEnvironment;
+}) {
   const {
-    snapshot,
-    scheduleSnapshot,
     activeView,
     requestViewChange,
+    activeWorkArea,
+    setActiveWorkArea,
+    monthCursor,
+    weekCursor,
     loading,
+    quietRefreshInFlight,
     statusBanner,
     sessionBanner,
     sessionState,
-    refreshAll,
     clearAuth,
     signIn,
-    dryRunDefault,
-    setDryRunDefault,
+    refreshAll,
     canMutate,
     filters,
+    dryRunDefault,
+    lastScheduleRefreshAt,
+    hiddenCriticalCount,
+    operationalCounts,
   } = useSupervisionStore();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
-  const [gapSettingsOpen, setGapSettingsOpen] = useState(false);
-  const closeGapSettings = useCallback(() => setGapSettingsOpen(false), []);
-  const [flowBDraftsOpen, setFlowBDraftsOpen] = useState(false);
-  const closeFlowBDrafts = useCallback(() => setFlowBDraftsOpen(false), []);
-  const [contentBacklogOpen, setContentBacklogOpen] = useState(false);
-  const closeContentBacklog = useCallback(() => setContentBacklogOpen(false), []);
 
   const activeFilterCount = countActiveFilters(filters);
   const filtersActive = activeFilterCount > 0;
-
-  const enablementSource = snapshot ?? scheduleSnapshot;
-  const publishGuardOn = Boolean(enablementSource?.linkedinPublicationEnabled);
-  const enablementText = enablementSource
-    ? publishGuardOn
-      ? "Publish guard on — console supervises only"
-      : "Publish guard off — supervision still available"
-    : "";
-
+  const showCalendarChrome = isCalendarWorkArea(activeWorkArea);
+  const calendarPeriodLabel =
+    activeView === "month" ? monthLabel(monthCursor) : weekLabel(weekCursor);
   const needsReauth =
     sessionState === "anonymous" ||
     sessionState === "expired" ||
     sessionState === "forbidden";
 
-  // Structural warn/error only — happy-path ok stays off the primary scan path.
+  const actionRequiredSession = sessionState !== "authenticated";
+
   const showStatusBanner =
     Boolean(statusBanner.text) &&
     (statusBanner.kind === "warn" || statusBanner.kind === "error");
+  const lastRefreshLabel = quietRefreshInFlight
+    ? "Actualizando"
+    : lastScheduleRefreshAt != null
+      ? `Actualizado ${new Date(lastScheduleRefreshAt).toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit",
+        })}`
+      : "Sin actualización";
+  const globalHealthLabel =
+    hiddenCriticalCount > 0
+      ? `${hiddenCriticalCount} críticas ocultas`
+      : operationalCounts.failed > 0
+        ? `${operationalCounts.failed} fallidas`
+        : operationalCounts.blocked > 0
+          ? `${operationalCounts.blocked} bloqueadas`
+          : "Operación estable";
+
+  function selectWorkArea(area: WorkArea) {
+    setActiveWorkArea(area);
+  }
 
   return (
-    <main className="console-shell" data-testid="app-shell">
+    <main
+      className="min-h-screen bg-canvas px-2.5 pb-12 pt-2 text-ink sm:px-4 lg:px-5"
+      data-testid="app-shell"
+    >
       <ToastHost />
-      <header className="app-bar">
-        <div className="brand-lockup">
-          <p className="eyebrow">Flow A operations</p>
-          <h1>LinkedIn supervision</h1>
-        </div>
+      <div className="mx-auto min-h-[calc(100vh-3rem)] max-w-[1920px]">
+        <div className="grid gap-3">
+          <header
+            className="sticky top-0 z-40 -mx-2.5 grid grid-cols-[minmax(12rem,max-content)_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-canvas/95 px-2.5 py-2 shadow-[0_12px_26px_rgba(0,0,0,0.24)] backdrop-blur max-md:grid-cols-[minmax(0,1fr)_auto] sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5"
+            data-testid="app-header"
+          >
+            <div className="min-w-0">
+              <p className="text-[0.68rem] font-black uppercase tracking-[0.22em] text-accent">
+                Silverman
+              </p>
+              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
+                <h1 className="truncate text-xl font-black tracking-normal text-ink md:text-2xl">
+                  Consola Silverman
+                </h1>
+              {deploymentEnvironment ? (
+                <span
+                  className="inline-flex min-h-6 items-center rounded-control border border-success/50 px-2 text-[0.7rem] font-black uppercase tracking-wide text-success"
+                  data-testid="deployment-environment-badge"
+                  title={`Emparejada con API ${deploymentEnvironment}`}
+                >
+                  {displayDeploymentEnvironment(deploymentEnvironment)}
+                </span>
+              ) : null}
+              </div>
+            </div>
 
-        <section
-          className="app-controls"
-          data-testid="affordance-nav"
-          aria-label="View and refresh"
-        >
-          <ViewSwitcher activeView={activeView} onChange={requestViewChange} />
-          <button
-            type="button"
-            className={`icon-button filters-header-btn${filtersActive ? " is-active" : ""}`}
-            aria-label={
-              filtersActive
-                ? `Filters, ${activeFilterCount} active`
-                : "Filters"
-            }
-            aria-haspopup="dialog"
-            aria-expanded={filtersOpen}
-            data-testid="header-filters-btn"
-            onClick={() => setFiltersOpen(true)}
-          >
-            Filters
-            {filtersActive && (
-              <span
-                className="filters-active-badge"
-                data-testid="filters-active-badge"
-                aria-hidden="true"
-              >
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Flow B gap operator settings"
-            aria-haspopup="dialog"
-            aria-expanded={gapSettingsOpen}
-            data-testid="header-gap-settings-btn"
-            onClick={() => setGapSettingsOpen(true)}
-          >
-            Gap settings
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Editorial content backlog"
-            aria-haspopup="dialog"
-            aria-expanded={contentBacklogOpen}
-            data-testid="header-content-backlog-btn"
-            onClick={() => setContentBacklogOpen(true)}
-          >
-            Content backlog
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Flow B pending blog drafts"
-            aria-haspopup="dialog"
-            aria-expanded={flowBDraftsOpen}
-            data-testid="header-flow-b-drafts-btn"
-            onClick={() => setFlowBDraftsOpen(true)}
-          >
-            Flow B drafts
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Refresh pending and schedule data"
-            data-testid="load-btn"
-            disabled={loading}
-            onClick={() => void refreshAll()}
-          >
-            Refresh
-          </button>
-          <div className="mode-toggle toolbar-dry-run">
-            <input
-              type="checkbox"
-              id="shell-dry-run-default"
-              data-testid="shell-dry-run-default"
-              checked={dryRunDefault}
-              onChange={(e) => setDryRunDefault(e.target.checked)}
+            <PrimaryNav
+              activeWorkArea={activeWorkArea}
+              onSelect={selectWorkArea}
             />
-            <label htmlFor="shell-dry-run-default">
-              {dryRunDefault ? "Dry-run" : "Commit"}
-            </label>
-          </div>
-          {enablementText && (
-            <span
-              className={`enablement-chip ${publishGuardOn ? "is-on" : "is-off"}`}
-              data-testid="enablement-chip"
-              title={
-                publishGuardOn
-                  ? "LinkedIn API publish guard is on. This console still only supervises."
-                  : "LinkedIn API publish guard is off. Supervision stays available."
+
+            <section
+              className="flex items-center justify-end"
+              data-testid="affordance-nav"
+              aria-label="Cuenta"
+            >
+              {sessionState === "authenticated" ? <AccountMenu /> : null}
+            </section>
+          </header>
+
+          <span className="sr-only" data-testid="work-area-title">
+            {WORK_AREA_LABEL[activeWorkArea]}
+          </span>
+
+          {actionRequiredSession ? (
+            <section
+              className={cn(
+                "flex flex-col gap-2 rounded-panel border p-3 md:flex-row md:items-center md:justify-between",
+                sessionState === "forbidden"
+                  ? "border-danger/60 bg-danger-soft"
+                  : "border-warning/60 bg-warning-soft",
+              )}
+              data-testid="affordance-session"
+              aria-label="Sesión"
+            >
+              <div className="flex items-center gap-3 font-bold text-ink">
+                <span
+                  className={cn(
+                    "size-2.5 rounded-full",
+                    sessionState === "forbidden" ? "bg-danger" : "bg-warning",
+                  )}
+                  aria-hidden="true"
+                />
+                <span data-testid="session-banner">{sessionBanner.text}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {needsReauth && (
+                  <Button
+                    type="button"
+                    data-testid="sign-in-btn"
+                    disabled={loading}
+                    onClick={() => void signIn()}
+                  >
+                    Iniciar sesión
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  data-testid="clear-key-btn"
+                  onClick={clearAuth}
+                >
+                  Cerrar sesión local
+                </Button>
+              </div>
+            </section>
+          ) : null}
+
+          {showStatusBanner && (
+            <div className="alert-stack">
+              <Banner
+                kind={statusBanner.kind}
+                text={statusBanner.text}
+                testId="status-banner"
+              />
+            </div>
+          )}
+
+          {!canMutate && sessionState !== "authenticated" && (
+            <p className="note" data-testid="mutation-gated-note">
+              Las acciones están bloqueadas hasta iniciar sesión con permisos de escritura.
+            </p>
+          )}
+          {sessionState === "authenticated" && !canMutate && (
+            <p className="note" data-testid="readonly-gated-note">
+              Sesión de solo lectura: puedes revisar, pero no aplicar cambios.
+            </p>
+          )}
+
+          {showCalendarChrome ? (
+            <div
+              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-panel border border-border bg-surface p-2 max-md:grid-cols-2"
+              data-testid="calendar-local-toolbar"
+              aria-label="Controles de calendario"
+            >
+              <ViewSwitcher
+                activeView={activeView}
+                onChange={requestViewChange}
+              />
+              <h2
+                className="truncate text-center text-base font-black text-ink max-md:col-span-2 max-md:row-start-2 max-md:text-left"
+                data-testid="calendar-toolbar-title"
+              >
+                {calendarPeriodLabel}
+              </h2>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-testid="load-btn"
+                disabled={loading || quietRefreshInFlight}
+                onClick={() => void refreshAll({ quiet: true, preserveActionBanner: true })}
+              >
+                Actualizar
+              </Button>
+              <Button
+                type="button"
+                variant={filtersActive ? "primary" : "secondary"}
+                size="sm"
+                className="relative"
+                aria-label={
+                  filtersActive
+                    ? `Filtros, ${activeFilterCount} activos`
+                    : "Filtros"
+                }
+                aria-haspopup="dialog"
+                aria-expanded={filtersOpen}
+                data-testid="header-filters-btn"
+                onClick={() => setFiltersOpen(true)}
+              >
+                Filtros
+                {filtersActive && (
+                  <span
+                    className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-warning text-xs font-black text-warning-ink"
+                    data-testid="filters-active-badge"
+                    aria-hidden="true"
+                  >
+                    {activeFilterCount}
+                  </span>
+                )}
+              </Button>
+            </div>
+          ) : null}
+
+          {showCalendarChrome ? (
+            <section
+              className="affordance-group affordance-content"
+              data-testid="affordance-content"
+              aria-label={
+                activeView === "month"
+                    ? "Vista mensual"
+                    : "Vista semanal"
               }
             >
-              {enablementText}
-            </span>
-          )}
-        </section>
-      </header>
+              {children}
+            </section>
+          ) : null}
 
-      <section
-        className="session-strip"
-        data-testid="affordance-session"
-        aria-label="Session"
+          {activeWorkArea === "inicio" ? (
+            <InicioActionInbox onSelectWorkArea={selectWorkArea} />
+          ) : null}
+          {activeWorkArea === "articulos" ? <ArticulosWorkArea /> : null}
+          {activeWorkArea === "sistema" ? <SistemaWorkArea /> : null}
+          {activeWorkArea === "drafts-ia" ? <DraftsIaWorkArea /> : null}
+          {activeWorkArea === "backlog" ? <BacklogWorkArea /> : null}
+
+        </div>
+      </div>
+
+      <footer
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-canvas/95 px-3 py-1.5 text-[0.72rem] font-bold text-muted backdrop-blur"
+        data-testid="console-status-bar"
+        aria-label="Estado de operación"
       >
-        <div>
-          <span className={`session-dot session-${sessionState}`} aria-hidden="true" />
-          <span data-testid="session-banner">{sessionBanner.text}</span>
+        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <span>{lastRefreshLabel}</span>
+          <span>{dryRunDefault ? "Modo vista previa" : "Modo commit real"}</span>
+          <span>{deploymentEnvironment ? `Entorno ${displayDeploymentEnvironment(deploymentEnvironment)}` : "Entorno sin emparejar"}</span>
+          <span className={hiddenCriticalCount > 0 || operationalCounts.failed > 0 ? "text-warning" : "text-success"}>
+            {globalHealthLabel}
+          </span>
         </div>
-        <div className="toolbar toolbar-session">
-          {needsReauth && (
-            <button
-              type="button"
-              data-testid="sign-in-btn"
-              disabled={loading}
-              onClick={() => void signIn()}
-            >
-              Sign in
-            </button>
-          )}
-          <button
-            type="button"
-            className="secondary"
-            data-testid="clear-key-btn"
-            onClick={clearAuth}
-          >
-            Clear session credential
-          </button>
-        </div>
-      </section>
-
-      {showStatusBanner && (
-        <div className="alert-stack">
-          <Banner
-            kind={statusBanner.kind}
-            text={statusBanner.text}
-            testId="status-banner"
-          />
-        </div>
-      )}
-
-      {!canMutate && sessionState !== "authenticated" && (
-        <p className="note" data-testid="mutation-gated-note">
-          Mutations are disabled until you sign in with write permission.
-        </p>
-      )}
-      {sessionState === "authenticated" && !canMutate && (
-        <p className="note" data-testid="readonly-gated-note">
-          Read-only session: review is available, mutations are disabled.
-        </p>
-      )}
-
-      <StatusSummary />
-
-      <section
-        className="affordance-group affordance-content"
-        data-testid="affordance-content"
-        aria-label={
-          activeView === "month" ? "Month schedule view" : "Week schedule view"
-        }
-      >
-        {children}
-      </section>
-
-      <footer>
-        Public URL hosting and Google/OIDC activation remain deferred. Technical
-        diagnostics stay available in the event modal.
       </footer>
 
       <FiltersModal open={filtersOpen} onClose={closeFilters} />
-      <GapSettingsModal open={gapSettingsOpen} onClose={closeGapSettings} />
-      <ContentBacklogModal
-        open={contentBacklogOpen}
-        onClose={closeContentBacklog}
-      />
-      <FlowBPendingDraftsModal open={flowBDraftsOpen} onClose={closeFlowBDrafts} />
     </main>
   );
 }

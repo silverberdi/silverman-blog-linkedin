@@ -11,6 +11,18 @@ export function confirmRealMutation(actionLabel: string): boolean {
   );
 }
 
+/** US-109 — stronger confirmation for irreversible recovery cancel. */
+export function confirmRecoveryCancel(campaignId: string): boolean {
+  if (typeof window === "undefined" || typeof window.confirm !== "function") {
+    return false;
+  }
+  return window.confirm(
+    `Cancel recovery eligibility for ${campaignId}? ` +
+      `This is irreversible from the console (no uncancel). ` +
+      `It does not move files or invent stage success, but resume/repair stay blocked.`,
+  );
+}
+
 export function newIdempotencyKey(): string {
   if (
     typeof crypto !== "undefined" &&
