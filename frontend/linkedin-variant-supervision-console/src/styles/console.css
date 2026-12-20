@@ -2815,6 +2815,36 @@ code {
   margin-top: 0.75rem;
 }
 
+.drafts-ia-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.drafts-ia-summary-card {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.drafts-ia-summary-card strong {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.drafts-ia-filter {
+  margin-bottom: 0.75rem;
+}
+
+.drafts-ia-filter select {
+  width: 100%;
+}
+
 .drafts-ia-empty,
 .backlog-empty,
 .drafts-ia-not-found,
@@ -2894,6 +2924,14 @@ code {
 }
 
 @media (max-width: 720px) {
+  .drafts-ia-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .drafts-ia-summary-card {
+    padding-inline: 0.5rem;
+  }
+
   .drafts-ia-layout.flow-b-drafts-layout {
     grid-template-columns: 1fr;
     max-height: none;
