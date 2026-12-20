@@ -41,6 +41,7 @@ import {
   UPDATE_X_POST_TEXT_PATH,
   UPDATE_CALENDAR_SCHEDULE_PATH,
   X_HEALTH_PATH,
+  X_PUBLICATION_CONTROL_PATH,
   DERIVATIVE_QUEUE_PATH,
   DEEPSEEK_SUGGESTION_PREVIEW_PATH,
   type CalendarGapsResponse,
@@ -92,6 +93,8 @@ import {
   ARTICLE_UPLOAD_COMMIT_PATH,
   ARTICLE_UPLOAD_PREVIEW_PATH,
   type XHealthResponse,
+  type XPublicationControlResponse,
+  type XPublicationControlUpdateRequest,
   type XPublicationPostResultDto,
   type DerivativeQueueState,
   type DerivativeQueueListResponse,
@@ -557,6 +560,25 @@ export class SupervisionApiClient {
         Accept: "application/json",
         ...headers,
       },
+    });
+  }
+
+  async getXPublicationControl(): Promise<XPublicationControlResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<XPublicationControlResponse>(X_PUBLICATION_CONTROL_PATH, {
+      method: "GET",
+      headers: { Accept: "application/json", ...headers },
+    });
+  }
+
+  async updateXPublicationControl(
+    body: XPublicationControlUpdateRequest,
+  ): Promise<XPublicationControlResponse> {
+    const headers = await this.prepareHeaders("mutate");
+    return this.requestJson<XPublicationControlResponse>(X_PUBLICATION_CONTROL_PATH, {
+      method: "PUT",
+      headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
     });
   }
 

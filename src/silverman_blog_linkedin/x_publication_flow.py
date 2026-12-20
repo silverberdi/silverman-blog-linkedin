@@ -56,6 +56,10 @@ from silverman_blog_linkedin.x_publication_config import (
     XPublicationSettingsLoadResult,
     load_x_publication_settings,
 )
+from silverman_blog_linkedin.x_publication_control import (
+    DISABLED_ERROR,
+    load_x_publication_control,
+)
 from silverman_blog_linkedin.x_prompt import (
     X_TEXT_GENERATION_FAILED,
     build_x_chat_messages,
@@ -192,6 +196,11 @@ class XHealthResult:
     last_successful_publish_at: str | None
     blockers: list[str] = field(default_factory=list)
     affected_posts: list[dict[str, Any]] = field(default_factory=list)
+    control_enabled: bool = False
+    control_source: str = "environment"
+    control_updated_at_utc: str | None = None
+    control_updated_by: str | None = None
+    control_reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -889,6 +898,17 @@ def _publish_one(
             publish_state=str(state),
             warnings=[X_POST_NOT_DUE],
         )
+    control = load_x_publication_control(environ=environ)
+    if not dry_run and settings_load.settings.publication_enabled and not control.enabled:
+        return XPublicationPostResult(
+            status=STATUS_FAILED,
+            campaign_id=campaign_id,
+            x_post_id=x_post_id,
+            dry_run=dry_run,
+            publish_state=str(state),
+            errors=[DISABLED_ERROR],
+            retryable=False,
+        )
     text = entry.get("text")
     public_url = entry.get("source_public_url") or _campaign_public_url(campaign)
     if not isinstance(text, str) or not isinstance(public_url, str) or not _validate_x_text(text, public_url):
@@ -953,6 +973,20 @@ def _publish_one(
             dry_run=dry_run,
             publish_state=str(state),
             warnings=["x_publish_dry_run"],
+        )
+
+    # Re-read immediately before the external provider request to close the
+    # race where an operator disables X after target selection.
+    control = load_x_publication_control(environ=environ)
+    if settings_load.settings.publication_enabled and not control.enabled:
+        return XPublicationPostResult(
+            status=STATUS_FAILED,
+            campaign_id=campaign_id,
+            x_post_id=x_post_id,
+            dry_run=dry_run,
+            publish_state=str(state),
+            errors=[DISABLED_ERROR],
+            retryable=False,
         )
 
     # Buffer rejects customScheduled posts whose dueAt is already in the past.
@@ -1440,7 +1474,10 @@ def get_x_publication_health(
     environ: Mapping[str, str] | None = None,
 ) -> XHealthResult:
     settings_load = load_x_publication_settings(environ)
+    control = load_x_publication_control(environ=environ)
     blockers = _settings_blockers(settings_load)
+    if not control.enabled:
+        blockers.append(DISABLED_ERROR)
     affected: list[dict[str, Any]] = []
     last_success: str | None = None
     campaigns_dir = base_path / "metadata/campaigns"
@@ -1470,12 +1507,17 @@ def get_x_publication_health(
     return XHealthResult(
         status="ready" if not blockers else "blocked",
         provider=settings_load.settings.provider,
-        publication_enabled=settings_load.settings.publication_enabled,
+        publication_enabled=settings_load.settings.publication_enabled and control.enabled,
         buffer_api_key_configured=bool(settings_load.settings.buffer_api_key),
         buffer_x_channel_configured=bool(settings_load.settings.buffer_x_channel_id),
         last_successful_publish_at=last_success,
         blockers=blockers,
         affected_posts=affected,
+        control_enabled=control.enabled,
+        control_source=control.source,
+        control_updated_at_utc=control.updated_at_utc,
+        control_updated_by=control.updated_by,
+        control_reason=control.reason,
     )
 
 

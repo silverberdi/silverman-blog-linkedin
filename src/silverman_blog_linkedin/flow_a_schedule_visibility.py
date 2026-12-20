@@ -74,6 +74,7 @@ from silverman_blog_linkedin.linkedin_variant_pending_supervision import (
 )
 from silverman_blog_linkedin.run_metadata import utc_now_iso
 from silverman_blog_linkedin.x_publication_config import load_x_publication_settings
+from silverman_blog_linkedin.x_publication_control import load_x_publication_control
 
 CHANNEL_BLOG = "blog"
 CHANNEL_LINKEDIN = "linkedin"
@@ -950,9 +951,11 @@ def get_flow_a_schedule_visibility(
     publication = load_linkedin_publication_settings(environ=environ)
     enabled = publication.settings.publication_enabled
     x_publication = load_x_publication_settings(environ=environ)
+    x_control = load_x_publication_control(environ=environ)
     x_enabled = (
         x_publication.settings.publication_enabled
         and not x_publication.errors
+        and x_control.enabled
     )
 
     blog_items = _load_blog_items(

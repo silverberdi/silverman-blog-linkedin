@@ -21,6 +21,7 @@ Update after deploys, activation changes, smoke tests, external-integration vali
 - Operator clarified that translating the duplicate-slug error was insufficient: a duplicate should remain blocked, but the console should explain the existing record and provide a useful path forward.
 - Fix: US-113 preview duplicate responses now preserve normalized filename, title, slug/public slug, publication date, content hash, and existing `campaign_id` when discoverable from campaign metadata. The upload modal shows **Abrir artículo existente** and **Ver en calendario** for duplicate previews with a campaign target.
 - Verification: `.venv/bin/python -m pytest tests/test_us113_authority_manager_article_upload.py -q` passed (`19`), `npm test -- --run src/test/us113.article-upload.test.tsx` passed (`11`), `npm run build` passed, and OpenSpec strict validation passed for BL-040 + US-117.
+- X publication remains intentionally paused during Buffer quota recovery. The kill-switch implementation adds authenticated `/x/publication-control` read/update routes and a fail-closed `x_publication_disabled` guard; no production enable action has been performed.
 - Deploy: worker + UI rebuilt/recreated on `192.168.0.194`; worker `/health` is healthy. Live UI serves `index-DKNVqOqc.js` + `index-CcDttf4g.css`; `config.js` still has `googleAuthEnabled=true`.
 
 | Fact | Value | Evidence |
