@@ -21,7 +21,7 @@
 - [x] Replace duplicated shell/sidebar/header patterns with a coherent responsive top app frame.
 - [x] Remove the top-level LinkedIn route from primary nav unless a distinct job is defined.
 - [x] Redesign account/session gate and account menu using Tailwind primitives.
-- [ ] Redesign footer/status/refresh/dry-run indicators completely.
+- [x] Redesign footer/status/refresh/dry-run indicators completely.
 - [x] Verify shell links resolve to functional destinations at focused test level.
 - [x] Remove migrated AppShell/PrimaryNav/AccountMenu/ConfigBlockedScreen dependency on shell legacy class selectors.
 - [x] Remove empty footer artifact from the live shell hotfix; full status/footer redesign remains pending.

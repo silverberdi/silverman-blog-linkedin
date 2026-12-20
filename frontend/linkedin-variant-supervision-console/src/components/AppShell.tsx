@@ -292,16 +292,22 @@ export function AppShell({
       </div>
 
       <footer
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-canvas/95 px-3 py-1.5 text-[0.72rem] font-bold text-muted backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-canvas/95 px-3 py-2 text-[0.7rem] font-bold text-muted shadow-[0_-8px_24px_rgba(0,0,0,0.18)] backdrop-blur"
         data-testid="console-status-bar"
         aria-label="Estado de operación"
       >
-        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span>{lastRefreshLabel}</span>
-          <span>{dryRunDefault ? "Modo vista previa" : "Modo commit real"}</span>
-          <span>{deploymentEnvironment ? `Entorno ${displayDeploymentEnvironment(deploymentEnvironment)}` : "Entorno sin emparejar"}</span>
-          <span className={hiddenCriticalCount > 0 || operationalCounts.failed > 0 ? "text-warning" : "text-success"}>
-            {globalHealthLabel}
+        <div className="mx-auto grid max-w-[1920px] grid-cols-2 gap-2 sm:grid-cols-4" data-testid="console-status-grid">
+          <span className="min-w-0 truncate rounded-control border border-border bg-surface-raised px-2 py-1" data-testid="console-status-refresh">
+            <span className="mr-1 uppercase tracking-wide text-accent">Datos</span>{lastRefreshLabel}
+          </span>
+          <span className="min-w-0 truncate rounded-control border border-border bg-surface-raised px-2 py-1" data-testid="console-status-mode">
+            <span className="mr-1 uppercase tracking-wide text-accent">Modo</span>{dryRunDefault ? "Vista previa" : "Commit real"}
+          </span>
+          <span className="min-w-0 truncate rounded-control border border-border bg-surface-raised px-2 py-1" data-testid="console-status-environment">
+            <span className="mr-1 uppercase tracking-wide text-accent">Entorno</span>{deploymentEnvironment ? displayDeploymentEnvironment(deploymentEnvironment) : "Sin emparejar"}
+          </span>
+          <span className={cn("min-w-0 truncate rounded-control border px-2 py-1", hiddenCriticalCount > 0 || operationalCounts.failed > 0 ? "border-warning/50 bg-warning-soft text-warning" : "border-success/50 bg-success-soft text-success")} data-testid="console-status-health">
+            <span className="mr-1 uppercase tracking-wide">Estado</span>{globalHealthLabel}
           </span>
         </div>
       </footer>
