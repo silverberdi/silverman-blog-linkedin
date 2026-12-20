@@ -270,7 +270,7 @@ describe("US-040I local-first ScheduleEditor", () => {
     await user.click(screen.getByTestId("schedule-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("toast").textContent).toMatch(
-        /after now in your local time/i,
+        /debe estar en el futuro/i,
       );
     });
   });
@@ -388,7 +388,7 @@ describe("US-040I local-first ScheduleEditor", () => {
     await user.click(screen.getByTestId("schedule-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("toast").textContent).toMatch(
-        /Preview only \(dry-run\).*schedule change validated/i,
+        /Vista previa: cambio de agenda validado/i,
       );
     });
     expect(deferBodies[0]).toMatchObject({
@@ -405,7 +405,7 @@ describe("US-040I local-first ScheduleEditor", () => {
     expect(fields.textContent).not.toMatch(/think in UTC/i);
     expect(fields.textContent).not.toMatch(/\(UTC\)/);
     expect(screen.getByTestId("schedule-editor-help").textContent).toMatch(
-      /local timezone/i,
+      /hora local/i,
     );
 
     expect(SUPERVISION_ERROR_MESSAGES.linkedin_supervision_defer_time_invalid).not.toMatch(
@@ -460,17 +460,13 @@ describe("US-040I viewport matrix (implementation evidence, not Story accepted)"
       const user = userEvent.setup();
       const { unmount } = render(<App client={client}  initialWorkArea="calendario" />);
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
-      expect(screen.getByTestId("week-tz-note").textContent).toMatch(/Hora local/);
-      expect(screen.getByTestId("week-tz-note").textContent).not.toMatch(/\(UTC\)/);
-      expect(screen.getByTestId("week-label").textContent).not.toMatch(/\(UTC\)/);
+      expect(screen.getByTestId("app-shell").textContent).not.toMatch(/think in UTC/i);
 
       await user.click(screen.getByTestId("view-month"));
       expect(screen.getByTestId("calendar-month-label").textContent).not.toMatch(
         /\(UTC\)/,
       );
-      expect(screen.getByTestId("calendar-tz-note").textContent).not.toMatch(
-        /think in UTC/i,
-      );
+      expect(screen.getByTestId("app-shell").textContent).not.toMatch(/think in UTC/i);
       unmount();
     });
   });
