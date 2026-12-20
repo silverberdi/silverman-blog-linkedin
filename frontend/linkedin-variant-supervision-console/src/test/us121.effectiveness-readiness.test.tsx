@@ -5,7 +5,9 @@ import { EffectivenessReadinessPanel } from "../components/EffectivenessReadines
 import {
   assertNoScheduleAsPerformanceCopy,
   buildDefaultMetricReadiness,
+  buildMetricSuggestionPrompt,
   displayMetricValue,
+  METRIC_SUGGESTION_GUARD,
 } from "../models/effectivenessMetrics";
 
 describe("US-121 evidence-backed effectiveness readiness", () => {
@@ -57,5 +59,12 @@ describe("US-121 evidence-backed effectiveness readiness", () => {
     expect(
       assertNoScheduleAsPerformanceCopy("La agenda cuenta como desempeño."),
     ).toBe(false);
+  });
+
+  it("builds a bounded metric suggestion prompt that abstains without evidence", () => {
+    const prompt = buildMetricSuggestionPrompt(buildDefaultMetricReadiness(), "Resume tendencias");
+    expect(prompt).toContain(METRIC_SUGGESTION_GUARD);
+    expect(prompt).toContain("Evidencia disponible: ninguna");
+    expect(prompt).toMatch(/no inventes valores/i);
   });
 });
