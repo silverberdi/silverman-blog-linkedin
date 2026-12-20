@@ -150,17 +150,11 @@ describe("US-102 responsive operational metrics for mobile", () => {
 
     // US-100 / US-101 chrome preserved on authenticated shell.
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();
-    expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("header-tools-btn")).toBeNull();
     expect(document.querySelector(".session-strip")).toBeNull();
 
     await user.click(screen.getByTestId("load-btn"));
-    await waitFor(() => {
-      expect(screen.getByTestId("count-strip")).toBeInTheDocument();
-    });
-
-    const strip = screen.getByTestId("count-strip");
-    expect(strip.querySelectorAll(".count-chip")).toHaveLength(7);
-    expect(strip).toHaveAttribute("data-testid", "count-strip");
+    await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
 
     // Week is present after load — not buried behind a seven tall-card stack contract.
     expect(screen.getByTestId("week-view")).toBeInTheDocument();
@@ -168,31 +162,11 @@ describe("US-102 responsive operational metrics for mobile", () => {
     expect(screen.queryByTestId("list-view")).toBeNull();
 
     // US-083 honesty: Scheduled ≠ Publicada en LinkedIn; Live recently ≠ blog Published.
-    expect(screen.getByTestId("count-pending")).toHaveTextContent("Programada");
-    expect(screen.getByTestId("count-pending").getAttribute("title") ?? "").toMatch(
-      /not live on LinkedIn/i,
-    );
-    expect(screen.getByTestId("count-recentlyPublished")).toHaveTextContent(
-      "Publicada reciente",
-    );
-    expect(
-      screen.getByTestId("count-recentlyPublished").getAttribute("title") ?? "",
-    ).toMatch(/Publicada en blog|flow_a_complete/i);
-
-    // Metric focus still works without Filters modal / List view.
-    await waitFor(() => {
-      expect(screen.getByTestId("count-blocked")).toHaveAttribute(
-        "data-count",
-        "1",
-      );
-    });
-    await user.click(screen.getByTestId("count-blocked"));
-    expect(screen.queryByTestId("filters-modal")).toBeNull();
-    expect(screen.getByTestId("filters-active-badge")).toBeInTheDocument();
+    expect(screen.queryByTestId("count-strip")).toBeNull();
     expect(screen.getByTestId("week-view")).toBeInTheDocument();
     expect(screen.queryByTestId("list-view")).toBeNull();
 
     await user.click(screen.getByTestId("header-filters-btn"));
-    expect(screen.getByTestId("filter-blocked")).toBeChecked();
+    expect(screen.getByTestId("filter-blocked")).not.toBeChecked();
   });
 });
