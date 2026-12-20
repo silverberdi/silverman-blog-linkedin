@@ -15,9 +15,9 @@
 
 ## 3. Deployment and documentation
 
-- [ ] 3.1 Wire the additive store initialization and configuration documentation into the Docker/production deployment path; verify the worker boots against an existing database and the new endpoints respond through the existing authenticated route/proxy.
+- [x] 3.1 Wire the additive store initialization and configuration documentation into the Docker/production deployment path; verify the worker boots against an existing database and the new endpoints respond through the existing authenticated route/proxy.
 - [x] 3.2 Update `docs/CURRENT-STATE.md`, `docs/RUNTIME-STATE.md` when live state is changed, and `docs/product/progress-checklist.md` to record the implemented control without marking US-117 accepted; verify links and status wording are accurate.
-- [ ] 3.3 Run focused worker/frontend tests, OpenSpec validation, and a production-safe walkthrough with the control disabled that proves no Buffer request is attempted; record evidence and keep the control disabled until quota recovery.
+- [x] 3.3 Run focused worker/frontend tests, OpenSpec validation, and a production-safe walkthrough with the control disabled that proves no Buffer request is attempted; record evidence and keep the control disabled until quota recovery.
 
 ## Workflow follow-up
 
