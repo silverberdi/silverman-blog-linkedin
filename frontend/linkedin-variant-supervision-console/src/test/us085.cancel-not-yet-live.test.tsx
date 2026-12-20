@@ -124,7 +124,7 @@ describe("US-085 action matrix and refusal copy", () => {
     });
     expect(rows.find((r) => r.id === "cancel_queued")?.available).toBe(false);
     expect(rows.find((r) => r.id === "cancel_queued")?.reason).toMatch(
-      /cannot mutate/i,
+      /no puede hacer cambios/i,
     );
   });
 
@@ -168,20 +168,20 @@ describe("US-085 action matrix and refusal copy", () => {
       /Publicada en LinkedIn/i,
     );
     expect(explainErrorCodes(["linkedin_publish_cancel_not_allowed"])).toMatch(
-      /cannot be cancelled|Reload/i,
+      /Cancel is not allowed|Reload/i,
     );
   });
 
   it("preview cancel toast cannot be mistaken for completed cancel", () => {
     const preview = mutationOutcomeToast("Cancel", true, "camp-1 / v1");
-    expect(preview).toMatch(/Preview only/i);
-    expect(preview).toMatch(/Not Cancelled for real/i);
+    expect(preview).toMatch(/Vista previa/i);
+    expect(preview).toMatch(/No quedó cancelado en real/i);
     expect(preview).not.toMatch(/^Saved:/);
 
     const real = mutationOutcomeToast("Cancel", false, "camp-1 / v1");
-    expect(real).toMatch(/^Saved:/);
-    expect(real).toMatch(/will not send/i);
-    expect(real).toMatch(/reopen/i);
+    expect(real).toMatch(/^Guardado:/);
+    expect(real).toMatch(/no se enviará/i);
+    expect(real).toMatch(/reabrirla/i);
   });
 });
 
@@ -341,7 +341,7 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
       /not postpone/i,
     );
     expect(screen.getByTestId("cancel-mode-banner").textContent).toMatch(
-      /Preview/i,
+      /Vista previa/i,
     );
     return client;
   }
@@ -350,7 +350,7 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
     const user = userEvent.setup();
     await openCancelPanel(user, "pending");
     expect(screen.getByTestId("cancel-panel")).toHaveTextContent(
-      /Cancel scheduled variant/i,
+      /Cancelar variante programada/i,
     );
   });
 
@@ -378,7 +378,7 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
     expect(screen.getByTestId("row-cancel")).toBeInTheDocument();
     await user.click(screen.getByTestId("row-cancel"));
     expect(screen.getByTestId("cancel-panel")).toHaveTextContent(
-      /Cancel waiting-to-send variant/i,
+      /Cancelar variante en espera/i,
     );
     expect(screen.getByTestId("cancel-control-framing").textContent).toMatch(
       /Waiting-to-send|En espera de envío|en espera/i,
@@ -391,10 +391,10 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
     await openCancelPanel(user, "queued");
     await user.click(screen.getByTestId("cancel-submit"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast")).toHaveTextContent(/Preview only/i);
+      expect(screen.getByTestId("toast")).toHaveTextContent(/Vista previa/i);
     });
     expect(screen.getByTestId("toast")).toHaveTextContent(
-      /Not Cancelled for real/i,
+      /No quedó cancelado en real/i,
     );
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(screen.getByTestId("cancel-panel")).toBeInTheDocument();
@@ -424,14 +424,14 @@ describe("US-085 EventModal cancel for Scheduled and En espera de envío", () =>
     await user.click(screen.getByTestId("row-cancel"));
     await user.click(screen.getByTestId("cancel-dry-run"));
     expect(screen.getByTestId("cancel-mode-banner").textContent).toMatch(
-      /Make real change/i,
+      /Modo: cambio real/i,
     );
     await user.click(screen.getByTestId("cancel-submit"));
     expect(confirmSpy).toHaveBeenCalled();
     await waitFor(() => {
-      expect(screen.getByTestId("toast")).toHaveTextContent(/Saved:/);
+      expect(screen.getByTestId("toast")).toHaveTextContent(/Guardado:/);
     });
-    expect(screen.getByTestId("toast")).toHaveTextContent(/will not send/i);
+      expect(screen.getByTestId("toast")).toHaveTextContent(/no se enviará/i);
 
     await user.click(
       within(screen.getByTestId("calendar-day-2026-07-20")).getByTestId(
