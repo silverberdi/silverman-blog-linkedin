@@ -5,13 +5,13 @@
 
 ## 2. Sistema
 
-- [ ] Migrate remaining Sistema health, diagnostics, recovery detail, and responsive layout classes.
+- [x] Migrate remaining Sistema health, diagnostics, recovery detail, and responsive layout classes.
 - [x] Remove retired Sistema CSS and update focused tests.
 
 ## 3. Reserva
 
-- [ ] Migrate remaining Reserva filters, inventory list/detail, dependencies, and empty states.
-- [ ] Remove retired Reserva CSS and update focused tests.
+- [x] Migrate remaining Reserva filters, inventory list/detail, dependencies, and empty states.
+- [x] Remove retired Reserva CSS and update focused tests.
 
 ## 4. Verification
 

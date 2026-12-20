@@ -781,87 +781,6 @@ summary:focus-visible,
   border-color: rgba(242, 184, 75, 0.45) !important;
 }
 
-.recovery-candidate.selected {
-  border-color: var(--accent, #6ea8fe);
-  box-shadow: 0 0 0 1px var(--accent, #6ea8fe);
-}
-
-.recovery-detail {
-  margin-top: 1rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--line);
-}
-
-.recovery-inspect-fields dt {
-  font-size: 0.78rem;
-  opacity: 0.75;
-}
-
-.recovery-inspect-fields dd {
-  margin: 0;
-}
-
-.recovery-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-}
-
-.recovery-actions button.danger {
-  border-color: var(--danger, #dc3545);
-}
-
-.recovery-next-safe,
-.recovery-mutation-note {
-  margin: 0.5rem 0;
-  padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  background: rgba(255, 193, 7, 0.08);
-}
-
-.recovery-attempts ol {
-  margin: 0.35rem 0 0;
-  padding-left: 1.2rem;
-}
-
-.recovery-tech {
-  margin-top: 0.85rem;
-  font-size: 0.88rem;
-}
-
-.recovery-tech dl {
-  margin: 0.35rem 0 0;
-}
-
-@media (max-width: 720px) {
-  .recovery-center-primary {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--surface-raised);
-    padding-bottom: 0.5rem;
-  }
-
-  .recovery-tech {
-    order: 99;
-  }
-}
-
-@media (max-width: 720px) {
-  .linkedin-health-primary {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--surface-raised);
-    padding-bottom: 0.5rem;
-  }
-
-  .linkedin-health-tech {
-    order: 99;
-  }
-}
-
 .article-upload-backdrop {
   position: fixed;
   inset: 0;
@@ -2201,12 +2120,7 @@ code {
 
 /* US-112 — Drafts IA + Backlog first-class work areas */
 .drafts-ia-work-area,
-.backlog-work-area {
-  margin: 0.35rem 0 1.5rem;
-}
-
-.drafts-ia-header h2,
-.backlog-header h2 {
+.drafts-ia-header h2 {
   margin: 0 0 0.35rem;
   font-size: 1.35rem;
 }
@@ -2238,28 +2152,6 @@ code {
   line-height: 1;
 }
 
-.backlog-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-}
-
-.backlog-summary-card {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.65rem;
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.backlog-summary-card strong {
-  font-size: 1.2rem;
-  line-height: 1;
-}
-
 .drafts-ia-filter {
   margin-bottom: 0.75rem;
 }
@@ -2269,9 +2161,7 @@ code {
 }
 
 .drafts-ia-empty,
-.backlog-empty,
-.drafts-ia-not-found,
-.backlog-not-found {
+.drafts-ia-not-found {
   padding: 0.85rem 1rem;
   border: 1px dashed var(--line);
   border-radius: 10px;
@@ -2279,69 +2169,18 @@ code {
 }
 
 .drafts-ia-empty-title,
-.backlog-empty-title {
-  margin: 0 0 0.35rem;
-  font-weight: 600;
-}
-
-.drafts-ia-action-row,
-.backlog-primary-actions {
+.drafts-ia-action-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.drafts-ia-primary-actions button,
-.backlog-primary-actions button {
+.drafts-ia-primary-actions button {
   min-height: 2.5rem;
   min-width: 6.5rem;
 }
 
-.backlog-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem 1rem;
-  align-items: end;
-  margin: 0.75rem 0;
-}
-
-.backlog-filter-field {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.backlog-filter-field input,
-.backlog-filter-field select {
-  min-width: 8rem;
-}
-
-.backlog-layout {
-  display: grid;
-  grid-template-columns: minmax(16rem, 1.1fr) minmax(0, 1.2fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.backlog-list-pane {
-  min-width: 0;
-}
-
-.backlog-detail-pane {
-  min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-raised);
-}
-
-.backlog-detail-placeholder {
-  padding: 1rem;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-}
-
-.drafts-ia-back,
-.backlog-back {
+.drafts-ia-back {
   display: none;
   margin-bottom: 0.75rem;
 }
@@ -2353,10 +2192,6 @@ code {
 
   .drafts-ia-summary-card {
     padding-inline: 0.5rem;
-  }
-
-  .backlog-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .drafts-ia-layout.flow-b-drafts-layout {
@@ -2377,30 +2212,11 @@ code {
     display: inline-flex;
   }
 
-  .backlog-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .backlog-list-hidden-mobile {
-    display: none;
-  }
-
-  .backlog-detail-pane:not(.backlog-detail-visible) {
-    display: none;
-  }
-
-  .backlog-detail-visible .backlog-back,
-  .backlog-back {
-    display: inline-flex;
-  }
-
-  .drafts-ia-action-row,
-  .backlog-primary-actions {
+  .drafts-ia-action-row {
     flex-direction: column;
   }
 
-  .drafts-ia-primary-actions button,
-  .backlog-primary-actions button {
+  .drafts-ia-primary-actions button {
     width: 100%;
   }
 }
@@ -4703,90 +4519,8 @@ footer {
   padding: 0.4rem 0.7rem;
 }
 
-.backlog-work-area {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.backlog-header {
-  padding: 0.8rem 0.9rem;
-  border: 1px solid rgba(102, 217, 199, 0.3);
-  border-radius: 8px;
-  background: rgba(102, 217, 199, 0.06);
-}
-
-.backlog-header .meta {
-  max-width: 70rem;
-  margin: 0;
-}
-
-.backlog-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(10rem, 14rem)) auto;
-  gap: 0.6rem;
-  align-items: end;
-  margin: 0;
-  padding: 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-}
-
-.backlog-layout {
-  grid-template-columns: minmax(22rem, 0.9fr) minmax(0, 1.45fr);
-  gap: 0.75rem;
-  align-items: stretch;
-}
-
-.content-backlog-list {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-}
-
-.content-backlog-list-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
-}
-
-.content-backlog-list-item {
-  min-width: 0;
-  text-align: left;
-}
-
-.content-backlog-list-item strong,
-.content-backlog-list-item span {
-  overflow-wrap: anywhere;
-}
-
-.content-backlog-rank-actions {
-  grid-template-columns: 1fr;
-  min-width: 6.5rem;
-}
-
-.backlog-detail-pane {
-  min-height: 26rem;
-  border-radius: 8px;
-}
-
-.content-backlog-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
-}
-
-.content-backlog-form .field:has(textarea),
-.content-backlog-dependencies,
-.content-backlog-derivatives,
-.backlog-primary-actions,
-.content-backlog-form .meta-line {
-  grid-column: 1 / -1;
-}
-
 @media (max-width: 1100px) {
-  .inicio-inbox-column,
-  .backlog-layout {
+  .inicio-inbox-column {
     grid-template-columns: 1fr;
   }
 
@@ -4800,70 +4534,11 @@ footer {
     grid-row: auto;
   }
 
-  .backlog-filters,
-  .content-backlog-form {
-    grid-template-columns: 1fr;
-  }
+  .content-backlog-form { grid-template-columns: 1fr; }
 }
 
-/* BL-040 hotfix: stabilize remaining legacy work areas while the Tailwind
-   migration continues. These selectors are intentionally last so older
-   experiments cannot collapse panels, hide content, or create orphan columns. */
-.backlog-work-area {
-  display: grid;
-  min-width: 0;
-  gap: 1rem;
-}
-
-.backlog-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
-}
-
-.backlog-header > * {
-  min-width: 0;
-}
-
-.backlog-filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(10rem, 1fr)) auto;
-  align-items: end;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.backlog-filter-field,
-.backlog-filter-field select,
-.backlog-filter-field input {
-  min-width: 0;
-  width: 100%;
-}
-
-.backlog-layout {
-  display: grid;
-  grid-template-columns: minmax(18rem, 0.9fr) minmax(0, 1.55fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.backlog-list-pane,
-.backlog-detail-pane,
-.operation-settings-panel {
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
+/* ContentBacklogModal keeps its independent modal workflow while Reserva's
+   main work area uses Tailwind utilities. */
 .content-backlog-list {
   display: grid;
   gap: 0.65rem;
@@ -4872,36 +4547,46 @@ footer {
   list-style: none;
 }
 
-.content-backlog-list-row,
+.content-backlog-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
 .content-backlog-list-item {
   min-width: 0;
-}
-
-.content-backlog-list-item {
   width: 100%;
+  text-align: left;
 }
 
-.operation-settings-panel {
-  margin: 0;
+.content-backlog-list-item strong,
+.content-backlog-list-item span {
+  overflow-wrap: anywhere;
+}
+
+.content-backlog-rank-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-width: 6.5rem;
+}
+
+.content-backlog-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.content-backlog-form .field:has(textarea),
+.content-backlog-dependencies,
+.content-backlog-derivatives,
+.content-backlog-form .meta-line {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 1120px) {
-  .backlog-layout {
-    grid-template-columns: 1fr;
-  }
-
 }
 
 @media (max-width: 760px) {
-  .backlog-header,
-  .backlog-filters {
-    grid-template-columns: 1fr;
-  }
-
-  .backlog-header button,
-  .backlog-filters button {
-    width: 100%;
-  }
 }
 
 /* Calendar command bar: compact, app-native chrome. */

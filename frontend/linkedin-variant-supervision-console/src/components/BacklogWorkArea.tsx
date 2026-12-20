@@ -395,13 +395,13 @@ export function BacklogWorkArea() {
 
   return (
     <section
-      className="backlog-work-area"
+      className="grid min-w-0 gap-4"
       data-testid="work-area-backlog"
       aria-label="Reserva editorial"
     >
-      <header className="backlog-header">
-        <h2>Reserva editorial</h2>
-        <p className="meta" data-testid="content-backlog-optional-note">
+      <header className="grid min-w-0 gap-2 rounded-panel border border-accent/30 bg-accent/[0.06] p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <h2 className="text-2xl font-black text-ink">Reserva editorial</h2>
+        <p className="m-0 max-w-4xl text-sm text-muted" data-testid="content-backlog-optional-note">
           Cola curada de temas. Guardar aquí no publica en LinkedIn ni dispara
           Flow B; solo organiza intención editorial, dependencias y prioridad.
         </p>
@@ -434,7 +434,7 @@ export function BacklogWorkArea() {
 
       {itemNotFoundId ? (
         <div
-          className="backlog-not-found"
+          className="rounded-control border border-warning/50 bg-warning-soft p-3 text-sm font-bold text-warning"
           data-testid="backlog-not-found"
           role="status"
         >
@@ -442,27 +442,27 @@ export function BacklogWorkArea() {
         </div>
       ) : null}
 
-      <div className="backlog-summary" data-testid="backlog-summary">
-        <div className="backlog-summary-card">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4" data-testid="backlog-summary">
+        <div className="grid gap-1 rounded-control border border-border bg-surface-raised p-3">
           <span className="meta">Temas en reserva</span>
           <strong data-testid="backlog-count-total">{backlogCounts.total}</strong>
         </div>
-        <div className="backlog-summary-card">
+        <div className="grid gap-1 rounded-control border border-border bg-surface-raised p-3">
           <span className="meta">Listos para producir</span>
           <strong data-testid="backlog-count-ready">{backlogCounts.ready}</strong>
         </div>
-        <div className="backlog-summary-card">
+        <div className="grid gap-1 rounded-control border border-border bg-surface-raised p-3">
           <span className="meta">Prioridad alta</span>
           <strong data-testid="backlog-count-high">{backlogCounts.highPriority}</strong>
         </div>
-        <div className="backlog-summary-card">
+        <div className="grid gap-1 rounded-control border border-border bg-surface-raised p-3">
           <span className="meta">Vista actual</span>
           <strong data-testid="backlog-count-filtered">{backlogCounts.filtered}</strong>
         </div>
       </div>
 
-      <div className="backlog-filters" data-testid="backlog-filters">
-        <label className="backlog-filter-field">
+      <div className="grid min-w-0 gap-3 rounded-panel border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(10rem,1fr))_auto]" data-testid="backlog-filters">
+        <label className="grid min-w-0 gap-1">
           <span className="meta">Estado</span>
           <select
             data-testid="backlog-filter-status"
@@ -482,7 +482,7 @@ export function BacklogWorkArea() {
             ))}
           </select>
         </label>
-        <label className="backlog-filter-field">
+        <label className="grid min-w-0 gap-1">
           <span className="meta">Prioridad</span>
           <select
             data-testid="backlog-filter-priority"
@@ -502,7 +502,7 @@ export function BacklogWorkArea() {
             ))}
           </select>
         </label>
-        <label className="backlog-filter-field">
+        <label className="grid min-w-0 gap-1">
           <span className="meta">Fecha objetivo</span>
           <input
             type="date"
@@ -515,7 +515,7 @@ export function BacklogWorkArea() {
         </label>
         <button
           type="button"
-          className="secondary"
+          className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
           data-testid="backlog-filter-clear"
           onClick={() => setFilters(DEFAULT_FILTERS)}
         >
@@ -523,16 +523,16 @@ export function BacklogWorkArea() {
         </button>
       </div>
 
-      <div className="backlog-layout">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.55fr)]">
         <div
           className={
             mobileShowDetail && showDetail
-              ? "backlog-list-pane backlog-list-hidden-mobile"
-              : "backlog-list-pane"
+              ? "min-w-0 hidden xl:block"
+              : "min-w-0"
           }
           data-testid="content-backlog-list-panel"
         >
-          <div className="drawer-actions content-backlog-list-actions">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               data-testid="content-backlog-new-btn"
@@ -543,7 +543,7 @@ export function BacklogWorkArea() {
             </button>
             <button
               type="button"
-              className="secondary"
+              className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
               data-testid="content-backlog-refresh"
               disabled={loading}
               onClick={() => void loadList()}
@@ -559,8 +559,8 @@ export function BacklogWorkArea() {
           )}
 
           {!loading && items.length === 0 ? (
-            <div className="backlog-empty" data-testid="content-backlog-empty">
-              <p className="backlog-empty-title">Aún no hay temas</p>
+            <div className="rounded-control border border-dashed border-border p-4" data-testid="content-backlog-empty">
+              <p className="m-0 text-lg font-black text-ink">Aún no hay temas</p>
               <p className="meta">
                 Crea un tema curado cuando quieras dejar intención editorial,
                 dependencias y prioridad. No bloquea Flow B.
@@ -577,11 +577,11 @@ export function BacklogWorkArea() {
           ) : null}
 
           {!loading && items.length > 0 && filtered.length === 0 ? (
-            <div className="backlog-empty" data-testid="backlog-filter-empty">
-              <p className="backlog-empty-title">Ningún tema coincide con los filtros</p>
+            <div className="rounded-control border border-dashed border-border p-4" data-testid="backlog-filter-empty">
+              <p className="m-0 text-lg font-black text-ink">Ningún tema coincide con los filtros</p>
               <button
                 type="button"
-                className="secondary"
+                className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                 onClick={() => setFilters(DEFAULT_FILTERS)}
               >
                 Limpiar filtros
@@ -590,44 +590,44 @@ export function BacklogWorkArea() {
           ) : null}
 
           {filtered.length > 0 ? (
-            <ul className="content-backlog-list" data-testid="content-backlog-list">
+            <ul className="m-0 grid list-none gap-3 p-0" data-testid="content-backlog-list">
               {filtered.map((item) => {
                 const index = items.findIndex(
                   (row) => row.item_id === item.item_id,
                 );
                 return (
                   <li key={item.item_id}>
-                    <div className="content-backlog-list-row">
+                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
                       <button
                         type="button"
                         className={
                           item.item_id === selectedBacklogItemId
-                            ? "content-backlog-list-item is-selected"
-                            : "content-backlog-list-item"
+                            ? "min-w-0 w-full rounded-control border border-accent bg-accent/[0.12] p-3 text-left"
+                            : "min-w-0 w-full rounded-control border border-border bg-surface-raised p-3 text-left"
                         }
                         data-testid={`content-backlog-item-${item.item_id}`}
                         onClick={() => startEdit(item)}
                       >
-                        <strong>{item.topic}</strong>
-                        <span>
+                        <strong className="block break-words text-ink">{item.topic}</strong>
+                        <span className="mt-1 block break-words text-xs text-muted">
                           {statusLabel(item.status)} · {priorityLabel(item.priority)} · {formatLabel(item.format)} ·
                           orden {item.queue_rank}
                         </span>
-                        <span>
+                        <span className="mt-1 block break-words text-xs text-muted">
                           Depende de: {dependencyLabels(item, items)}
                         </span>
-                        <span>
+                        <span className="mt-1 block break-words text-xs text-muted">
                           {item.audience} · {item.objective.slice(0, 80)}
                           {item.objective.length > 80 ? "…" : ""}
                         </span>
                         {item.target_date ? (
-                          <span>Fecha objetivo: {item.target_date}</span>
+                          <span className="mt-1 block break-words text-xs text-muted">Fecha objetivo: {item.target_date}</span>
                         ) : null}
                       </button>
-                      <div className="content-backlog-rank-actions">
+                      <div className="grid min-w-[6.5rem] gap-2">
                         <button
                           type="button"
-                          className="secondary"
+                          className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                           data-testid={`content-backlog-move-earlier-${item.item_id}`}
                           disabled={!canMutate || reordering || index <= 0}
                           onClick={() => void moveItem(item.item_id, "earlier")}
@@ -636,7 +636,7 @@ export function BacklogWorkArea() {
                         </button>
                         <button
                           type="button"
-                          className="secondary"
+                          className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                           data-testid={`content-backlog-move-later-${item.item_id}`}
                           disabled={
                             !canMutate ||
@@ -651,7 +651,7 @@ export function BacklogWorkArea() {
                         {item.target_date ? (
                           <button
                             type="button"
-                            className="secondary"
+                            className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                             data-testid={`backlog-open-calendar-${item.item_id}`}
                             onClick={() =>
                               openCalendarForTargetDate(item.target_date)
@@ -673,14 +673,14 @@ export function BacklogWorkArea() {
           <div
             className={
               mobileShowDetail
-                ? "backlog-detail-pane backlog-detail-visible"
-                : "backlog-detail-pane"
+                ? "grid min-w-0 gap-4 rounded-panel border border-border bg-surface p-4"
+                : "grid min-w-0 gap-4 rounded-panel border border-border bg-surface p-4"
             }
           >
             {mobileShowDetail ? (
               <button
                 type="button"
-                className="secondary backlog-back"
+                className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                 data-testid="backlog-back"
                 onClick={backToList}
                 disabled={saving}
@@ -689,15 +689,15 @@ export function BacklogWorkArea() {
               </button>
             ) : null}
             <form
-              className="gap-settings-form content-backlog-form"
+              className="content-backlog-form grid min-w-0 gap-3 md:grid-cols-2"
               data-testid="content-backlog-form"
               onSubmit={(e) => void onSubmit(e)}
             >
-              <p className="meta-line">
+              <p className="col-span-full text-xs font-black uppercase tracking-wide text-muted">
                 {mode === "edit" ? "Editar tema" : "Crear tema"}
               </p>
 
-              <label className="field">
+              <label className="grid gap-1 text-sm font-bold text-muted">
                 <span>Tema</span>
                 <input
                   type="text"
@@ -709,7 +709,7 @@ export function BacklogWorkArea() {
                 />
               </label>
 
-              <label className="field">
+              <label className="grid gap-1 text-sm font-bold text-muted">
                 <span>Audiencia</span>
                 <input
                   type="text"
@@ -723,7 +723,7 @@ export function BacklogWorkArea() {
                 />
               </label>
 
-              <label className="field">
+              <label className="col-span-full grid gap-1 text-sm font-bold text-muted">
                 <span>Objetivo</span>
                 <textarea
                   data-testid="content-backlog-objective"
@@ -737,7 +737,7 @@ export function BacklogWorkArea() {
                 />
               </label>
 
-              <label className="field">
+              <label className="grid gap-1 text-sm font-bold text-muted">
                 <span>Formato</span>
                 <select
                   data-testid="content-backlog-format"
@@ -758,7 +758,7 @@ export function BacklogWorkArea() {
                 </select>
               </label>
 
-              <label className="field">
+              <label className="grid gap-1 text-sm font-bold text-muted">
                 <span>Prioridad</span>
                 <select
                   data-testid="content-backlog-priority"
@@ -779,7 +779,7 @@ export function BacklogWorkArea() {
                 </select>
               </label>
 
-              <label className="field">
+              <label className="grid gap-1 text-sm font-bold text-muted">
                 <span>Estado</span>
                 <select
                   data-testid="content-backlog-status"
@@ -800,7 +800,7 @@ export function BacklogWorkArea() {
                 </select>
               </label>
 
-              <label className="field">
+              <label className="grid gap-1 text-sm font-bold text-muted">
                 <span>Fecha objetivo (opcional YYYY-MM-DD)</span>
                 <input
                   type="text"
@@ -818,7 +818,7 @@ export function BacklogWorkArea() {
               /^\d{4}-\d{2}-\d{2}$/.test(String(form.target_date)) ? (
                 <button
                   type="button"
-                  className="secondary"
+                  className="col-span-full rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                   data-testid="backlog-detail-open-calendar"
                   onClick={() =>
                     openCalendarForTargetDate(String(form.target_date))
@@ -829,7 +829,7 @@ export function BacklogWorkArea() {
               ) : null}
 
               <fieldset
-                className="content-backlog-dependencies"
+                className="col-span-full grid gap-2 rounded-control border border-border p-3"
                 data-testid="content-backlog-dependencies"
               >
                 <legend>Depende de (opcional)</legend>
@@ -841,7 +841,7 @@ export function BacklogWorkArea() {
                     Aún no hay otros temas disponibles.
                   </p>
                 ) : (
-                  <ul className="content-backlog-dep-checklist">
+                  <ul className="m-0 grid list-none gap-2 p-0">
                     {dependencyCandidates.map((candidate) => {
                       const checked = (form.depends_on_item_ids ?? []).includes(
                         candidate.item_id,
@@ -867,7 +867,7 @@ export function BacklogWorkArea() {
                 )}
               </fieldset>
 
-              <fieldset className="content-backlog-derivatives">
+              <fieldset className="col-span-full grid gap-2 rounded-control border border-border p-3">
                 <legend>Notas para derivados de LinkedIn</legend>
                 <p className="note">
                   Son notas de planificación; no generan ni publican posts.
@@ -875,10 +875,10 @@ export function BacklogWorkArea() {
                 {(form.linkedin_derivatives ?? []).map((note, index) => (
                   <div
                     key={index}
-                    className="content-backlog-derivative"
+                    className="grid gap-3 rounded-control border border-border p-3"
                     data-testid={`content-backlog-derivative-${index}`}
                   >
-                    <label className="field">
+                    <label className="grid gap-1 text-sm font-bold text-muted">
                       <span>Audiencia sugerida</span>
                       <input
                         type="text"
@@ -892,7 +892,7 @@ export function BacklogWorkArea() {
                         }
                       />
                     </label>
-                    <label className="field">
+                    <label className="grid gap-1 text-sm font-bold text-muted">
                       <span>Formato sugerido</span>
                       <input
                         type="text"
@@ -906,7 +906,7 @@ export function BacklogWorkArea() {
                         }
                       />
                     </label>
-                    <label className="field">
+                    <label className="grid gap-1 text-sm font-bold text-muted">
                       <span>Notas</span>
                       <textarea
                         data-testid={`content-backlog-derivative-notes-${index}`}
@@ -922,10 +922,10 @@ export function BacklogWorkArea() {
                 ))}
               </fieldset>
 
-              <div className="drawer-actions backlog-primary-actions">
+              <div className="backlog-primary-actions col-span-full flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="secondary"
+                  className="rounded-control border border-border bg-surface-raised px-3 py-2 text-sm font-bold text-muted"
                   data-testid="content-backlog-cancel-edit"
                   onClick={backToList}
                   disabled={saving}
@@ -943,7 +943,7 @@ export function BacklogWorkArea() {
             </form>
           </div>
         ) : (
-          <div className="backlog-detail-placeholder meta">
+          <div className="rounded-panel border border-dashed border-border p-4 text-sm text-muted">
             Selecciona un tema o crea uno para editar la planificación.
           </div>
         )}
