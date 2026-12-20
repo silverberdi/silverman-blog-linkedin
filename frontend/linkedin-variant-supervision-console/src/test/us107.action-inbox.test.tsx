@@ -467,4 +467,28 @@ describe("US-107 item shape", () => {
     });
     expect(items[0].reason).not.toMatch(/^[a-z0-9_]+$/i);
   });
+
+  it("does not emit an alarm without a runnable route and action", () => {
+    const items = buildActionInboxItems({
+      scheduleItems: [
+        baseScheduleItem({ itemId: "blocked", publicationState: "blocked", blocked: true }),
+      ],
+      integrationFailures: [
+        {
+          campaign_id: "campaign-1",
+          variant_id: "variant-1",
+          last_error_code: "linkedin_token_expired",
+        },
+      ],
+      hiddenCriticalCount: 0,
+      observedAtUtc: NOW,
+    });
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.route).toBeTruthy();
+      expect(item.action).toBeTruthy();
+      expect(item.destination.kind).toBeTruthy();
+      expect(item.destination.workArea ?? item.route).toBeTruthy();
+    }
+  });
 });
