@@ -365,6 +365,22 @@ else
 fi
 
 echo "==> Recreating worker container (port 8010)..."
+# Older installations may have been started with `docker run` or a different
+# Compose project and therefore have no Compose labels. Remove only these
+# exact service containers so Compose can adopt the names without touching
+# unrelated stacks or any mounted data volumes.
+for container_name in \
+  silverman-blog-linkedin-worker \
+  silverman-operator-ui \
+  silverman-x-public-assets; do
+  if docker inspect "${container_name}" >/dev/null 2>&1; then
+    compose_project="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "${container_name}" 2>/dev/null || true)"
+    if [[ -z "${compose_project}" ]]; then
+      echo "    adopting legacy container ${container_name}"
+      docker rm -f "${container_name}"
+    fi
+  fi
+done
 docker compose -f silverman-worker.compose.yaml up -d --force-recreate --remove-orphans
 
 echo "==> Container status"
