@@ -27,6 +27,10 @@ from silverman_blog_linkedin.campaign_lifecycle import (
     write_campaign_metadata,
 )
 from silverman_blog_linkedin.deepseek_client import DeepSeekGenerationResult
+from silverman_blog_linkedin.derivative_generation_queue import (
+    DerivativeQueueState,
+    DerivativeQueueStore,
+)
 from silverman_blog_linkedin.linkedin_article_preview import (
     ARTICLE_PREVIEW_AVAILABLE,
     ARTICLE_PREVIEW_INVALID,
@@ -350,6 +354,21 @@ def test_success_writes_four_artifacts(editorial_base: Path):
         assert artifact.is_file()
 
 
+def test_success_records_completed_derivative_queue_items(editorial_base: Path):
+    _blog_published_campaign(editorial_base)
+
+    result = _generate(editorial_base)
+
+    assert result.status == "completed"
+    items = DerivativeQueueStore(
+        editorial_base / ".silverman" / "derivative_queue.json"
+    ).list()
+    assert {item.state for item in items} == {DerivativeQueueState.COMPLETED}
+    assert {item.derivative_kind for item in items} == {
+        f"linkedin:{variant_id}" for variant_id in CANONICAL_VARIANT_IDS
+    }
+
+
 def test_campaign_transitions_to_derivatives_generated(editorial_base: Path):
     _blog_published_campaign(editorial_base)
 
@@ -437,6 +456,11 @@ def test_provider_error_returns_package_generation_failed(editorial_base: Path):
     assert result.status == "failed"
     assert LINKEDIN_PACKAGE_GENERATION_FAILED in result.errors
     assert "deepseek_unavailable" in result.errors
+    items = DerivativeQueueStore(
+        editorial_base / ".silverman" / "derivative_queue.json"
+    ).list()
+    failed = next(item for item in items if item.derivative_kind.endswith("executive-recruiter"))
+    assert failed.state is DerivativeQueueState.RETRYABLE_FAILED
 
 
 def test_empty_content_returns_package_generation_failed(editorial_base: Path):

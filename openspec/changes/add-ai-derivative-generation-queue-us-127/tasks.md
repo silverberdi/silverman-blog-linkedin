@@ -10,9 +10,9 @@
 - [x] Add queue status/list/detail APIs for dashboard, article detail, and management UI.
 - [x] Add provider failure classification for DeepSeek and compatible derivative providers.
 - [x] Add bounded retry/backoff policy for recoverable failures.
-- [ ] Preserve partial LinkedIn/X derivative artifacts and retry only missing/failed units where identity proof exists.
+- [x] Preserve partial LinkedIn/X derivative artifacts and retry only missing/failed units where identity proof exists.
 - [x] Add retry/resume/cancel/acknowledge endpoints with dry-run/commit honesty.
-- [ ] Update LinkedIn package generation to create/update queue state and preserve variant-level partial success.
+- [x] Update LinkedIn package generation to create/update queue state and preserve variant-level partial success.
 - [ ] Update X generation flow to create/update queue state for draft/image derivative work.
 - [ ] Ensure n8n Flow A remains HTTP-only and can observe/trigger queue progress without Execute Command.
 - [ ] Add backend tests for queue state, failure classification, retry policy, partial success, idempotency, non-recoverable failures, no duplicate side effects, and no secret rendering.

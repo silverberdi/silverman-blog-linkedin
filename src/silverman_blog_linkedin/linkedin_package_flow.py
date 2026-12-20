@@ -37,6 +37,13 @@ from silverman_blog_linkedin.deepseek_client import (
     generate_linkedin_draft_content,
 )
 from silverman_blog_linkedin.deepseek_config import DeepSeekSettings, load_deepseek_settings
+from silverman_blog_linkedin.derivative_generation_queue import (
+    DerivativeFailureClass,
+    DerivativeQueueItem,
+    DerivativeQueueState,
+    DerivativeQueueStore,
+    classify_derivative_failure,
+)
 from silverman_blog_linkedin.file_reader import normalize_relative_path
 from silverman_blog_linkedin.linkedin_article_preview import (
     ARTICLE_PREVIEW_AVAILABLE,
@@ -202,6 +209,36 @@ def _generation_failure_errors(provider_error: str | None = None) -> list[str]:
     if provider_error and provider_error != LINKEDIN_PACKAGE_GENERATION_FAILED:
         errors.append(provider_error)
     return errors
+
+
+def _queue_variant(
+    base_path: Path,
+    *,
+    campaign_id: str,
+    variant_id: str,
+    state: DerivativeQueueState,
+    artifact_id: str,
+    failure_class: DerivativeFailureClass | None = None,
+    attempts: int = 0,
+    diagnostics: str | None = None,
+) -> None:
+    """Persist one LinkedIn derivative unit without coupling queue failure to publishing."""
+
+    DerivativeQueueStore(
+        base_path / ".silverman" / "derivative_queue.json"
+    ).upsert(
+        DerivativeQueueItem(
+            queue_id=f"linkedin:{campaign_id}:{variant_id}",
+            article_id=campaign_id,
+            campaign_id=campaign_id,
+            derivative_kind=f"linkedin:{variant_id}",
+            artifact_id=artifact_id,
+            state=state,
+            failure_class=failure_class,
+            attempts=attempts,
+            diagnostics=diagnostics,
+        )
+    )
 
 
 def _prepare_variant_bytes(content: str) -> bytes:
@@ -753,6 +790,14 @@ def generate_linkedin_package(
     missing_variant_ids = [
         variant_id for variant_id in variant_ids if variant_id not in recovered_by_variant
     ]
+    for variant_id in missing_variant_ids:
+        _queue_variant(
+            base_path,
+            campaign_id=resolved_campaign_id,
+            variant_id=variant_id,
+            state=DerivativeQueueState.PENDING,
+            artifact_id=_artifact_relative_path(resolved_campaign_id, variant_id),
+        )
     deepseek_settings: DeepSeekSettings | None = None
     if missing_variant_ids:
         deepseek_load = load_deepseek_settings(environ)
@@ -803,7 +848,22 @@ def generate_linkedin_package(
 
     for variant_id in variant_ids:
         if variant_id in recovered_by_variant:
+            _queue_variant(
+                base_path,
+                campaign_id=resolved_campaign_id,
+                variant_id=variant_id,
+                state=DerivativeQueueState.COMPLETED,
+                artifact_id=recovered_by_variant[variant_id]["artifact_relative_path"],
+            )
             continue
+        queue_artifact_id = _artifact_relative_path(resolved_campaign_id, variant_id)
+        _queue_variant(
+            base_path,
+            campaign_id=resolved_campaign_id,
+            variant_id=variant_id,
+            state=DerivativeQueueState.RUNNING,
+            artifact_id=queue_artifact_id,
+        )
         assert deepseek_settings is not None
         content, gen_error = _generate_variant_content(
             markdown_content=markdown_content,
@@ -814,6 +874,26 @@ def generate_linkedin_package(
             generate_content=content_generator,
         )
         if gen_error:
+            failure_class = classify_derivative_failure(gen_error, gen_error)
+            _queue_variant(
+                base_path,
+                campaign_id=resolved_campaign_id,
+                variant_id=variant_id,
+                state=(
+                    DerivativeQueueState.RETRYABLE_FAILED
+                    if failure_class in {
+                        DerivativeFailureClass.EMPTY_RESPONSE,
+                        DerivativeFailureClass.TIMEOUT,
+                        DerivativeFailureClass.UNAVAILABLE,
+                        DerivativeFailureClass.RATE_LIMIT,
+                    }
+                    else DerivativeQueueState.FAILED
+                ),
+                artifact_id=queue_artifact_id,
+                failure_class=failure_class,
+                attempts=1,
+                diagnostics=gen_error,
+            )
             return _failed_result(
                 campaign=working_campaign,
                 errors=_generation_failure_errors(gen_error),
@@ -834,10 +914,27 @@ def generate_linkedin_package(
             content=content,
         )
         if write_error:
+            _queue_variant(
+                base_path,
+                campaign_id=resolved_campaign_id,
+                variant_id=variant_id,
+                state=DerivativeQueueState.FAILED,
+                artifact_id=queue_artifact_id,
+                failure_class=DerivativeFailureClass.UNKNOWN,
+                attempts=1,
+                diagnostics=write_error,
+            )
             return _failed_result(campaign=working_campaign, errors=[write_error])
 
         assert artifact_relative is not None
         assert derivative_hash is not None
+        _queue_variant(
+            base_path,
+            campaign_id=resolved_campaign_id,
+            variant_id=variant_id,
+            state=DerivativeQueueState.COMPLETED,
+            artifact_id=artifact_relative,
+        )
         generated_entries.append(
             _variant_metadata_entry(
                 variant_id=variant_id,
