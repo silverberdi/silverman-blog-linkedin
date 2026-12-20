@@ -28,6 +28,8 @@ const retiredPageSelectors = [
   /^\.calendar-edge-control\s*\{/m,
   /^\.articulos-[a-z-]+\s*\{/m,
   /^\.sistema-[a-z-]+\s*\{/m,
+  /^\.recovery-label\s*\{/m,
+  /^\.recovery-inspect-fields\s*\{/m,
 ];
 const staleSelectors = retiredPageSelectors.filter((pattern) => pattern.test(css));
 
