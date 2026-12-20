@@ -64,6 +64,12 @@ export interface ActionInboxItem {
   observedAt: string | null;
   nextStep: string;
   destination: ActionInboxDestination;
+  /** US-122 normalized alarm metadata for rendering, routing and audit. */
+  evidence?: string;
+  affectedEntity?: string;
+  channel?: "blog" | "linkedin" | "x" | "system";
+  route?: string;
+  action?: string;
 }
 
 export interface CalendarGapDayInput {
@@ -263,7 +269,22 @@ export function buildActionInboxItems(
       return;
     }
     seen.add(item.id);
-    items.push(item);
+    const destination = item.destination;
+    const channel = destination.kind.includes("linkedin")
+      ? "linkedin"
+      : destination.kind === "publication"
+        ? "system"
+        : destination.kind === "articulos"
+          ? "blog"
+          : "system";
+    items.push({
+      ...item,
+      evidence: item.evidence ?? item.reason,
+      affectedEntity: item.affectedEntity ?? item.entityLabel,
+      channel: item.channel ?? channel,
+      route: item.route ?? destination.workArea ?? "inicio",
+      action: item.action ?? item.nextStep,
+    });
   }
 
   // 1) Critical failures (schedule + integration)
