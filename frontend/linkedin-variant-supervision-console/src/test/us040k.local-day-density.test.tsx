@@ -628,7 +628,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
     await waitFor(() => {
       expect(screen.getByTestId("reopen-panel")).toBeInTheDocument();
     });
-    const datetime = screen.getByLabelText(/New scheduled time/i);
+    const datetime = screen.getByLabelText(/Nueva fecha y hora/i);
     await user.clear(datetime);
     await user.type(datetime, `${fullDay}T12:00:00`);
     await user.click(screen.getByTestId("reopen-submit"));
