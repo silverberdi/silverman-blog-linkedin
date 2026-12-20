@@ -95,4 +95,4 @@
 - [ ] Add responsive visual tests/screenshots for all migrated surfaces.
 - [ ] Add checks for clipped text, overlap, horizontal overflow, unreadable hover/selected states, and unexplained blank first-viewport regions.
 - [x] Add CSS debt audit gate for migrated surfaces.
-- [ ] Document how future OpenSpec UI changes must provide visual QA evidence.
+- [x] Document how future OpenSpec UI changes must provide visual QA evidence.
