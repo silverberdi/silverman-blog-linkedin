@@ -786,21 +786,10 @@ summary:focus-visible,
   box-shadow: 0 0 0 1px var(--accent, #6ea8fe);
 }
 
-.recovery-label {
-  font-weight: 600;
-  color: var(--warn, #e0a800);
-}
-
 .recovery-detail {
   margin-top: 1rem;
   padding-top: 0.85rem;
   border-top: 1px solid var(--line);
-}
-
-.recovery-inspect-fields {
-  display: grid;
-  gap: 0.45rem 1rem;
-  margin: 0.5rem 0 0.85rem;
 }
 
 .recovery-inspect-fields dt {
