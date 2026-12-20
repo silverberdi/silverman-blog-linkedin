@@ -3,21 +3,19 @@
 Production deployment is owned by `.github/workflows/deploy-production.yml`.
 Every push to `main` queues one serialized deployment; `workflow_dispatch` is
 available for an explicit redeploy of the checked-in revision. The workflow
-syncs the repository to the Ubuntu deployment directory over SSH, runs the
-existing `deploy-worker.sh`, rebuilds/recreates the worker and separated
-Authority Manager UI, and runs `verify-worker-deploy.sh` against the configured
-worker URL.
+runs on a dedicated self-hosted runner installed on the production Ubuntu host,
+then executes the existing `deploy-worker.sh` locally. This is the same model
+used by the other products: Docker, volumes, `.env`, editorial checkout and
+OAuth files never leave the production host.
 
-The GitHub Actions `production` environment must contain these secrets:
+The runner must be registered for this repository with all of these labels:
 
-| Secret | Purpose |
-|---|---|
-| `PRODUCTION_SSH_PRIVATE_KEY` | SSH private key for the deploy user |
-| `PRODUCTION_KNOWN_HOSTS` | Pinned `known_hosts` entry for the production host |
-| `PRODUCTION_HOST` | Production host name or address |
-| `PRODUCTION_USER` | SSH user, normally `silverman` |
-| `PRODUCTION_DEPLOY_DIR` | Deployment directory, normally `/home/silverman/silverman-blog-linkedin-worker` |
-| `PRODUCTION_WORKER_BASE_URL` | Worker health URL, normally `http://127.0.0.1:8010` from the server |
+`self-hosted`, `linux`, `x64`, `silverman-blog-linkedin-prod`
+
+The runner service account needs access to Docker and write access to
+`/home/silverman/silverman-blog-linkedin-worker` (normally the `silverman`
+account). The directory must already contain the server-local `.env`, data,
+public blog checkout and secrets. No GitHub SSH secrets are required.
 
 The production `.env`, editorial data, public blog checkout, OAuth files, and
 other runtime secrets stay on the server. The workflow deliberately excludes
@@ -26,4 +24,6 @@ public blog checkout is absent; it does not create or guess production secrets.
 
 After this workflow is enabled, deploys must be made by merging to `main` or by
 running the workflow manually. Do not run `deploy-worker.sh` from a developer
-machine as a production deployment.
+machine as a production deployment. The one-time infrastructure step is
+installing/registering the runner on the production host; after that, GitHub
+Actions is the only deployment path.
