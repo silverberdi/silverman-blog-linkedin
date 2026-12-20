@@ -590,6 +590,11 @@ def test_recovers_valid_partial_process_now_orphan_artifact(editorial_base: Path
     assert set(metadata_by_variant) == set(CANONICAL_VARIANT_IDS)
     assert metadata_by_variant["engineering-leadership"]["model"] == "deepseek-recovered"
     assert recovered.read_text(encoding="utf-8").startswith("Recovered leadership draft.")
+    queue_items = DerivativeQueueStore(
+        editorial_base / ".silverman" / "derivative_queue.json"
+    ).list()
+    assert len(queue_items) == len(CANONICAL_VARIANT_IDS)
+    assert all(item.state is DerivativeQueueState.COMPLETED for item in queue_items)
 
 
 def test_invalid_variant_fails(editorial_base: Path):
