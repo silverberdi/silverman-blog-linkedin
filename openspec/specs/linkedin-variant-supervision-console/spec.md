@@ -3,7 +3,9 @@
 ## Purpose
 
 Operator-facing console for Flow A LinkedIn variants (BL-015 / US-038–US-040 Stories 1–3 + US-040A–US-040F historical context; BL-032 / US-083 control-center foundation for honest status and action availability): authenticated `GET /flow-a/linkedin-variants/pending-supervision` for pending-supervision detail; authenticated `GET /flow-a/schedule-visibility` for blog + LinkedIn calendar placement; shared ScheduleEditor mutations (US-017 defer + editorial-calendar schedule-update); exclusive separated React + TypeScript + Vite operator UI (BL-034 / US-093 + US-096; former worker-embedded console URLs fail closed) with calendar-first Week (default) and Month (secondary) operator views, EventModal + toasts (US-040H), operator-local primary clock and local-day Week/Month placement (US-040I), shared filters, dark responsive UX, typed injectable-auth API client with explicit session states and `canMutate` gating, shared normalized frontend model, and secrets-safe frontend source and built assets. US-040G supersedes list-as-first-class operator chrome for future UX while preserving US-040A–US-040F historical requirements except where explicitly superseded. Google (OIDC) identity and email allowlist on the separated LAN UI are activated under BL-035 / US-097; public URL hosting / Cloudflare Tunnel front-only exposure remains deferred to US-099; LinkedIn API publish-now from the console (US-086), cancel-queued (US-085), and postpone/reschedule redesign (US-084) remain out of scope for US-083. BL-015 is closed as pre-send supervision; successor control-center work continues under BL-032.
+
 ## Requirements
+
 ### Requirement: Operator-facing pending LinkedIn variant supervision view
 
 The system SHALL provide an operator-facing console surface for Flow A LinkedIn variants that are in the optional supervision window (`publish_state` is `pending`) so a content operator can supervise scheduled publication without inspecting raw mount files.
@@ -5334,3 +5336,36 @@ The action MUST be available only to sessions with mutation permission. Read-onl
 - **WHEN** the worker cannot produce or apply a full feasible repair plan
 - **THEN** the console shows what happened, why it matters, and what to do next
 - **AND** it does not claim the campaign was repaired or that LinkedIn was published
+
+### Requirement: DeepSeek suggestion preview is bounded and non-mutating
+
+The console SHALL provide an authenticated operator-triggered suggestion preview that uses only explicit alarm evidence and metric source states. The preview MUST NOT mutate content, schedules, provider state, or publication state.
+
+#### Scenario: Operator requests a suggestion
+
+- **GIVEN** an actionable alarm with evidence and a supported safe action
+- **WHEN** the operator selects the DeepSeek suggestion action
+- **THEN** the worker receives only the bounded evidence payload and the guarded prompt
+- **AND** the console labels the result as a suggestion with provider/model/source metadata
+- **AND** no content, schedule, provider, or publication state changes
+
+#### Scenario: Operator applies a suggestion
+
+- **GIVEN** a visible suggestion and its explicit confirmation control
+- **WHEN** the operator confirms the existing safe action
+- **THEN** the console invokes that safe action through its existing guardrails
+- **AND** the action result is refreshed in Action Inbox and the destination work area
+
+#### Scenario: DeepSeek cannot support the preview
+
+- **GIVEN** missing configuration, unavailable provider, invalid evidence, or a rate limit
+- **WHEN** the operator requests a suggestion
+- **THEN** the UI shows a Spanish unavailable/manual fallback state
+- **AND** no mutation is attempted
+
+#### Scenario: Scheduled content is not performance evidence
+
+- **GIVEN** the evidence includes scheduled or pending records without provider/manual measurement
+- **WHEN** the prompt is built
+- **THEN** those records are included only as planning context
+- **AND** the output is prevented from claiming reach, impressions, engagement, follower growth, or effectiveness.
