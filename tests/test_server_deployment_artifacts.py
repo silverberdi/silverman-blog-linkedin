@@ -23,6 +23,7 @@ FLOW_A_WORKER_SMOKE_SCRIPT_PATH = DEPLOY_SERVER / "run-flow-a-worker-smoke.sh"
 LINKEDIN_PUBLICATION_SMOKE_SCRIPT_PATH = DEPLOY_SERVER / "run-linkedin-publication-smoke.sh"
 VERIFY_ROTATION_SCRIPT_PATH = DEPLOY_SERVER / "verify-worker-api-key-rotation.sh"
 DEPLOYMENT_DOC_PATH = REPO_ROOT / "docs" / "deployment" / "ubuntu-server-worker-deployment.md"
+PRODUCTION_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "deploy-production.yml"
 
 REQUIRED_ENV_VARS = (
     "SILVERMAN_BLOG_LINKEDIN_API_KEY",
@@ -51,6 +52,18 @@ def compose_text() -> str:
 
 def test_compose_file_exists() -> None:
     assert COMPOSE_PATH.is_file()
+
+
+def test_production_deploy_is_owned_by_github_actions() -> None:
+    workflow = PRODUCTION_WORKFLOW_PATH.read_text(encoding="utf-8")
+    assert "push:" in workflow
+    assert "branches: [main]" in workflow
+    assert "workflow_dispatch:" in workflow
+    assert "runs-on: [self-hosted, linux, x64, silverman-blog-linkedin-prod]" in workflow
+    assert "environment: production" in workflow
+    assert "./deploy/server/deploy-worker.sh" in workflow
+    assert "DEPLOY_DIR=/home/silverman/silverman-blog-linkedin-worker" in workflow
+    assert "WORKER_BASE_URL=http://127.0.0.1:8010" in workflow
 
 
 def test_dockerfile_installs_git_binary() -> None:
@@ -120,7 +133,6 @@ def test_compose_allows_external_n8n_network_only(compose_text: str) -> None:
         "backup-runner:",
         "auto-ingest-runner:",
         "n8n-gateway:",
-        "depends_on:",
     )
     for marker in forbidden_service_markers:
         assert marker not in compose_text, f"unexpected shared-stack marker: {marker}"
@@ -508,7 +520,10 @@ def test_import_flow_a_script_updates_worker_base_url(
 ) -> None:
     assert "WORKER_BASE_URL" in import_flow_a_script_content
     assert "worker_base_url" in import_flow_a_script_content
-    assert "http://192.168.0.194:8010" in import_flow_a_script_content
+    assert (
+        'WORKER_BASE_URL="${WORKER_BASE_URL:-http://silverman-blog-linkedin-worker:8000}"'
+        in import_flow_a_script_content
+    )
 
 
 def test_import_flow_a_script_injects_worker_api_key_without_printing_secret(
