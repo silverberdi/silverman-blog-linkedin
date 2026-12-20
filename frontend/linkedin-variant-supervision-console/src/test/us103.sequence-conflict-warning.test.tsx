@@ -202,9 +202,9 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
       expect(screen.getByTestId("event-modal")).toBeInTheDocument();
     });
     const banner = screen.getByTestId("event-modal-sequence-conflict");
-    expect(banner).toHaveTextContent(/Sequence block/i);
-    expect(banner).toHaveTextContent(/campaign sequence/i);
-    expect(banner).toHaveTextContent(/not Publicada en LinkedIn|not Live on LinkedIn/i);
+    expect(banner).toHaveTextContent(/Bloqueo de secuencia/i);
+    expect(banner).toHaveTextContent(/orden de campaña/i);
+    expect(banner).toHaveTextContent(/no significa que ya esté en vivo/i);
     expect(banner.textContent).not.toMatch(
       /is Publicada en LinkedIn|already live on LinkedIn|LinkedIn API published/i,
     );
@@ -365,8 +365,8 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     expect(
       within(bothChip).getByTestId("cadence-conflict-indicator"),
     ).toBeInTheDocument();
-    expect(seqChip.className).not.toContain("week-event-chip-failed");
-    expect(failedChip.className).toContain("week-event-chip-failed");
+    expect(seqChip.className).not.toContain("silverman-fc-event-tone-danger");
+    expect(failedChip).toHaveAttribute("data-risk", "failed");
     expect(
       within(failedChip).queryByTestId("sequence-conflict-indicator"),
     ).toBeNull();
@@ -426,7 +426,7 @@ describe("US-103 Week / Month / EventModal sequence warning", () => {
     });
     const banner = screen.getByTestId("event-modal-sequence-conflict");
     expect(banner).toBeVisible();
-    expect(banner).toHaveTextContent(/does not bypass sequence/i);
+    expect(banner).toHaveTextContent(/no salta la secuencia/i);
     expect(screen.getByTestId("event-modal-sequence-next-steps")).toBeInTheDocument();
   });
 });
