@@ -24,8 +24,8 @@
 - [x] Add queue detail drawer/modal with Spanish operator copy, diagnostics disclosure, and functional actions.
 - [x] Show article-level derivative queue state separately from blog, LinkedIn scheduled/published, and X scheduled/published state.
 - [x] Route dashboard alarm/priority actions to exact queue items instead of generic/blank destinations.
-- [ ] Preserve responsive behavior for desktop/mobile and avoid adding legacy CSS debt on migrated dashboard/article surfaces.
-- [ ] Add frontend tests for queue visibility, routing, retry/resume/cancel/acknowledge, article detail, Spanish copy, diagnostics, mobile layout, and no broken links.
+- [x] Preserve responsive behavior for desktop/mobile and avoid adding legacy CSS debt on migrated dashboard/article surfaces.
+- [x] Add frontend tests for queue visibility, routing, retry/resume/cancel/acknowledge, article detail, Spanish copy, diagnostics, mobile layout, and no broken links.
 
 ## 4. Validation / Deploy
 
