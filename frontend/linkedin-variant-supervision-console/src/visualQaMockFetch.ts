@@ -48,6 +48,8 @@ const scheduleItems = [
   },
 ];
 
+const visualQaEmpty = import.meta.env.VITE_VISUAL_QA_EMPTY === "true";
+
 export function visualQaFetch(input: RequestInfo | URL): Promise<Response> {
   const url = String(input);
   if (url.includes("pending-supervision")) {
@@ -74,7 +76,7 @@ export function visualQaFetch(input: RequestInfo | URL): Promise<Response> {
         from_utc: "2026-12-01T00:00:00Z",
         to_utc: "2026-12-31T23:59:59Z",
         linkedin_publication_enabled: true,
-        items: scheduleItems,
+        items: visualQaEmpty ? [] : scheduleItems,
         issues: [],
       }),
     );

@@ -37,7 +37,7 @@
 - [x] Replace passive/duplicated lists with prioritized action and trend components.
 - [x] Add open-source charts/progress visuals for coverage/activity.
 - [x] Add focused blocked/data-rich dashboard test fixture.
-- [ ] Add healthy and empty dashboard fixtures plus visual walkthrough screenshots.
+- [x] Add healthy and empty dashboard fixtures plus visual walkthrough screenshots.
 - [x] Remove migrated dashboard dependency on legacy layout CSS at component level.
 - [x] Apply deployed layout hotfix so dashboard panels use stable Tailwind min-width/overflow constraints and cannot collapse into orphan columns.
 
