@@ -196,8 +196,8 @@ export function ArticulosWorkArea() {
 
   const detailClass =
     mobileShowDetail && selected
-      ? "articulos-detail articulos-detail-visible min-w-0"
-      : "articulos-detail min-w-0";
+      ? "articulos-detail block min-w-0"
+      : "articulos-detail hidden min-w-0 xl:block";
 
   return (
     <section
@@ -358,7 +358,7 @@ export function ArticulosWorkArea() {
 
       {articleNotFoundId ? (
         <div
-          className="articulos-not-found"
+          className="articulos-not-found rounded-panel border border-border bg-surface p-4 text-sm text-muted"
           data-testid="articulos-not-found"
           role="status"
         >
@@ -372,7 +372,7 @@ export function ArticulosWorkArea() {
         <div
           className={
             mobileShowDetail && selected
-              ? "articulos-list articulos-list-hidden-mobile"
+              ? "articulos-list hidden xl:block"
               : "articulos-list"
           }
           data-testid="articulos-list"

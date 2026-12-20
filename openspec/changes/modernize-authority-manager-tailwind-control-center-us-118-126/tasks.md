@@ -75,7 +75,7 @@
 - [x] Compact Markdown upload into modal/drawer/stepper while preserving US-113 behavior.
 - [x] Add concise upload validation/result/error messages and pipeline actions.
 - [x] Show Blog/LinkedIn/X distribution status distinctly.
-- [ ] Remove migrated article/upload legacy CSS.
+- [x] Remove migrated article/upload legacy CSS.
 
 ## 9. US-125 — Borradores IA, Reserva, Sistema
 
