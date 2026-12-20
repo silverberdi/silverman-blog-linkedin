@@ -187,16 +187,16 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     });
     const banner = screen.getByTestId("event-modal-cadence-conflict");
     expect(banner).toHaveTextContent(/Cadence conflict/i);
-    expect(banner).toHaveTextContent(/72 hours/i);
-    expect(banner).toHaveTextContent(/not density-full/i);
+    expect(banner).toHaveTextContent(/72 horas/i);
+    expect(banner).toHaveTextContent(/Esto no significa día lleno/i);
     expect(banner.textContent).not.toMatch(
       /is Publicada en LinkedIn|already live on LinkedIn/i,
     );
     expect(screen.getByTestId("event-modal-cadence-earliest")).toHaveTextContent(
-      /Earliest feasible time/i,
+      /Hora factible más cercana/i,
     );
     expect(screen.getByTestId("event-modal-cadence-earliest")).toHaveTextContent(
-      /Postpone/i,
+      /Aplazar/i,
     );
   });
 
@@ -283,7 +283,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
       within(conflictChip).getByTestId("cadence-conflict-indicator"),
     ).toBeInTheDocument();
     expect(conflictChip.className).not.toContain("week-event-chip-failed");
-    expect(failedChip.className).toContain("week-event-chip-failed");
+    expect(failedChip).toHaveAttribute("data-risk", "failed");
     expect(
       within(failedChip).queryByTestId("cadence-conflict-indicator"),
     ).toBeNull();
@@ -347,7 +347,7 @@ describe("US-087 Week / Month / EventModal cadence warning", () => {
     });
     expect(screen.getByTestId("event-modal-cadence-conflict")).toBeVisible();
     expect(screen.getByTestId("event-modal-cadence-earliest")).toHaveTextContent(
-      /replan/i,
+      /replanificar/i,
     );
     // Does not claim US-089 is a working control.
     expect(screen.getByTestId("event-modal-cadence-conflict").textContent).not.toMatch(
