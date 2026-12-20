@@ -6,10 +6,10 @@
 
 ## 2. Backend
 
-- [ ] Define derivative queue item model/state vocabulary and persistence.
-- [ ] Add queue status/list/detail APIs for dashboard, article detail, and management UI.
-- [ ] Add provider failure classification for DeepSeek and compatible derivative providers.
-- [ ] Add bounded retry/backoff policy for recoverable failures.
+- [x] Define derivative queue item model/state vocabulary and persistence.
+- [x] Add queue status/list/detail APIs for dashboard, article detail, and management UI.
+- [x] Add provider failure classification for DeepSeek and compatible derivative providers.
+- [x] Add bounded retry/backoff policy for recoverable failures.
 - [ ] Preserve partial LinkedIn/X derivative artifacts and retry only missing/failed units where identity proof exists.
 - [ ] Add retry/resume/cancel/acknowledge endpoints with dry-run/commit honesty.
 - [ ] Update LinkedIn package generation to create/update queue state and preserve variant-level partial success.

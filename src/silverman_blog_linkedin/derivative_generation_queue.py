@@ -76,6 +76,23 @@ class DerivativeQueueItem:
     def can_retry(self) -> bool:
         return self.attempts < self.max_attempts and self.failure_class in RECOVERABLE_FAILURES
 
+    def to_dict(self) -> dict[str, object]:
+        """Return the stable JSON contract used by operator-facing APIs."""
+
+        return {
+            "queue_id": self.queue_id,
+            "article_id": self.article_id,
+            "campaign_id": self.campaign_id,
+            "derivative_kind": self.derivative_kind,
+            "artifact_id": self.artifact_id,
+            "state": self.state.value,
+            "failure_class": self.failure_class.value if self.failure_class else None,
+            "attempts": self.attempts,
+            "max_attempts": self.max_attempts,
+            "next_retry_at_utc": self.next_retry_at_utc,
+            "diagnostics": self.diagnostics,
+        }
+
 
 def classify_derivative_failure(error_code: str | None, message: str | None = None) -> DerivativeFailureClass:
     """Map provider/runtime signals to a stable operator-facing class."""
@@ -141,19 +158,7 @@ class DerivativeQueueStore:
         temp = self.path.with_suffix(self.path.suffix + ".tmp")
         temp.write_text(
             json.dumps(
-                {"items": [entry.__dict__ if hasattr(entry, "__dict__") else {
-                    "queue_id": entry.queue_id,
-                    "article_id": entry.article_id,
-                    "campaign_id": entry.campaign_id,
-                    "derivative_kind": entry.derivative_kind,
-                    "artifact_id": entry.artifact_id,
-                    "state": entry.state.value,
-                    "failure_class": entry.failure_class.value if entry.failure_class else None,
-                    "attempts": entry.attempts,
-                    "max_attempts": entry.max_attempts,
-                    "next_retry_at_utc": entry.next_retry_at_utc,
-                    "diagnostics": entry.diagnostics,
-                } for entry in items.values()]},
+                {"items": [entry.to_dict() for entry in items.values()]},
                 indent=2,
                 sort_keys=True,
             )
