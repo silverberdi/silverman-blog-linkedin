@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider, ReadOnlyBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
-import { clickHeaderSecondary } from "./headerTools";
 
 const DEFAULT_SETTINGS = {
   settings_id: "default",
@@ -118,11 +117,8 @@ describe("US-076 Gap settings modal", () => {
     const client = createAppClient();
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
-    });
-
-    await clickHeaderSecondary(user, "header-gap-settings-btn");
+    await user.click(screen.getByTestId("nav-sistema"));
+    await user.click(screen.getByTestId("header-gap-settings-btn"));
 
     const modal = await screen.findByTestId("gap-settings-modal");
     expect(
@@ -168,7 +164,8 @@ describe("US-076 Gap settings modal", () => {
     });
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await clickHeaderSecondary(user, "header-gap-settings-btn");
+    await user.click(screen.getByTestId("nav-sistema"));
+    await user.click(screen.getByTestId("header-gap-settings-btn"));
     const modal = await screen.findByTestId("gap-settings-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("gap-settings-form")).toBeInTheDocument();
@@ -193,7 +190,8 @@ describe("US-076 Gap settings modal", () => {
     const client = createAppClient({ readonly: true });
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await clickHeaderSecondary(user, "header-gap-settings-btn");
+    await user.click(screen.getByTestId("nav-sistema"));
+    await user.click(screen.getByTestId("header-gap-settings-btn"));
     const modal = await screen.findByTestId("gap-settings-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("gap-settings-form")).toBeInTheDocument();
