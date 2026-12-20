@@ -271,6 +271,29 @@ export function SistemaWorkArea() {
         </Button>
       </header>
 
+      <details
+        className="rounded-panel border border-border bg-surface p-4"
+        data-testid="sistema-diagnostics"
+      >
+        <summary className="cursor-pointer text-sm font-black text-ink">
+          Diagnóstico técnico y alcance de la consola
+        </summary>
+        <div className="mt-3 grid gap-2 text-sm text-muted sm:grid-cols-3">
+          <p>
+            <strong className="text-ink">LinkedIn OAuth:</strong>{" "}
+            {loadError ? "error reportado" : oauthStatus ? "respuesta recibida" : "sin respuesta"}
+          </p>
+          <p>
+            <strong className="text-ink">X / Buffer:</strong>{" "}
+            {xLoadError ? "error reportado" : xHealth ? "respuesta recibida" : "sin respuesta"}
+          </p>
+          <p>
+            <strong className="text-ink">Seguridad:</strong> las respuestas sensibles se
+            descartan y nunca se muestran en la interfaz.
+          </p>
+        </div>
+      </details>
+
       <section
         className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
         aria-label="Resumen de sistema"
