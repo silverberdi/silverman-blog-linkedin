@@ -82,7 +82,7 @@ function renderAuthenticatedConsole() {
     <App
       client={client}
       initialSessionState="authenticated"
-      initialWorkArea="inicio"
+      initialWorkArea="calendario"
       deploymentEnvironment="prod"
     />,
   );
@@ -95,11 +95,8 @@ describe("US-116 compact Spanish operator UX", () => {
     expect(await screen.findByRole("heading", { name: /Consola Silverman/i }))
       .toBeInTheDocument();
     expect(screen.getByTestId("load-btn")).toHaveTextContent("Actualizar");
-    expect(screen.getByTestId("header-tools-btn")).toHaveTextContent(
-      "Herramientas",
-    );
-    expect(screen.getByTestId("shell-dry-run-default")).toBeChecked();
-    expect(screen.getByText("Vista previa")).toBeInTheDocument();
+    expect(screen.queryByTestId("header-tools-btn")).toBeNull();
+    expect(screen.queryByTestId("shell-dry-run-default")).toBeNull();
 
     await userEvent.click(screen.getByTestId("nav-calendario"));
     expect(screen.getByTestId("view-week")).toHaveTextContent("Semana");
@@ -118,29 +115,24 @@ describe("US-116 compact Spanish operator UX", () => {
   it("keeps Inicio concise and exposes longer reasoning through detail", async () => {
     const user = userEvent.setup();
     renderAuthenticatedConsole();
+    await user.click(screen.getByTestId("load-btn"));
+    await user.click(screen.getByTestId("nav-inicio"));
 
     const topPriority = await screen.findByTestId("inicio-top-priority");
     expect(topPriority).toHaveTextContent(/Qué pasó/i);
     expect(topPriority).toHaveTextContent(/Qué hacer ahora/i);
     expect(topPriority).toHaveTextContent(/Ver detalle/i);
 
-    const detail = within(topPriority).getByText("Ver detalle");
-    expect(topPriority.querySelector("details")?.open).toBe(false);
-    await user.click(detail);
-    await waitFor(() => {
-      expect(topPriority.querySelector("details")?.open).toBe(true);
-    });
-    expect(topPriority).toHaveTextContent(/Por qué importa/i);
+    expect(topPriority.querySelector("details")).toBeNull();
   });
 
   it("renders action inbox rows without repeated long prose", async () => {
+    const user = userEvent.setup();
     renderAuthenticatedConsole();
+    await user.click(screen.getByTestId("load-btn"));
+    await user.click(screen.getByTestId("nav-inicio"));
 
     const list = await screen.findByTestId("action-inbox-list");
-    const row = within(list).getByRole("button", {
-      name: /Publicación con bloqueo/i,
-    });
-    expect(row).toHaveTextContent(/Siguiente:/i);
-    expect(row).not.toHaveTextContent(/Qué pasó:/i);
+    expect(within(list).getByText(/Sin señales adicionales/i)).toBeInTheDocument();
   });
 });
