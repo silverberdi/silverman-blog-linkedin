@@ -384,6 +384,9 @@ describe("US-110 LinkedIn Health panel", () => {
     renderAuthed({ initialWorkArea: "sistema" });
     expect(await screen.findByTestId("linkedin-health-panel")).toBeInTheDocument();
     expect(screen.getByTestId("work-area-sistema")).toBeInTheDocument();
+    expect(screen.getByTestId("sistema-diagnostics")).toHaveTextContent(
+      /respuestas sensibles se descartan/i,
+    );
     expect(screen.queryByText(/Alcance profundo en US-109 \/ US-110/i)).not.toBeInTheDocument();
     expect(screen.getByTestId("recovery-center-panel")).toBeInTheDocument();
   });

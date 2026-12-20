@@ -81,7 +81,7 @@
 
 - [x] Rebuild Borradores IA as a purposeful draft workflow.
 - [x] Rebuild Reserva as editorial inventory/backlog planning, not a duplicate schedule page.
-- [ ] Rebuild Sistema as health/config/diagnostic control surface.
+- [x] Rebuild Sistema as health/config/diagnostic control surface.
 - [x] Add interim layout stabilization for Reserva and Sistema to prevent panel collapse while full US-125 rebuild remains pending.
 - [x] Migrate Sistema summary, LinkedIn Health, X Health, and Recovery Center primary structures to shared Tailwind `Panel`, `MetricTile`, `Badge`, and `Button` primitives.
 - [x] Add Recovery Center empty-state refresh fallback and update focused tests so Action Inbox / Artículos Recovery links land on functional Sistema detail.
