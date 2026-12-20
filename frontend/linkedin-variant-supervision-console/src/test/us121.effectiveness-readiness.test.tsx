@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { EffectivenessReadinessPanel } from "../components/EffectivenessReadinessPanel";
 import {
@@ -30,6 +31,21 @@ describe("US-121 evidence-backed effectiveness readiness", () => {
     expect(screen.getByText("Agenda ≠ desempeño")).toBeInTheDocument();
     expect(screen.getAllByText("Sin permiso").length).toBeGreaterThan(0);
     expect(screen.getAllByText("No disponible por API").length).toBeGreaterThan(0);
+  });
+
+  it("lets the operator scope evidence to an explicit reporting period", async () => {
+    const user = userEvent.setup();
+    render(<EffectivenessReadinessPanel />);
+    expect(screen.getByTestId("effectiveness-period-label")).toHaveTextContent(
+      "Periodo no seleccionado",
+    );
+    await user.type(screen.getByTestId("effectiveness-period"), "2026-12");
+    expect(screen.getByTestId("effectiveness-period-label")).toHaveTextContent(
+      /diciembre de 2026/i,
+    );
+    expect(screen.getByTestId("effectiveness-period-label")).toHaveTextContent(
+      /Carga manual disponible/i,
+    );
   });
 
   it("rejects copy that treats scheduled work as performance evidence", () => {

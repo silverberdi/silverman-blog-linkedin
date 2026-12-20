@@ -46,7 +46,7 @@
 - [x] Implement evidence-backed metric source states for Blog, LinkedIn, and X.
 - [x] Ensure scheduled/pending content is excluded from performance metrics at dashboard copy/model level.
 - [x] Add unavailable/manual/API-limited states.
-- [ ] Add period labels and manual/import workflow.
+- [x] Add period labels and manual/import workflow.
 - [ ] Add DeepSeek prompt safeguards for metric-derived suggestions.
 - [x] Add tests for no invented reach/followers/engagement/effectiveness from schedule data.
 
