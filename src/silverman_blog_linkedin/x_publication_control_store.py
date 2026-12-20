@@ -141,7 +141,6 @@ class PostgresXPublicationControlStore:
                     (CONTROL_ID, bool(document["enabled"]), document.get("updated_at_utc") or utc_now_iso(),
                      str(document.get("updated_by") or "operator"), document.get("reason"), next_version),
                 )
-            conn.commit()
             return []
         except Exception:
             return [STORE_UNAVAILABLE]
