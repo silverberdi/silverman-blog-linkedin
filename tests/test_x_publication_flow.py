@@ -290,6 +290,11 @@ def test_us117_generate_is_idempotent_and_does_not_create_duplicates(tmp_path: P
     campaign = read_campaign_metadata(tmp_path, CAMPAIGN_ID)
     assert campaign is not None
     assert len(campaign[X_DISTRIBUTION_KEY]["posts"]) == 4
+    queue_items = DerivativeQueueStore(
+        tmp_path / ".silverman" / "derivative_queue.json"
+    ).list()
+    assert len(queue_items) == 4
+    assert all(item.state is DerivativeQueueState.COMPLETED for item in queue_items)
 
 
 def test_us117_publish_due_blocks_when_buffer_disabled_without_mutating(tmp_path: Path):
