@@ -36,7 +36,7 @@
 
 ## 5. Validation / Deploy
 
-- [ ] Run focused backend pytest.
+- [x] Run focused backend pytest (Calendar/LinkedIn/X scheduling: 88 passed).
 - [x] Run focused frontend Vitest.
 - [x] Run frontend build.
 - [x] Run OpenSpec validation.
