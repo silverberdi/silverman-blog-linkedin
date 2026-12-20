@@ -19,6 +19,41 @@ export const CALENDAR_GAPS_PATH = "/flow-b/calendar-gaps";
 export const PENDING_APPROVAL_DRAFTS_PATH = "/flow-b/pending-approval-drafts";
 export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
 export const DERIVATIVE_QUEUE_PATH = "/flow-a/derivative-queue";
+export const DEEPSEEK_SUGGESTION_PREVIEW_PATH = "/authority-manager/ai/suggestion-preview";
+
+export type SuggestionEvidenceState =
+  | "configured"
+  | "not_configured"
+  | "missing_permission"
+  | "api_unavailable"
+  | "manual_pending"
+  | "no_evidence"
+  | "measured_zero";
+
+export type DeepSeekSuggestionPreviewRequest = {
+  request: string;
+  evidence: Array<{
+    id: string;
+    label: string;
+    state: SuggestionEvidenceState;
+    value?: number | null;
+    unit?: string;
+    source?: string;
+  }>;
+  safe_action?: string | null;
+};
+
+export type DeepSeekSuggestionPreviewResponse = {
+  status: "suggestion_ready" | "failed";
+  preview_only: true;
+  suggestion: string | null;
+  evidence?: DeepSeekSuggestionPreviewRequest["evidence"];
+  error_code?: string;
+  provider?: string;
+  model?: string;
+  expires_at?: string;
+  safe_action?: string | null;
+};
 /** Safe LinkedIn OAuth diagnostics (US-110). Auth: API key or operator JWT cookie. */
 export const LINKEDIN_OAUTH_STATUS_PATH = "/linkedin/oauth/status";
 /** LinkedIn OAuth authorize start (US-110 Reconectar). Auth: API key or operator JWT cookie. */

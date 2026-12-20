@@ -42,6 +42,7 @@ import {
   UPDATE_CALENDAR_SCHEDULE_PATH,
   X_HEALTH_PATH,
   DERIVATIVE_QUEUE_PATH,
+  DEEPSEEK_SUGGESTION_PREVIEW_PATH,
   type CalendarGapsResponse,
   type CancelXPostRequest,
   type CancelVariantRequest,
@@ -96,6 +97,8 @@ import {
   type DerivativeQueueListResponse,
   type DerivativeQueueDetailResponse,
   type DerivativeQueueActionResponse,
+  type DeepSeekSuggestionPreviewRequest,
+  type DeepSeekSuggestionPreviewResponse,
 } from "./types";
 
 export type { ApiError };
@@ -131,6 +134,24 @@ export class SupervisionApiClient {
 
   hasCredential(): boolean {
     return this.auth.hasCredential();
+  }
+
+  async previewDeepSeekSuggestion(
+    body: DeepSeekSuggestionPreviewRequest,
+  ): Promise<DeepSeekSuggestionPreviewResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<DeepSeekSuggestionPreviewResponse>(
+      DEEPSEEK_SUGGESTION_PREVIEW_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
   }
 
   getIdentityState(): "anonymous" | "authenticated" | "forbidden" {
