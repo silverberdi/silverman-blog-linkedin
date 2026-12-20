@@ -2,6 +2,7 @@ from silverman_blog_linkedin.derivative_generation_queue import (
     DerivativeFailureClass,
     DerivativeQueueItem,
     DerivativeQueueState,
+    DerivativeQueueStore,
     bounded_retry_delay_seconds,
     classify_derivative_failure,
 )
@@ -62,3 +63,14 @@ def test_classifies_provider_failures_without_exposing_secrets():
 def test_backoff_is_bounded_exponential():
     assert [bounded_retry_delay_seconds(i) for i in range(1, 5)] == [30, 60, 120, 240]
     assert bounded_retry_delay_seconds(10) == 300
+
+
+def test_store_upsert_is_idempotent_and_round_trips_enums(tmp_path):
+    store = DerivativeQueueStore(tmp_path / "derivative-queue.json")
+    queued = item(state=DerivativeQueueState.RUNNING, attempts=1)
+    store.upsert(queued)
+    store.upsert(queued)
+    assert [entry.queue_id for entry in store.list()] == ["dq-1"]
+    loaded = store.get("dq-1")
+    assert loaded is not None
+    assert loaded.state is DerivativeQueueState.RUNNING
