@@ -17,7 +17,11 @@ import {
 } from "../models/dateHelpers";
 import { OPERATOR_ENTITY } from "../models/operatorLabels";
 import { useSupervisionStore } from "../models/store";
-import type { DerivativeQueueItemDto } from "../api/types";
+import type { SupervisionApiClient } from "../api/client";
+import type {
+  DerivativeQueueActionResponse,
+  DerivativeQueueItemDto,
+} from "../api/types";
 import { ArticleUploadModal } from "./ArticleUploadModal";
 import { OperationalMessage, StatusBadge, type OperationalTone } from "./OperationalMessage";
 import { Button, Panel, cn } from "./ui";
@@ -54,6 +58,7 @@ export function ArticulosWorkArea() {
     refreshAll,
     sessionState,
     loading,
+    canMutate,
   } = useSupervisionStore();
 
   const [filters, setFilters] = useState<ArticleFilterState>(DEFAULT_ARTICLE_FILTERS);
@@ -485,6 +490,8 @@ export function ArticulosWorkArea() {
               derivativeQueue={derivativeQueue.filter(
                 (item) => item.article_id === selected.campaignId || item.campaign_id === selected.campaignId,
               )}
+              client={client}
+              canMutate={canMutate}
             />
           ) : (
             <div className="articulos-detail-placeholder meta min-h-40" data-testid="articulos-detail-placeholder">
@@ -508,6 +515,8 @@ function ArticleDetail({
   onOpenRecovery,
   onRefresh,
   derivativeQueue,
+  client,
+  canMutate,
 }: {
   article: ArticleRecord;
   diagnosticsOpen: boolean;
@@ -518,7 +527,54 @@ function ArticleDetail({
   onOpenRecovery: () => void;
   onRefresh: () => void;
   derivativeQueue: DerivativeQueueItemDto[];
+  client: SupervisionApiClient;
+  canMutate: boolean;
 }) {
+  const [queueAction, setQueueAction] = useState<{
+    queueId: string;
+    action: DerivativeQueueActionResponse["action"];
+  } | null>(null);
+  const [queueActionMessage, setQueueActionMessage] = useState<string | null>(null);
+  const [queueActionBusy, setQueueActionBusy] = useState(false);
+
+  async function previewQueueAction(
+    queueId: string,
+    action: DerivativeQueueActionResponse["action"],
+  ) {
+    setQueueActionBusy(true);
+    setQueueActionMessage(null);
+    try {
+      await client.actOnDerivativeQueueItem(queueId, action, { dryRun: true });
+      setQueueAction({ queueId, action });
+      setQueueActionMessage("Vista previa lista. Confirma solo si quieres persistir el cambio.");
+    } catch {
+      setQueueActionMessage("No se pudo validar la acción. El estado no cambió.");
+    } finally {
+      setQueueActionBusy(false);
+    }
+  }
+
+  async function commitQueueAction() {
+    if (!queueAction) return;
+    setQueueActionBusy(true);
+    try {
+      await client.actOnDerivativeQueueItem(queueAction.queueId, queueAction.action, { dryRun: false });
+      setQueueAction(null);
+      setQueueActionMessage("Cambio confirmado. Actualizando evidencia de la cola.");
+      onRefresh();
+    } catch {
+      setQueueActionMessage("El cambio no se confirmó; revisa la evidencia y vuelve a intentar.");
+    } finally {
+      setQueueActionBusy(false);
+    }
+  }
+
+  function actionForQueueItem(item: DerivativeQueueItemDto): DerivativeQueueActionResponse["action"] | null {
+    if (item.state === "retryable_failed") return "retry";
+    if (["failed", "completed", "cancelled"].includes(item.state)) return "acknowledge";
+    return null;
+  }
+
   return (
     <div className="grid min-w-0 gap-3" data-testid={`articulos-detail-${article.campaignId}`}>
       <Button
@@ -621,8 +677,40 @@ function ArticleDetail({
           <ul className="mt-2 grid gap-2" data-testid="articulos-detail-derivative-items">
             {derivativeQueue.map((item) => (
               <li className="grid gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_auto]" key={item.queue_id}>
-                <span className="truncate font-bold text-ink">{item.derivative_kind} · {item.queue_id}</span>
-                <span className="text-muted">{item.state} · intento {item.attempts}/{item.max_attempts}</span>
+                <div className="min-w-0">
+                  <span className="block truncate font-bold text-ink">{item.derivative_kind} · {item.queue_id}</span>
+                  <span className="text-muted">{item.state} · intento {item.attempts}/{item.max_attempts}</span>
+                  {item.diagnostics ? (
+                    <details className="mt-1 text-xs text-muted">
+                      <summary className="cursor-pointer font-bold" data-testid={`derivative-diagnostics-${item.queue_id}`}>
+                        Detalles técnicos
+                      </summary>
+                      <p className="mt-1 break-words">{item.diagnostics}</p>
+                    </details>
+                  ) : null}
+                </div>
+                {canMutate && actionForQueueItem(item) ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={item.state === "retryable_failed" ? "secondary" : "ghost"}
+                    disabled={queueActionBusy}
+                    data-testid={`derivative-action-${item.queue_id}`}
+                    onClick={() => void previewQueueAction(item.queue_id, actionForQueueItem(item)!)}
+                  >
+                    {item.state === "retryable_failed" ? "Reintentar" : "Reconocer"}
+                  </Button>
+                ) : null}
+                {queueAction?.queueId === item.queue_id ? (
+                  <div className="flex flex-wrap gap-2 sm:col-span-2">
+                    <Button type="button" size="sm" disabled={queueActionBusy} onClick={() => void commitQueueAction()}>
+                      Confirmar cambio
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setQueueAction(null)}>
+                      Cancelar
+                    </Button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -631,6 +719,11 @@ function ArticleDetail({
             Sin trabajo de derivados asociado en la cola actual.
           </p>
         )}
+        {queueActionMessage ? (
+          <p className="mt-3 text-sm font-bold text-accent" role="status" data-testid="derivative-action-message">
+            {queueActionMessage}
+          </p>
+        ) : null}
       </section>
 
       <OperationalMessage

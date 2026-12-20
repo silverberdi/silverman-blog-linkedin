@@ -102,6 +102,7 @@ function dtoFromItem(item: ScheduleItem) {
 function fetchFor(opts?: {
   scheduleItems?: ScheduleItem[];
   pendingIssues?: unknown[];
+  derivativeItems?: unknown[];
 }) {
   const mutateSpy = vi.fn();
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -125,6 +126,23 @@ function fetchFor(opts?: {
           ...emptySchedule,
           items: (opts?.scheduleItems ?? []).map(dtoFromItem),
         }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("derivative-queue")) {
+      if (method === "POST") {
+        return new Response(
+          JSON.stringify({
+            status: url.includes("dry_run=false") ? "committed" : "preview",
+            dry_run: !url.includes("dry_run=false"),
+            action: "retry",
+            item: opts?.derivativeItems?.[0] ?? {},
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ status: "ok", count: opts?.derivativeItems?.length ?? 0, items: opts?.derivativeItems ?? [] }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
@@ -152,11 +170,13 @@ function fetchFor(opts?: {
 
 function renderAuthed(opts?: {
   scheduleItems?: ScheduleItem[];
+  derivativeItems?: unknown[];
   initialWorkArea?: "inicio" | "articulos" | "calendario";
   initialArticleId?: string | null;
 }) {
   const { fetchImpl, mutateSpy } = fetchFor({
     scheduleItems: opts?.scheduleItems,
+    derivativeItems: opts?.derivativeItems,
   });
   const auth = new MemoryBearerAuthProvider();
   auth.setTokenForTests("test-key");
@@ -413,6 +433,35 @@ describe("US-108 Artículos UI", () => {
 
     // Opening/listing must not mutate
     expect(mutateSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows derivative diagnostics and requires explicit confirmation for retry", async () => {
+    const user = userEvent.setup();
+    const queueItem = {
+      queue_id: "linkedin:camp-queue:technical-architect",
+      article_id: "2026-07-10-a-bounded-context-is-not-a-folder",
+      campaign_id: "2026-07-10-a-bounded-context-is-not-a-folder",
+      derivative_kind: "linkedin:technical-architect",
+      artifact_id: "linkedin-posts/generated/camp-queue/technical-architect.md",
+      state: "retryable_failed",
+      failure_class: "timeout",
+      attempts: 1,
+      max_attempts: 3,
+      next_retry_at_utc: null,
+      diagnostics: "provider timed out",
+    };
+    const { mutateSpy } = renderAuthed({
+      scheduleItems: [baseScheduleItem({ itemId: "li-queue" })],
+      derivativeItems: [queueItem],
+    });
+    await user.click(await screen.findByTestId("articulos-row-2026-07-10-a-bounded-context-is-not-a-folder"));
+    expect(screen.getByTestId("derivative-diagnostics-linkedin:camp-queue:technical-architect")).toBeInTheDocument();
+    await user.click(screen.getByTestId("derivative-action-linkedin:camp-queue:technical-architect"));
+    expect(await screen.findByTestId("derivative-action-message")).toHaveTextContent("Vista previa lista");
+    expect(screen.getByText("Confirmar cambio")).toBeInTheDocument();
+    expect(mutateSpy).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByText("Confirmar cambio"));
+    await waitFor(() => expect(mutateSpy).toHaveBeenCalledTimes(2));
   });
 
   it("shows useful empty state", async () => {
