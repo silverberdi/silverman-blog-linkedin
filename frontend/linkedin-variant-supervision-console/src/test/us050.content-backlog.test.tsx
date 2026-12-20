@@ -213,11 +213,11 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
 
     await waitFor(() => {
       expect(within(area).getByTestId("content-backlog-outcome")).toHaveTextContent(
-        /updated/i,
+        /Tema actualizado/i,
       );
     });
     expect(within(area).getByTestId("content-backlog-item-item-b")).toHaveTextContent(
-      /Depends on: Foundation/i,
+      /Depende de: Foundation/i,
     );
   });
 
@@ -245,7 +245,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     await user.click(within(area).getByTestId("content-backlog-move-earlier-item-b"));
     await waitFor(() => {
       expect(within(area).getByTestId("content-backlog-outcome")).toHaveTextContent(
-        /earlier/i,
+        /Tema movido hacia arriba/i,
       );
     });
     const list = within(area).getByTestId("content-backlog-list");
@@ -264,7 +264,7 @@ describe("US-050 Content backlog dependencies and prioritization", () => {
     await user.click(within(area).getByTestId("content-backlog-save"));
     await waitFor(() => {
       expect(within(area).getByTestId("content-backlog-outcome")).toHaveTextContent(
-        /updated/i,
+        /Tema actualizado/i,
       );
     });
   });

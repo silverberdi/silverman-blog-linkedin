@@ -196,10 +196,10 @@ describe("US-040H event modal + toast feedback", () => {
     await user.click(screen.getByTestId("row-edit"));
     await user.click(screen.getByTestId("edit-submit"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast").textContent).toMatch(/dry-run/i);
+      expect(screen.getByTestId("toast").textContent).toMatch(/Vista previa:.*No se guardó ningún cambio/i);
     });
     expect(screen.queryByTestId("action-banner")).toBeNull();
-    expect(screen.getByTestId("enablement-chip")).toBeInTheDocument();
+    expect(screen.queryByTestId("enablement-chip")).toBeNull();
     expect(screen.queryByTestId("enablement-banner")).toBeNull();
 
     await user.click(screen.getByTestId("edit-submit"));
