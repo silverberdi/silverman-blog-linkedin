@@ -184,7 +184,10 @@ describe("US-040L Search/Filters header modal", () => {
       await openFiltersModal(user);
       await user.click(screen.getByTestId("filter-blocked"));
       expect(screen.getByTestId("filters-active-badge")).toHaveTextContent("1");
-      expect(screen.getByTestId("header-filters-btn")).toHaveClass("is-active");
+      expect(screen.getByTestId("header-filters-btn")).toHaveAttribute(
+        "aria-label",
+        expect.stringContaining("1 activos"),
+      );
 
       await user.click(screen.getByTestId("filters-modal-close"));
       expect(screen.queryByTestId("filters-modal")).toBeNull();
@@ -205,21 +208,10 @@ describe("US-040L Search/Filters header modal", () => {
       const user = userEvent.setup();
       const { unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
-      await waitFor(() => {
-        expect(screen.getByTestId("count-blocked")).toHaveAttribute(
-          "data-count",
-          "1",
-        );
-      });
-
-      expect(screen.queryByTestId("filters-modal")).toBeNull();
-      await user.click(screen.getByTestId("count-blocked"));
-      expect(screen.queryByTestId("filters-modal")).toBeNull();
-      expect(screen.getByTestId("filters-active-badge")).toHaveTextContent("1");
-      expect(screen.getByTestId("week-view")).toBeInTheDocument();
-
-      await openFiltersModal(user);
-      expect(screen.getByTestId("filter-blocked")).toBeChecked();
+      await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
+      expect(screen.queryByTestId("count-blocked")).toBeNull();
+      const modal = await openFiltersModal(user);
+      expect(within(modal).getByTestId("filter-blocked")).not.toBeChecked();
       unmount();
     });
   });
