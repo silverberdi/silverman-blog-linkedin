@@ -55,7 +55,7 @@
 - [x] Normalize alarm model with severity, evidence, affected entity, channel, route, and action metadata.
 - [x] Replace vague duplicate Inicio alarm CTAs with specific functional actions and destination context.
 - [x] Add repair/generate/correct/retry/cancel/reconnect/upload flows where existing backend support allows.
-- [ ] Add bounded DeepSeek-assisted suggestion flow with explicit operator approval before mutation.
+- [x] Add bounded DeepSeek-assisted suggestion flow with explicit operator approval before mutation.
 - [x] Add no-broken-action and post-action-refresh tests.
 
 ## 7. US-123 — Calendar
@@ -87,7 +87,7 @@
 - [x] Add Recovery Center empty-state refresh fallback and update focused tests so Action Inbox / Artículos Recovery links land on functional Sistema detail.
 - [x] Place Recovery Center in Sistema's top-right operational column on wide screens so the page uses available control-center space instead of pushing recovery below health panels.
 - [x] Translate raw HTTP, network, authentication, and validation errors into Spanish operator copy with diagnostics disclosure.
-- [ ] Remove migrated page legacy CSS.
+- [x] Remove migrated page legacy CSS.
 
 ## 10. US-126 — Quality Gates
 
