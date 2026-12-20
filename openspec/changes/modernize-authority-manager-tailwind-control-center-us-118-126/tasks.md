@@ -91,8 +91,8 @@
 
 ## 10. US-126 — Quality Gates
 
-- [ ] Add route/link integrity tests for all primary nav and dashboard/action links.
+- [x] Add route/link integrity tests for all primary nav and dashboard/action links.
 - [ ] Add responsive visual tests/screenshots for all migrated surfaces.
 - [ ] Add checks for clipped text, overlap, horizontal overflow, unreadable hover/selected states, and unexplained blank first-viewport regions.
-- [ ] Add CSS debt audit gate for migrated surfaces.
+- [x] Add CSS debt audit gate for migrated surfaces.
 - [ ] Document how future OpenSpec UI changes must provide visual QA evidence.
