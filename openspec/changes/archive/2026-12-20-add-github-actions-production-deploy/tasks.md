@@ -9,6 +9,6 @@
 ## Documentation and validation
 
 - [x] Document runner labels, host prerequisites, and manual-deploy cutoff.
-- [ ] Validate the workflow in GitHub Actions with the configured production
+- [x] Validate the workflow in GitHub Actions with the configured production
       environment.
-- [ ] Confirm one successful automatic deploy and health verification after merge.
+- [x] Confirm one successful automatic deploy and health verification after merge.
