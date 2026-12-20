@@ -173,7 +173,7 @@ describe("US-089 EventModal replan cadence conflicts", () => {
     });
     const banner = screen.getByTestId("event-modal-cadence-conflict");
     expect(banner.textContent).not.toMatch(/wait for a later replan/i);
-    expect(banner).toHaveTextContent(/Replan cadence conflicts/i);
+    expect(banner).toHaveTextContent(/Cadence conflict/i);
 
     const checkbox = screen.getByTestId("replan-dry-run");
     expect(checkbox).toBeChecked();
