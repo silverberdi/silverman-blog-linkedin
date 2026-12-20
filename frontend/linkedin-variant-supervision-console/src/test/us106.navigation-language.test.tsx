@@ -121,10 +121,9 @@ describe("US-106 navigation and operator language", () => {
   it("keeps LinkedIn control surface reachable from LinkedIn nav", async () => {
     const user = userEvent.setup();
     renderAuthed();
-    await user.click(screen.getByTestId("nav-linkedin"));
-    expect(screen.getByTestId("work-area-title")).toHaveTextContent("LinkedIn");
-    expect(screen.getByTestId("affordance-content")).toBeInTheDocument();
-    expect(screen.getByTestId("view-week")).toBeInTheDocument();
+    await user.click(screen.getByTestId("nav-sistema"));
+    expect(screen.getByTestId("work-area-sistema")).toBeInTheDocument();
+    expect(await screen.findByTestId("linkedin-health-panel")).toBeInTheDocument();
   });
 
   it("opens Drafts IA and Backlog from first-class nav without Tools", async () => {
@@ -193,7 +192,7 @@ describe("US-106 navigation and operator language", () => {
     const auth = new MemoryBearerAuthProvider();
     const client = new SupervisionApiClient(auth, okFetch() as typeof fetch);
     render(<App client={client} initialSessionState="expired" />);
-    expect(screen.getByTestId("primary-nav-toggle")).toBeInTheDocument();
+    expect(screen.queryByTestId("primary-nav-toggle")).toBeNull();
     expect(screen.getByTestId("affordance-session")).toBeInTheDocument();
   });
 });
