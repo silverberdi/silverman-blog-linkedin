@@ -188,10 +188,10 @@ describe("US-049 Content backlog modal", () => {
     const area = await screen.findByTestId("work-area-backlog");
     expect(
       within(area).getByTestId("content-backlog-optional-note"),
-    ).toHaveTextContent(/does not publish to LinkedIn/i);
+    ).toHaveTextContent(/no publica en LinkedIn/i);
     expect(
       within(area).getByTestId("content-backlog-optional-note"),
-    ).toHaveTextContent(/does not start Flow B/i);
+    ).toHaveTextContent(/ni dispara Flow B/i);
 
     await waitFor(() => {
       expect(within(area).getByTestId("content-backlog-empty")).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe("US-049 Content backlog modal", () => {
     await waitFor(() => {
       expect(
         within(area).getByTestId("content-backlog-outcome"),
-      ).toHaveTextContent(/created/i);
+      ).toHaveTextContent(/Tema creado/i);
     });
     expect(within(area).getByText("Topic A")).toBeInTheDocument();
   });
@@ -249,7 +249,7 @@ describe("US-049 Content backlog modal", () => {
     await waitFor(() => {
       expect(
         within(area).getByTestId("content-backlog-outcome"),
-      ).toHaveTextContent(/updated/i);
+      ).toHaveTextContent(/Tema actualizado/i);
     });
   });
 
