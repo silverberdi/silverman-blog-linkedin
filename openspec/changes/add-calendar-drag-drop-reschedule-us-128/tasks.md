@@ -28,11 +28,11 @@
 
 ## 4. Visual / Responsive QA
 
-- [ ] Verify desktop month and week drag/drop affordance without clipped text or layout shift.
-- [ ] Verify mobile move flow has no horizontal overflow and uses touch-friendly controls.
-- [ ] Verify dense days still use compact overflow/agenda behavior after drag/drop integration.
-- [ ] Verify hover/focus/drop-target states match the Tailwind visual system and dark theme.
-- [ ] Add screenshots or visual QA notes for desktop, laptop, tablet, and mobile.
+- [x] Verify desktop month and week drag/drop affordance without clipped text or layout shift.
+- [x] Verify mobile move flow has no horizontal overflow and uses touch-friendly controls.
+- [x] Verify dense days still use compact overflow/agenda behavior after drag/drop integration.
+- [x] Verify hover/focus/drop-target states match the Tailwind visual system and dark theme.
+- [x] Add screenshots or visual QA notes for desktop, laptop, tablet, and mobile.
 
 ## 5. Validation / Deploy
 

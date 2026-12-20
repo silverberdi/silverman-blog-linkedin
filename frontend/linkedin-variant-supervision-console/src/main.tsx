@@ -5,6 +5,7 @@ import { SupervisionApiClient } from "./api/client";
 import {
   createAuthProviderForConfig,
   GoogleOidcAuthProvider,
+  MemoryBearerAuthProvider,
   type AuthProvider,
 } from "./api/auth";
 import type { SessionState } from "./api/session";
@@ -15,6 +16,7 @@ import {
   resolveOperatorUiConfig,
   type DeploymentEnvironment,
 } from "./config/operatorUiConfig";
+import { visualQaFetch } from "./visualQaMockFetch";
 import "./styles/console.css";
 
 const rootEl = document.getElementById("root")!;
@@ -37,10 +39,11 @@ function renderApp(
     initialSessionState?: SessionState;
     googleAuthEnabled?: boolean;
   } = {},
+  fetchImpl: typeof fetch = fetch.bind(globalThis),
 ): void {
   const client = new SupervisionApiClient(
     auth,
-    fetch.bind(globalThis),
+    fetchImpl,
     apiBaseUrl,
   );
   createRoot(rootEl).render(
@@ -56,6 +59,17 @@ function renderApp(
 }
 
 async function bootstrap(): Promise<void> {
+  // Local-only visual QA escape hatch. Production builds cannot activate it
+  // because import.meta.env.DEV is false outside Vite development mode.
+  if (import.meta.env.DEV && import.meta.env.VITE_VISUAL_QA === "true") {
+    const auth = new MemoryBearerAuthProvider();
+    auth.setTokenForTests("visual-qa-local");
+    renderApp("", auth, {
+      deploymentEnvironment: "uat",
+      initialSessionState: "authenticated",
+    }, visualQaFetch);
+    return;
+  }
   const configResult = resolveOperatorUiConfig();
   if (!configResult.ok) {
     renderBlocked(configResult);
