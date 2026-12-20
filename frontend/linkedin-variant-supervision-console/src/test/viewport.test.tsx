@@ -114,7 +114,7 @@ describe("viewport validation", () => {
       value: 1280,
     });
     const user = userEvent.setup();
-    const { getByTestId, unmount } = render(<App client={createClient()} />);
+    const { getByTestId, unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
     expect(getByTestId("app-shell")).toBeInTheDocument();
     expect(getByTestId("week-view")).toBeInTheDocument();
     expect(getByTestId("view-week")).toBeInTheDocument();
@@ -135,11 +135,12 @@ describe("viewport validation", () => {
       value: 375,
     });
     const user = userEvent.setup();
-    const { getByTestId, unmount } = render(<App client={createClient()} />);
+    const { getByTestId, unmount } = render(<App client={createClient()}  initialWorkArea="calendario" />);
     expect(getByTestId("app-shell")).toBeInTheDocument();
     expect(getByTestId("week-view")).toBeInTheDocument();
     expect(getByTestId("load-btn")).toBeInTheDocument();
-    expect(getByTestId("session-banner")).toBeInTheDocument();
+    expect(getByTestId("account-menu")).toBeInTheDocument();
+    expect(screen.queryByTestId("session-banner")).not.toBeInTheDocument();
     expect(getByTestId("week-today")).toBeInTheDocument();
     expect(getByTestId("header-filters-btn")).toBeInTheDocument();
     expect(document.querySelector(".filter-dock")).toBeNull();
@@ -186,7 +187,7 @@ describe("viewport validation", () => {
     });
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
     const user = userEvent.setup();
-    const { getByTestId, unmount } = render(<App client={client} />);
+    const { getByTestId, unmount } = render(<App client={client}  initialWorkArea="calendario" />);
 
     await user.click(getByTestId("load-btn"));
     await waitFor(() => {
@@ -196,11 +197,12 @@ describe("viewport validation", () => {
     await waitFor(() => {
       expect(getByTestId("month-calendar-view")).toBeInTheDocument();
     });
-    // Mobile keeps in-cell chips clickable (no day-agenda dump).
+    // Mobile keeps in-cell chips clickable; controlled SelectedDayAgenda is separate from chip → EventModal.
     await user.click(getByTestId("schedule-open-month"));
     await waitFor(() => {
       expect(getByTestId("event-modal")).toBeInTheDocument();
     });
+    expect(document.querySelector("[data-testid='month-day-focus']")).toBeNull();
     await user.click(getByTestId("row-defer"));
     await waitFor(() => {
       expect(getByTestId("schedule-editor-panel")).toBeInTheDocument();
@@ -212,7 +214,7 @@ describe("viewport validation", () => {
     allowReads = false;
     await user.click(getByTestId("load-btn"));
     await waitFor(() => {
-      expect(getByTestId("session-banner").textContent).toMatch(/Session expired/i);
+      expect(getByTestId("session-banner").textContent).toMatch(/Sesión expirada/i);
     });
     expect(getByTestId("schedule-editor-panel")).toBeInTheDocument();
     expect(

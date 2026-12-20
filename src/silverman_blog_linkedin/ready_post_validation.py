@@ -135,7 +135,11 @@ REQUIRED_FRONTMATTER_FIELDS = (
     "image",
 )
 
-TODO_PATTERN = re.compile(r"\b(TODO|FIXME|PLACEHOLDER|TBD)\b", re.IGNORECASE)
+TODO_PATTERN = re.compile(
+    r"(?i:\b(?:TODO|FIXME|TBD)\b)|\bPLACEHOLDER\b|"
+    r"\[(?i:(?:todo|fixme|placeholder|tbd))[^\]]*\]|"
+    r"<(?i:(?:todo|fixme|placeholder|tbd))>"
+)
 SECRET_PATTERNS = (
     re.compile(r"\bapi[_-]?key\s*[:=]", re.IGNORECASE),
     re.compile(r"\bsecret\s*[:=]", re.IGNORECASE),

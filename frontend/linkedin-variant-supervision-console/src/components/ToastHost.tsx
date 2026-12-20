@@ -35,10 +35,10 @@ export function ToastHost() {
             type="button"
             className="toast-dismiss"
             data-testid="toast-dismiss"
-            aria-label="Dismiss notification"
+            aria-label="Cerrar notificación"
             onClick={() => dismissToast(toast.id)}
           >
-            Dismiss
+            Cerrar
           </button>
         </div>
       ))}

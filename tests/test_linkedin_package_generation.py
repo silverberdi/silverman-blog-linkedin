@@ -532,6 +532,42 @@ def test_target_exists_without_metadata_proof_fails(editorial_base: Path):
     assert LINKEDIN_PACKAGE_TARGET_EXISTS in result.errors
 
 
+def test_recovers_valid_partial_process_now_orphan_artifact(editorial_base: Path):
+    campaign = _blog_published_campaign(editorial_base)
+    transition_state(
+        campaign,
+        STATE_DERIVATIVES_PENDING,
+        reason="Interrupted process-now package generation",
+        actor=ACTOR_WORKER,
+    )
+    write_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID, campaign)
+    recovered = (
+        editorial_base
+        / GENERATED_RELATIVE
+        / CANONICAL_CAMPAIGN_ID
+        / "engineering-leadership.md"
+    )
+    recovered.parent.mkdir(parents=True, exist_ok=True)
+    recovered.write_text(
+        f"Recovered leadership draft.\n\nRead the full story here: {PUBLIC_URL}\n",
+        encoding="utf-8",
+    )
+
+    result = _generate(editorial_base)
+
+    assert result.status == "completed"
+    assert LINKEDIN_PACKAGE_TARGET_EXISTS not in result.errors
+    campaign_after = read_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID)
+    assert campaign_after is not None
+    assert campaign_after["state"] == STATE_DERIVATIVES_GENERATED
+    metadata_by_variant = {
+        entry["variant"]: entry for entry in campaign_after.get("variants") or []
+    }
+    assert set(metadata_by_variant) == set(CANONICAL_VARIANT_IDS)
+    assert metadata_by_variant["engineering-leadership"]["model"] == "deepseek-recovered"
+    assert recovered.read_text(encoding="utf-8").startswith("Recovered leadership draft.")
+
+
 def test_invalid_variant_fails(editorial_base: Path):
     _blog_published_campaign(editorial_base)
 

@@ -215,3 +215,88 @@ The repository SHALL include lightweight automated tests that verify presence an
 
 - **WHEN** deployment artifact tests run
 - **THEN** they verify `deploy/server/verify-worker-api-key-rotation.sh` exists, is executable or documents execution via `bash`, and `docs/deployment/ubuntu-server-worker-deployment.md` includes a worker API key rotation section
+
+### Requirement: Server compose can run the separated operator UI service
+
+The isolated Ubuntu server deployment SHALL provide a compose service (in `deploy/server/silverman-worker.compose.yaml` or an adjacent documented compose file in `deploy/server/`) that runs the separated operator UI artifact alongside the existing worker service. The UI service MUST publish a LAN host port distinct from the worker’s `8010` mapping (default recommendation `8011` unless the operator documents a different free port).
+
+The UI service MUST NOT mount the editorial data tree as a browser source of truth and MUST NOT replace n8n→worker HTTP orchestration. Deploy commands for the UI MUST NOT require modifying `local-ai-stack` application services.
+
+#### Scenario: UI service is defined for LAN publish
+
+- **WHEN** an operator inspects the US-093 server compose artifacts
+- **THEN** a separated operator UI service is defined with a host port distinct from `8010` and builds from the UI Dockerfile (or equivalent documented build context)
+
+#### Scenario: UI compose does not absorb shared-stack services
+
+- **WHEN** an operator starts the operator UI service via the documented compose file
+- **THEN** local-ai-stack application services (n8n, postgres, minio, qdrant, portainer, backup-runner, auto-ingest-runner, n8n-gateway) are not defined as dependencies that the UI project owns or recreates
+
+### Requirement: Server env example documents UI API base URL and CORS allowlist
+
+The repository SHALL document server-local environment variables for the separated UI API base URL and the worker UI-origin allowlist in `deploy/server/` env examples (worker and/or UI). Examples MUST use non-secret placeholders only and MUST NOT embed real API keys.
+
+#### Scenario: Env example names UI API base URL
+
+- **WHEN** an operator reads the US-093-updated server env example files
+- **THEN** `SILVERMAN_OPERATOR_UI_API_BASE_URL` (or the documented equivalent) appears with a non-secret placeholder such as `http://192.168.0.194:8010`
+
+#### Scenario: Env example names UI origin allowlist
+
+- **WHEN** an operator reads the US-093-updated server env example files
+- **THEN** `SILVERMAN_OPERATOR_UI_ORIGINS` (or the documented equivalent) appears with a non-secret placeholder origin for the UI LAN URL
+
+### Requirement: Server env examples document UAT and prod UI↔API pairing defaults
+
+The repository SHALL document non-secret UAT and prod pairing defaults in `deploy/server/` env examples or clearly separated overlays such that each profile sets matching `SILVERMAN_DEPLOYMENT_ENVIRONMENT` and `SILVERMAN_OPERATOR_UI_ENV_LABEL`, and points `SILVERMAN_OPERATOR_UI_API_BASE_URL` at that profile’s worker origin placeholder (UAT UI → UAT API placeholder; prod UI → prod API placeholder).
+
+Examples MUST NOT embed real API keys or bearer tokens. Documenting these defaults MUST NOT claim that a live second UAT stack or full BL-029 CI/UAT stand-up is complete.
+
+#### Scenario: UAT overlay pairs UI label and API base to UAT
+
+- **WHEN** an operator reads the UAT pairing env example
+- **THEN** worker and UI environment tokens are `uat` and the UI API base URL placeholder is the UAT worker origin (not the prod placeholder)
+
+#### Scenario: Prod overlay pairs UI label and API base to prod
+
+- **WHEN** an operator reads the prod pairing env example
+- **THEN** worker and UI environment tokens are `prod` and the UI API base URL placeholder is the prod worker origin (not the UAT placeholder)
+
+### Requirement: Deploy docs describe dual-service topology and US-094 pairing
+
+Operator deploy documentation for the Ubuntu worker SHALL briefly describe the dual-service topology (worker API on `8010`, operator UI on the chosen UI port), state that browsers use the separated UI while n8n continues to call the worker HTTP API only, and SHALL describe US-094 UAT/prod UI↔API pairing (env var names, closed `uat`/`prod` vocabulary, and default overlays).
+
+After US-096, documentation MUST state that the supported operator console path is exclusively the separated UI service and MUST NOT present worker-embedded `GET /flow-a/console/linkedin-variant-supervision` (or equivalent) as a supported or compatibility production path. Documentation MUST note that former worker console URLs fail closed with a clear operator-visible outcome.
+
+When US-099 is active, documentation MUST describe Cloudflare Tunnel (or equivalent) front-only public UI exposure, private worker API, and private UI→API hop at a topology level without embedding secrets or tunnel tokens. Documentation MUST NOT claim full BL-029 CI/UAT stand-up is complete merely because pairing defaults, validation, or public UI topology exist. Documentation MUST NOT claim Story accepted solely from docs updates.
+
+#### Scenario: Deploy guide mentions both services and pairing
+
+- **WHEN** an operator reads the updated ubuntu-server worker deployment guide after US-096
+- **THEN** the guide identifies how to reach the separated operator UI and the worker API as distinct LAN endpoints, reiterates ADR-0001 (n8n → worker HTTP only), documents UAT/prod pairing configuration by env var name, and does not present the embedded worker console as a supported or compatibility production path
+
+#### Scenario: Deploy guide notes decommissioned worker console URLs
+
+- **WHEN** an operator reads the updated ubuntu-server worker deployment guide after US-096
+- **THEN** the guide states that former worker console URLs fail closed and that operators should use the separated UI port (default `8011`)
+
+#### Scenario: Deploy guide describes US-099 front-only topology when in scope
+
+- **WHEN** an operator reads the ubuntu-server worker deployment guide after US-099 docs updates
+- **THEN** the guide describes UI-only public ingress via Cloudflare Tunnel (or equivalent), private API, and private UI→API hop without printing secrets or claiming the worker API is internet-public
+
+### Requirement: Worker image build does not embed the operator console SPA
+
+The isolated Ubuntu server worker image build MUST NOT require a frontend production embed step (`build:embedded`, copying console assets into the worker package static tree, or equivalent) for a successful API image build after US-096.
+
+Compose comments and deploy scripts MUST treat `silverman-operator-ui` as the exclusive supported console service and MUST NOT instruct operators to embed the SPA into the worker for production.
+
+#### Scenario: Worker Dockerfile does not require build embedded
+
+- **WHEN** an operator follows the documented worker image build after US-096
+- **THEN** the instructions do not require `npm run build:embedded` (or equivalent) before building the worker API image
+
+#### Scenario: Compose treats separated UI as exclusive console
+
+- **WHEN** an operator inspects server compose comments or UI service docs after US-096
+- **THEN** the separated operator UI service is described as the supported console path and the worker is not described as hosting a compatibility console SPA

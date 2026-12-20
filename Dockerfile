@@ -1,8 +1,10 @@
 FROM python:3.11-slim
 
-# Before building this image, rebuild console static assets so COPY src includes them:
-#   cd frontend/linkedin-variant-supervision-console && npm ci && npm run build
-# The runtime image has no Node — worker serves prebuilt Vite artifacts only.
+# Worker API image is API-only (US-096 / BL-034). Do not embed the operator
+# console SPA (no frontend production embed step; do not copy Vite assets into
+# src/.../static/). Supported production console: separated UI image
+# (frontend/linkedin-variant-supervision-console/Dockerfile, compose
+# silverman-operator-ui on LAN :8011).
 
 ARG BUILD_REVISION=unknown
 ENV BUILD_REVISION=${BUILD_REVISION}

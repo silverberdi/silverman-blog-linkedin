@@ -19,38 +19,66 @@ export interface SessionCapabilities {
   canMutate: boolean;
 }
 
+/**
+ * On-demand ADR / pending-≠-LinkedIn-API-published honesty (US-100).
+ * Not rendered as permanent authenticated chrome — account menu / diagnostics.
+ */
+export function sessionHonestyDetailText(options?: {
+  googleAuthEnabled?: boolean;
+}): string {
+  return sessionBannerText("authenticated", options);
+}
+
+/** Initials for compact account chrome (US-100). */
+export function accountInitials(email: string | null | undefined): string {
+  if (!email || !email.trim()) {
+    return "OP";
+  }
+  const local = email.trim().split("@")[0] ?? "";
+  const parts = local.split(/[._+\-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const a = parts[0]![0];
+    const b = parts[1]![0];
+    if (a && b) {
+      return `${a}${b}`.toUpperCase();
+    }
+  }
+  const alnum = local.replace(/[^a-zA-Z0-9]/g, "");
+  if (alnum.length >= 2) {
+    return alnum.slice(0, 2).toUpperCase();
+  }
+  if (alnum.length === 1) {
+    return alnum.toUpperCase();
+  }
+  return "OP";
+}
+
 /** Operator copy for each session state (qualified language; no LinkedIn API published claim). */
-export function sessionBannerText(state: SessionState): string {
+export function sessionBannerText(
+  state: SessionState,
+  options?: { googleAuthEnabled?: boolean },
+): string {
+  const google = Boolean(options?.googleAuthEnabled);
   switch (state) {
     case "anonymous":
-      return (
-        "Not authenticated. Sign in with your worker API key for this browser " +
-        "session to load pending / queued supervision data. Pending, cancelled, " +
-        "flow_a_complete, and blog handoff are not LinkedIn API published."
-      );
+      return google
+        ? "Sesión no iniciada. Inicia sesión con Google para cargar pendientes y programación. Solo las cuentas permitidas pueden operar."
+        : "Sesión no iniciada. Ingresa la credencial del worker para esta sesión del navegador y cargar pendientes/programación.";
     case "authenticated":
-      return (
-        "Authenticated for this browser session. Mutations use worker HTTP only " +
-        "(ADR-0001). Pending, queued, cancelled, flow_a_complete, and blog " +
-        "handoff are not LinkedIn API published."
-      );
+      return google
+        ? "Sesión iniciada con una cuenta Google permitida. Las acciones usan el worker por HTTP según ADR-0001. Pendiente/en cola no equivale a publicado en LinkedIn."
+        : "Sesión iniciada para este navegador. Las acciones usan el worker por HTTP según ADR-0001. Pendiente/en cola no equivale a publicado en LinkedIn.";
     case "expired":
       return (
-        "Session expired (unauthorized). Visible list/calendar context may be " +
-        "stale. Sign in again to continue. Unsaved schedule drafts are kept in " +
-        "memory — they are not discarded by expiry alone."
+        "Sesión expirada. Inicia sesión de nuevo para continuar. La lista/calendario puede estar desactualizada; los borradores sin guardar permanecen en memoria."
       );
     case "forbidden":
-      return (
-        "Forbidden (not authorized for this action). Your credential was " +
-        "accepted for identity but the worker rejected authorization. This is " +
-        "not a successful schedule or content change."
-      );
+      return google
+        ? "Acceso no permitido: tu cuenta Google no está en la lista de operadores autorizados."
+        : "Acceso no permitido: la credencial fue reconocida, pero el worker rechazó la autorización.";
     case "service_unavailable":
       return (
-        "Service unavailable: the worker did not respond successfully " +
-        "(network failure or HTTP 5xx). This is distinct from missing or " +
-        "expired authentication. Retry after the worker is reachable."
+        "Servicio no disponible: el worker no respondió correctamente. Intenta de nuevo cuando el servicio esté accesible."
       );
     default: {
       const _exhaustive: never = state;

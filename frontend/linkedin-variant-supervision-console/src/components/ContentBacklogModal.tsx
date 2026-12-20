@@ -329,7 +329,7 @@ export function ContentBacklogModal({
         <div className="filters-modal-header">
           <div>
             <p className="eyebrow">Editorial</p>
-            <h2 id={titleId}>Content backlog</h2>
+            <h2 id={titleId}>Backlog</h2>
           </div>
           <button
             ref={closeBtnRef}

@@ -137,7 +137,7 @@ describe("US-040G calendar-first Week + Month", () => {
   it("defaults to Week with Week|Month switcher and no List chrome", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(denseItems)} />);
+      const { unmount } = render(<App client={makeClient(denseItems)}  initialWorkArea="calendario" />);
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
       expect(screen.getByTestId("view-week")).toHaveAttribute(
         "aria-selected",
@@ -146,7 +146,6 @@ describe("US-040G calendar-first Week + Month", () => {
       expect(screen.getByTestId("view-month")).toBeInTheDocument();
       expect(screen.queryByTestId("view-list")).toBeNull();
       expect(screen.queryByTestId("list-view")).toBeNull();
-      expect(screen.getByTestId("week-today")).toBeInTheDocument();
 
       await user.click(screen.getByTestId("view-month"));
       expect(screen.getByTestId("month-calendar-view")).toBeInTheDocument();
@@ -155,22 +154,21 @@ describe("US-040G calendar-first Week + Month", () => {
     });
   });
 
-  it("shows empty week/month cues with persistent calendar grids and Today control", async () => {
+  it("shows empty week/month cues with persistent calendar grids", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient([])} />);
+      const { unmount } = render(<App client={makeClient([])}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(screen.getByTestId("week-empty-state")).toBeInTheDocument();
       });
       expect(screen.getByTestId("week-empty-state").textContent).toMatch(
-        /No publications this week/,
+        /Sin publicaciones esta semana/,
       );
       expect(screen.getByTestId("week-columns")).toBeInTheDocument();
       expect(screen.getByTestId(`week-day-${weekDays[0]}`)).toBeInTheDocument();
       expect(screen.getByTestId("week-prev")).toBeEnabled();
       expect(screen.getByTestId("week-next")).toBeEnabled();
-      await user.click(screen.getByTestId("week-today"));
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
       expect(screen.getByTestId("week-columns")).toBeInTheDocument();
       expect(currentUtcWeek().weekStartKey).toBe(weekStart);
@@ -180,7 +178,7 @@ describe("US-040G calendar-first Week + Month", () => {
         expect(screen.getByTestId("month-empty-state")).toBeInTheDocument();
       });
       expect(screen.getByTestId("month-empty-state").textContent).toMatch(
-        /No publications this month/,
+        /Sin publicaciones este mes/,
       );
       expect(screen.getByTestId("calendar-grid")).toBeInTheDocument();
       expect(screen.getByTestId("calendar-prev")).toBeEnabled();
@@ -192,7 +190,7 @@ describe("US-040G calendar-first Week + Month", () => {
   it("keeps week/month grids when filters hide all items and offers clear filters", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(denseItems)} />);
+      const { unmount } = render(<App client={makeClient(denseItems)}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(
@@ -207,7 +205,7 @@ describe("US-040G calendar-first Week + Month", () => {
         expect(screen.getByTestId("week-empty-state")).toBeInTheDocument();
       });
       expect(screen.getByTestId("week-empty-state").textContent).toMatch(
-        /Active filters hid every item/,
+        /Los filtros activos ocultaron todos los ítems/,
       );
       expect(screen.getByTestId("week-columns")).toBeInTheDocument();
       expect(screen.queryAllByTestId("week-event-chip")).toHaveLength(0);
@@ -232,10 +230,10 @@ describe("US-040G calendar-first Week + Month", () => {
     });
   });
 
-  it("renders dense week chips and opens interim actions; metrics stay on calendar", async () => {
+  it("renders dense week chips and opens event diagnostics without calendar metric chunks", async () => {
     await assertAtWidths(async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(denseItems)} />);
+      const { unmount } = render(<App client={makeClient(denseItems)}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(
@@ -254,12 +252,12 @@ describe("US-040G calendar-first Week + Month", () => {
       expect(screen.queryByTestId("interim-event-panel")).toBeNull();
 
       await user.click(screen.getByTestId("event-modal-close"));
-      await user.click(screen.getByTestId("count-blocked"));
-      expect(screen.queryByTestId("filters-modal")).toBeNull();
-      expect(screen.getByTestId("filters-active-badge")).toBeInTheDocument();
+      expect(screen.queryByTestId("count-blocked")).toBeNull();
       await user.click(screen.getByTestId("header-filters-btn"));
+      await user.click(screen.getByTestId("filter-blocked"));
       expect(screen.getByTestId("filter-blocked")).toBeChecked();
       await user.click(screen.getByTestId("filters-modal-close"));
+      expect(screen.getByTestId("filters-active-badge")).toBeInTheDocument();
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
       expect(screen.getByTestId("week-columns")).toBeInTheDocument();
       expect(screen.queryByTestId("list-view")).toBeNull();
@@ -274,7 +272,7 @@ describe("US-040G calendar-first Week + Month", () => {
     });
   });
 
-  it("keeps calendar day structure when a metric focus matches zero items", async () => {
+  it("keeps calendar day structure when an explicit filter focus matches zero items", async () => {
     await assertAtWidths(async () => {
       const pendingOnly = denseItems.map((item) => ({
         ...item,
@@ -282,7 +280,7 @@ describe("US-040G calendar-first Week + Month", () => {
         publication_state: "pending" as const,
       }));
       const user = userEvent.setup();
-      const { unmount } = render(<App client={makeClient(pendingOnly)} />);
+      const { unmount } = render(<App client={makeClient(pendingOnly)}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
         expect(
@@ -290,12 +288,12 @@ describe("US-040G calendar-first Week + Month", () => {
         ).toBeGreaterThan(0);
       });
 
-      await user.click(screen.getByTestId("count-blocked"));
-      expect(screen.queryByTestId("filters-modal")).toBeNull();
-      expect(screen.getByTestId("filters-active-badge")).toBeInTheDocument();
+      expect(screen.queryByTestId("count-blocked")).toBeNull();
       await user.click(screen.getByTestId("header-filters-btn"));
+      await user.click(screen.getByTestId("filter-blocked"));
       expect(screen.getByTestId("filter-blocked")).toBeChecked();
       await user.click(screen.getByTestId("filters-modal-close"));
+      expect(screen.getByTestId("filters-active-badge")).toBeInTheDocument();
       await waitFor(() => {
         expect(screen.getByTestId("week-empty-state")).toBeInTheDocument();
       });

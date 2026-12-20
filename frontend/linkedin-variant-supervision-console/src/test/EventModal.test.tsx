@@ -120,7 +120,7 @@ describe("Event modal calendar actions (US-040H)", () => {
       mockFetch(() => null) as typeof fetch,
     );
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await openInterimFromMonth(user);
 
     expect(screen.getByTestId("event-modal")).toBeInTheDocument();
@@ -173,7 +173,7 @@ describe("Event modal calendar actions (US-040H)", () => {
     });
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
     const user = userEvent.setup();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
     await openInterimFromMonth(user);
 
     await user.click(screen.getByTestId("row-edit"));

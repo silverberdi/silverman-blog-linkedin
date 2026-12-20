@@ -20,6 +20,11 @@ services:
       # Set in .env — never commit credentials. Example:
       # SILVERMAN_CALENDAR_DATABASE_URL=postgresql://silverman_linkedin:***@postgres:5432/silverman_linkedin_db
       SILVERMAN_CALENDAR_DATABASE_URL: ${SILVERMAN_CALENDAR_DATABASE_URL:-}
+      # US-093: comma-separated absolute UI origins for browser CORS (no wildcard when unset).
+      SILVERMAN_OPERATOR_UI_ORIGINS: ${SILVERMAN_OPERATOR_UI_ORIGINS:-}
+      # US-094: non-secret stack identity (uat|prod); advertised on GET /health when set.
+      # Prefer prod for the current single LAN authority stack until a UAT overlay is used.
+      SILVERMAN_DEPLOYMENT_ENVIRONMENT: ${SILVERMAN_DEPLOYMENT_ENVIRONMENT:-prod}
       PORT: "8000"
     volumes:
       # Editorial data MUST NOT share the code sync checkout (rsync --delete risk).
@@ -47,6 +52,70 @@ services:
     networks:
       - default
       - local-ai-stack_backend
+
+  # Public read-only generated image gateway for Buffer/X media fetches.
+  # Publish only this service through the x-assets tunnel; do not publish MinIO
+  # itself and do not expose the worker API as a public asset host.
+  silverman-x-public-assets:
+    image: silverman-blog-linkedin-worker:local
+    container_name: silverman-x-public-assets
+    restart: unless-stopped
+    depends_on:
+      - silverman-blog-linkedin-worker
+    command:
+      [
+        "uvicorn",
+        "silverman_blog_linkedin.x_public_asset_gateway:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8012",
+      ]
+    ports:
+      - "${SILVERMAN_X_PUBLIC_ASSET_HOST_PORT:-8012}:8012"
+    env_file:
+      - .env
+    environment:
+      SILVERMAN_X_PUBLIC_ASSET_BASE_URL: ${SILVERMAN_X_PUBLIC_ASSET_BASE_URL:-https://x-assets.silverman.pro}
+      SILVERMAN_X_PUBLIC_ASSET_BUCKET: ${SILVERMAN_X_PUBLIC_ASSET_BUCKET:-silverman-x-public}
+      SILVERMAN_X_PUBLIC_ASSET_PREFIX: ${SILVERMAN_X_PUBLIC_ASSET_PREFIX:-x}
+      SILVERMAN_MINIO_BASE_URL: ${SILVERMAN_MINIO_BASE_URL:-http://minio:9000}
+      SILVERMAN_MINIO_REGION: ${SILVERMAN_MINIO_REGION:-us-east-1}
+    networks:
+      - default
+      - local-ai-stack_backend
+
+  # US-093 / US-094 / US-096 / US-099 / BL-034: exclusive supported Silverman Authority Manager
+  # console (static SPA on :8011). Worker on :8010 is API-only — former embedded
+  # console routes are decommissioned (fail closed). UI does not mount editorial data
+  # and is not an n8n orchestration target (ADR-0001).
+  # US-099: default same-origin private hop (apiBaseUrl=/); nginx proxies typed-client
+  # + /auth/* to the private worker over Docker DNS. Cloudflare Tunnel (or equivalent)
+  # may publish THIS UI service only — never publish the worker API as a public hostname.
+  # Pairing: SILVERMAN_OPERATOR_UI_ENV_LABEL must match worker SILVERMAN_DEPLOYMENT_ENVIRONMENT.
+  silverman-operator-ui:
+    build:
+      context: ./frontend/linkedin-variant-supervision-console
+      dockerfile: Dockerfile
+    image: silverman-operator-ui:local
+    container_name: silverman-operator-ui
+    restart: unless-stopped
+    depends_on:
+      - silverman-blog-linkedin-worker
+    ports:
+      - "${SILVERMAN_OPERATOR_UI_HOST_PORT:-8011}:80"
+    environment:
+      # Same-origin private hop (US-099). Absolute LAN worker URL remains supported
+      # when intentionally set (then browser talks cross-origin and CORS must allowlist).
+      SILVERMAN_OPERATOR_UI_API_BASE_URL: ${SILVERMAN_OPERATOR_UI_API_BASE_URL:-/}
+      # Private worker upstream host:port for nginx proxy (compose DNS; not public).
+      SILVERMAN_OPERATOR_UI_WORKER_UPSTREAM: ${SILVERMAN_OPERATOR_UI_WORKER_UPSTREAM:-silverman-blog-linkedin-worker:8000}
+      # US-094: required uat|prod in separated mode; injected into runtime config.js.
+      SILVERMAN_OPERATOR_UI_ENV_LABEL: ${SILVERMAN_OPERATOR_UI_ENV_LABEL:-prod}
+      # US-097: non-secret Google OIDC enablement flag for config.js (secrets stay on worker).
+      SILVERMAN_OPERATOR_GOOGLE_AUTH_ENABLED: ${SILVERMAN_OPERATOR_GOOGLE_AUTH_ENABLED:-false}
+    networks:
+      - default
 
 networks:
   local-ai-stack_backend:

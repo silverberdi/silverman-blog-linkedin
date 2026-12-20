@@ -1,5 +1,6 @@
 import type { AuthProvider } from "./auth";
 import { defaultAuthProvider } from "./auth";
+import { joinApiUrl } from "../config/operatorUiConfig";
 import {
   authMissingError,
   businessFailureError,
@@ -14,17 +15,34 @@ import {
 } from "./errors";
 import {
   CANCEL_PATH,
+  CANCEL_X_POST_PATH,
   CORRECT_PATH,
   DEFER_PATH,
+  CALENDAR_GAPS_PATH,
   EDITORIAL_CONTENT_BACKLOG_PATH,
   GAP_OPERATOR_SETTINGS_PATH,
+  GENERATE_X_DISTRIBUTION_PATH,
+  INCOMPLETE_CAMPAIGN_RECOVERY_BASE,
+  INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH,
+  INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH,
+  INCOMPLETE_CAMPAIGN_RECOVERY_RESUME_PATH,
+  LINKEDIN_OAUTH_AUTHORIZE_PATH,
+  LINKEDIN_OAUTH_STATUS_PATH,
   PENDING_APPROVAL_DRAFTS_PATH,
   PENDING_SUPERVISION_PATH,
   PUBLISH_DUE_PATH,
+  PUBLISH_X_DUE_POSTS_PATH,
+  QUEUE_LINKEDIN_PUBLICATION_PATH,
+  REPAIR_CAMPAIGN_SCHEDULE_PATH,
   REOPEN_PATH,
   REPLAN_CADENCE_PATH,
+  RESCHEDULE_X_POST_PATH,
   SCHEDULE_VISIBILITY_PATH,
+  UPDATE_X_POST_TEXT_PATH,
   UPDATE_CALENDAR_SCHEDULE_PATH,
+  X_HEALTH_PATH,
+  type CalendarGapsResponse,
+  type CancelXPostRequest,
   type CancelVariantRequest,
   type CalendarScheduleUpdateResult,
   type CorrectVariantRequest,
@@ -33,6 +51,8 @@ import {
   type EditorialContentBacklogListResponse,
   type EditorialContentBacklogReorderRequest,
   type EditorialContentBacklogWriteRequest,
+  type ArticleUploadMode,
+  type ArticleUploadResult,
   type FlowBApproveDraftRequest,
   type FlowBDraftDecisionResponse,
   type FlowBPendingDraftDetail,
@@ -42,15 +62,35 @@ import {
   type FlowBRejectDraftRequest,
   type GapOperatorSettingsPutRequest,
   type GapOperatorSettingsResponse,
+  type GenerateXDistributionRequest,
+  type GenerateXDistributionResult,
+  type IncompleteCampaignCancelRequest,
+  type IncompleteCampaignRepairRequest,
+  type IncompleteCampaignResumeRequest,
+  type IncompleteCampaignRecoveryResult,
+  type LinkedInOAuthAuthorizeResponse,
+  type LinkedInOAuthStatusResponse,
   type MutationResult,
   type PendingSupervisionResponse,
   type PublishDueVariantRequest,
   type PublishDueVariantResult,
+  type PublishXDuePostsRequest,
+  type PublishXDuePostsResult,
+  type QueueLinkedInPublicationRequest,
+  type QueueLinkedInPublicationResult,
+  type RepairCampaignScheduleRequest,
+  type RepairCampaignScheduleResult,
   type ReopenVariantRequest,
   type ReplanCadenceConflictsRequest,
   type ReplanCadenceConflictsResult,
+  type RescheduleXPostRequest,
   type ScheduleVisibilityResponse,
+  type UpdateXPostTextRequest,
   type UpdateCalendarItemScheduleRequest,
+  ARTICLE_UPLOAD_COMMIT_PATH,
+  ARTICLE_UPLOAD_PREVIEW_PATH,
+  type XHealthResponse,
+  type XPublicationPostResultDto,
 } from "./types";
 
 export type { ApiError };
@@ -59,7 +99,14 @@ export class SupervisionApiClient {
   constructor(
     private readonly auth: AuthProvider = defaultAuthProvider,
     private readonly fetchImpl: typeof fetch = fetch.bind(globalThis),
+    /** Absolute worker origin for separated UI (required in production). */
+    private readonly apiBaseUrl: string = "",
   ) {}
+
+  /** Resolved absolute or relative URL for a root-relative worker path. */
+  resolveUrl(path: string): string {
+    return joinApiUrl(this.apiBaseUrl, path);
+  }
 
   clearAuth(): void {
     this.auth.clear();
@@ -81,6 +128,18 @@ export class SupervisionApiClient {
     return this.auth.hasCredential();
   }
 
+  getIdentityState(): "anonymous" | "authenticated" | "forbidden" {
+    return this.auth.getIdentityState();
+  }
+
+  getEmail(): string | null {
+    return this.auth.getEmail();
+  }
+
+  consumePostLoginSuccess(): boolean {
+    return this.auth.consumePostLoginSuccess();
+  }
+
   async signIn(): Promise<boolean> {
     return this.auth.signIn();
   }
@@ -96,6 +155,87 @@ export class SupervisionApiClient {
           ...headers,
         },
       },
+    );
+  }
+
+  /** US-110 — safe LinkedIn OAuth diagnostics (no token cleartext). */
+  async getLinkedInOAuthStatus(): Promise<LinkedInOAuthStatusResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<LinkedInOAuthStatusResponse>(
+      LINKEDIN_OAUTH_STATUS_PATH,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...headers,
+        },
+      },
+    );
+  }
+
+  /**
+   * US-110 — start LinkedIn OAuth authorize for Reconectar.
+   * Returns authorization_url when configured; does not follow redirect.
+   */
+  async getLinkedInOAuthAuthorizeUrl(): Promise<LinkedInOAuthAuthorizeResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<LinkedInOAuthAuthorizeResponse>(
+      LINKEDIN_OAUTH_AUTHORIZE_PATH,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...headers,
+        },
+      },
+    );
+  }
+
+  /** US-109 — read-only incomplete-campaign recovery inspect. */
+  async inspectIncompleteCampaignRecovery(
+    campaignId: string,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    const headers = await this.prepareHeaders("load");
+    const encoded = encodeURIComponent(campaignId);
+    return this.requestJson<IncompleteCampaignRecoveryResult>(
+      `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/${encoded}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...headers,
+        },
+      },
+    );
+  }
+
+  /** US-109 — resume unfinished Flow A worker stages (supports dry_run). */
+  async resumeIncompleteCampaignRecovery(
+    body: IncompleteCampaignResumeRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    return this.postRecoveryMutation(
+      INCOMPLETE_CAMPAIGN_RECOVERY_RESUME_PATH,
+      body,
+    );
+  }
+
+  /** US-109 — allowlisted repair (supports dry_run). */
+  async repairIncompleteCampaignRecovery(
+    body: IncompleteCampaignRepairRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    return this.postRecoveryMutation(
+      INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH,
+      body,
+    );
+  }
+
+  /** US-109 — cancel recovery eligibility (supports dry_run; no uncancel). */
+  async cancelIncompleteCampaignRecovery(
+    body: IncompleteCampaignCancelRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    return this.postRecoveryMutation(
+      INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH,
+      body,
     );
   }
 
@@ -159,6 +299,35 @@ export class SupervisionApiClient {
     return result;
   }
 
+  /**
+   * US-115 campaign repair — replans pending/queued campaign variants without publishing.
+   */
+  async repairLinkedInCampaignSchedule(
+    body: RepairCampaignScheduleRequest,
+  ): Promise<RepairCampaignScheduleResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<RepairCampaignScheduleResult>(
+      REPAIR_CAMPAIGN_SCHEDULE_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      const codes = Array.isArray(result.errors) ? result.errors : [];
+      const fromTargets = (result.targets || []).flatMap((row) =>
+        Array.isArray(row.errors) ? row.errors : [],
+      );
+      throw businessFailureError(codes.length ? codes : fromTargets);
+    }
+    return result;
+  }
+
   async cancelVariant(body: CancelVariantRequest): Promise<MutationResult> {
     return this.postMutation(CANCEL_PATH, body);
   }
@@ -202,6 +371,151 @@ export class SupervisionApiClient {
     return result;
   }
 
+  async generateXDistribution(
+    body: GenerateXDistributionRequest,
+  ): Promise<GenerateXDistributionResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<GenerateXDistributionResult>(
+      GENERATE_X_DISTRIBUTION_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async publishXDuePosts(
+    body: PublishXDuePostsRequest,
+  ): Promise<PublishXDuePostsResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<PublishXDuePostsResult>(
+      PUBLISH_X_DUE_POSTS_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      const codes = Array.isArray(result.errors) ? result.errors : [];
+      const fromResults = (result.results || []).flatMap((row) =>
+        Array.isArray(row.errors) ? row.errors : [],
+      );
+      throw businessFailureError(codes.length ? codes : fromResults);
+    }
+    return result;
+  }
+
+  async rescheduleXPost(
+    body: RescheduleXPostRequest,
+  ): Promise<XPublicationPostResultDto> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<XPublicationPostResultDto>(
+      RESCHEDULE_X_POST_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async updateXPostText(
+    body: UpdateXPostTextRequest,
+  ): Promise<XPublicationPostResultDto> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<XPublicationPostResultDto>(
+      UPDATE_X_POST_TEXT_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async cancelXPost(body: CancelXPostRequest): Promise<XPublicationPostResultDto> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<XPublicationPostResultDto>(
+      CANCEL_X_POST_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
+  async getXHealth(): Promise<XHealthResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<XHealthResponse>(X_HEALTH_PATH, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        ...headers,
+      },
+    });
+  }
+
+  async queueLinkedInPublication(
+    body: QueueLinkedInPublicationRequest,
+  ): Promise<QueueLinkedInPublicationResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<QueueLinkedInPublicationResult>(
+      QUEUE_LINKEDIN_PUBLICATION_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.status === "failed") {
+      throw businessFailureError(Array.isArray(result.errors) ? result.errors : []);
+    }
+    return result;
+  }
+
   async updateCalendarItemSchedule(
     body: UpdateCalendarItemScheduleRequest,
   ): Promise<CalendarScheduleUpdateResult> {
@@ -224,6 +538,17 @@ export class SupervisionApiClient {
       );
     }
     return result;
+  }
+
+  async getCalendarGaps(): Promise<CalendarGapsResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<CalendarGapsResponse>(CALENDAR_GAPS_PATH, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        ...headers,
+      },
+    });
   }
 
   async getGapOperatorSettings(): Promise<GapOperatorSettingsResponse> {
@@ -388,7 +713,9 @@ export class SupervisionApiClient {
     let response: Response;
     try {
       response = await this.fetchImpl(
-        `${PENDING_APPROVAL_DRAFTS_PATH}/${encodeURIComponent(draftId)}/image`,
+        this.resolveUrl(
+          `${PENDING_APPROVAL_DRAFTS_PATH}/${encodeURIComponent(draftId)}/image`,
+        ),
         {
           method: "GET",
           headers: {
@@ -523,6 +850,37 @@ export class SupervisionApiClient {
     return result;
   }
 
+  /** US-109 — recovery POST helper (outcome-based; does not use MutationResult.status). */
+  private async postRecoveryMutation(
+    path: string,
+    body:
+      | IncompleteCampaignResumeRequest
+      | IncompleteCampaignRepairRequest
+      | IncompleteCampaignCancelRequest,
+  ): Promise<IncompleteCampaignRecoveryResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const result = await this.requestJson<IncompleteCampaignRecoveryResult>(
+      path,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (result.outcome === "failed") {
+      throw businessFailureError(
+        Array.isArray(result.errors) && result.errors.length
+          ? result.errors
+          : [result.reason_code || "recovery_failed"],
+      );
+    }
+    return result;
+  }
+
   private async requestJson<T>(
     path: string,
     init: RequestInit,
@@ -530,7 +888,7 @@ export class SupervisionApiClient {
     const credentials = this.auth.getCredentialsMode();
     let response: Response;
     try {
-      response = await this.fetchImpl(path, {
+      response = await this.fetchImpl(this.resolveUrl(path), {
         ...init,
         credentials,
       });
@@ -561,7 +919,58 @@ export class SupervisionApiClient {
       throw httpError(response.status);
     }
 
-    return (await response.json()) as T;
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      throw networkError(
+        "La consola recibió una respuesta no JSON desde la API. Revisa el proxy de la UI para esta ruta.",
+      );
+    }
+
+    try {
+      return (await response.json()) as T;
+    } catch {
+      throw networkError(
+        "La API respondió con JSON inválido. Refresca y revisa Sistema si persiste.",
+      );
+    }
+  }
+
+  /** US-113 — preview Markdown upload (non-mutating). */
+  async previewArticleUpload(file: File): Promise<ArticleUploadResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const form = new FormData();
+    form.append("file", file, file.name);
+    // Do not set Content-Type — browser sets multipart boundary.
+    const headerInit: Record<string, string> = { Accept: "application/json" };
+    if (headers.Authorization) {
+      headerInit.Authorization = headers.Authorization;
+    }
+    return this.requestJson<ArticleUploadResult>(ARTICLE_UPLOAD_PREVIEW_PATH, {
+      method: "POST",
+      headers: headerInit,
+      body: form,
+    });
+  }
+
+  /** US-113 — commit ready_only or process_now upload. */
+  async commitArticleUpload(
+    file: File,
+    options: { mode: ArticleUploadMode; dryRun: boolean },
+  ): Promise<ArticleUploadResult> {
+    const headers = await this.prepareHeaders("mutate");
+    const form = new FormData();
+    form.append("file", file, file.name);
+    form.append("mode", options.mode);
+    form.append("dry_run", options.dryRun ? "true" : "false");
+    const headerInit: Record<string, string> = { Accept: "application/json" };
+    if (headers.Authorization) {
+      headerInit.Authorization = headers.Authorization;
+    }
+    return this.requestJson<ArticleUploadResult>(ARTICLE_UPLOAD_COMMIT_PATH, {
+      method: "POST",
+      headers: headerInit,
+      body: form,
+    });
   }
 }
 

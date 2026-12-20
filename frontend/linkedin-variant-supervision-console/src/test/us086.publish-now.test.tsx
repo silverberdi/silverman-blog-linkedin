@@ -57,6 +57,10 @@ function scheduleItem(
     cadenceConflict: false,
     cadenceConflictCode: null,
     cadenceEarliestFeasibleAtUtc: null,
+    sequenceConflict: false,
+    sequenceConflictCode: null,
+    sequenceBlockingVariantId: null,
+    sequenceBlockReason: null,
     actions: ["edit", "defer", "cancel"],
     statusColor: "#888",
     ...partial,
@@ -86,7 +90,7 @@ function baseScheduleItem(
 }
 
 describe("US-086 action matrix and refusal copy", () => {
-  it("publish now available for Waiting to send and Scheduled when eligible + canMutate", () => {
+  it("publish now available for En espera de envío and Scheduled when eligible + canMutate", () => {
     const queued = buildLinkedInActionMatrix({
       item: scheduleItem({
         itemId: "li-queued",
@@ -115,7 +119,7 @@ describe("US-086 action matrix and refusal copy", () => {
     expect(pending.find((r) => r.id === "reschedule")?.available).toBe(true);
   });
 
-  it("Live on LinkedIn omits publish-now row", () => {
+  it("Publicada en LinkedIn omits publish-now row", () => {
     const rows = buildLinkedInActionMatrix({
       item: scheduleItem({
         itemId: "li-live",
@@ -158,22 +162,22 @@ describe("US-086 action matrix and refusal copy", () => {
     );
   });
 
-  it("preview publish toast cannot be mistaken for Live on LinkedIn", () => {
+  it("preview publish toast cannot be mistaken for Publicada en LinkedIn", () => {
     const preview = publishOutcomeToast({
       dryRun: true,
       identity: "camp-1 / v1",
       urn: null,
     });
     expect(preview).toMatch(/Preview only/i);
-    expect(preview).toMatch(/Not Live on LinkedIn/i);
-    expect(preview).not.toMatch(/^Live on LinkedIn/);
+    expect(preview).toMatch(/Not Publicada en LinkedIn/i);
+    expect(preview).not.toMatch(/^Publicada en LinkedIn/);
 
     const real = publishOutcomeToast({
       dryRun: false,
       identity: "camp-1 / v1",
       urn: LIVE_URN,
     });
-    expect(real).toMatch(/^Live on LinkedIn/);
+    expect(real).toMatch(/^Publicada en LinkedIn/);
     expect(real).toContain(LIVE_URN);
   });
 
@@ -183,7 +187,7 @@ describe("US-086 action matrix and refusal copy", () => {
   });
 });
 
-describe("US-086 EventModal publish now for Waiting to send and Scheduled", () => {
+describe("US-086 EventModal publish now for En espera de envío and Scheduled", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -422,7 +426,7 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
   ) {
     const client = makeClient({ ...clientOpts, publicationState });
     render(
-      <SupervisionStoreProvider client={client}>
+      <SupervisionStoreProvider client={client} initialWorkArea="calendario">
         <AppShell>
           <EventModal />
           <MonthCalendarView />
@@ -449,7 +453,7 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
     return client;
   }
 
-  it("deliberate publish for Waiting to send (queued) with preview ≠ Live", async () => {
+  it("deliberate publish for En espera de envío (queued) with preview ≠ Live", async () => {
     const user = userEvent.setup();
     await openPublishPanel(user, "queued");
     expect(screen.getByTestId("publish-panel")).toHaveTextContent(
@@ -462,7 +466,7 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
       );
     });
     expect(screen.getByTestId("toast-host").textContent).toMatch(
-      /Not Live on LinkedIn/i,
+      /Not Publicada en LinkedIn/i,
     );
     expect(screen.getByTestId("publish-panel")).toBeInTheDocument();
   });
@@ -475,7 +479,7 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
     );
   });
 
-  it("real publish shows Live on LinkedIn + URN and withdraws publish-now", async () => {
+  it("real publish shows Publicada en LinkedIn + URN and withdraws publish-now", async () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     await openPublishPanel(user, "queued", {
@@ -490,13 +494,13 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
     expect(confirmSpy).toHaveBeenCalled();
     await waitFor(() => {
       expect(screen.getByTestId("toast-host").textContent).toMatch(
-        /Live on LinkedIn/i,
+        /Publicada en LinkedIn/i,
       );
     });
     expect(screen.getByTestId("toast-host").textContent).toContain(LIVE_URN);
     await waitFor(() => {
       expect(screen.getByTestId("event-modal-status")).toHaveTextContent(
-        /Live on LinkedIn/i,
+        /Publicada en LinkedIn/i,
       );
     });
     expect(screen.getByTestId("event-modal-linkedin-urn").textContent).toContain(
@@ -523,7 +527,7 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
       );
     });
     expect(screen.getByTestId("event-modal-error").textContent).not.toMatch(
-      /^Live on LinkedIn/,
+      /^Publicada en LinkedIn/,
     );
   });
 
@@ -542,7 +546,7 @@ describe("US-086 EventModal publish now for Waiting to send and Scheduled", () =
       );
     });
     expect(screen.getByTestId("event-modal-error").textContent).toMatch(
-      /not Live on LinkedIn/i,
+      /not Publicada en LinkedIn/i,
     );
     expect(screen.getByTestId("publish-panel")).toBeInTheDocument();
   });

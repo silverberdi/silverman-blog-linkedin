@@ -5,7 +5,7 @@
 
 export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   linkedin_supervision_variant_not_pending:
-    "Cannot postpone this state. Only Scheduled (pending) or Waiting to send (queued) can be rescheduled — reload, or use reopen for cancelled.",
+    "Cannot postpone this state. Only Scheduled (pending) or En espera de envío (queued) can be rescheduled — reload, or use reopen for cancelled.",
   linkedin_supervision_defer_time_invalid:
     "New schedule must be strictly after now in your local time. Pick a future time and try again.",
   linkedin_supervision_defer_duplicate_slot:
@@ -19,25 +19,25 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   linkedin_supervision_action_not_allowed:
     "Action is not allowed for the current variant state. Reload the item, or use reopen if it is already Cancelled.",
   linkedin_publish_cancel_not_allowed:
-    "Cancel is not allowed for this state (for example already Live on LinkedIn). Reload the item — Live posts cannot be cancelled from this console.",
+    "Cancel is not allowed for this state (for example already Publicada en LinkedIn). Reload the item — Live posts cannot be cancelled from this console.",
   linkedin_publish_not_enabled:
-    "LinkedIn publication is not enabled (SILVERMAN_LINKEDIN_PUBLICATION_ENABLED is off). Real publish fails closed — turn enablement on for a controlled real send, or keep Preview. Not Live on LinkedIn.",
+    "LinkedIn publication is not enabled (SILVERMAN_LINKEDIN_PUBLICATION_ENABLED is off). Real publish fails closed — turn enablement on for a controlled real send, or keep Preview. Not Publicada en LinkedIn.",
   linkedin_publish_blocked_sequence:
-    "Blocked by sequence: an earlier campaign variant must publish (or leave the awaiting set) first. Wait, cancel/reopen earlier variants, or reload — not Live on LinkedIn.",
+    "Blocked by sequence: an earlier campaign variant must publish (or leave the awaiting set) first. Wait, cancel/reopen earlier variants, or reload — not Publicada en LinkedIn.",
   linkedin_publish_blocked_cadence:
-    "Blocked by audience cadence: another LinkedIn publish in this campaign is too recent. Wait for the cadence window, then retry — not Live on LinkedIn.",
+    "Blocked by audience cadence: another LinkedIn publish in this campaign is too recent. Wait for the cadence window, then retry — not Publicada en LinkedIn.",
   linkedin_publish_blocked_evidence_invalid:
-    "Blocked: stored publication evidence is invalid or incomplete. Fix campaign evidence before publishing — not Live on LinkedIn.",
+    "Blocked: stored publication evidence is invalid or incomplete. Fix campaign evidence before publishing — not Publicada en LinkedIn.",
   linkedin_publish_config_invalid:
-    "LinkedIn publication configuration is invalid. Fix worker LinkedIn settings/credentials, then retry — not Live on LinkedIn.",
+    "LinkedIn publication configuration is invalid. Fix worker LinkedIn settings/credentials, then retry — not Publicada en LinkedIn.",
   linkedin_publish_variant_not_queued:
-    "Variant is not in Waiting to send (queued). For Scheduled items use publish now (auto-queue path), or queue first — not Live on LinkedIn.",
+    "Variant is not in En espera de envío (queued). For Scheduled items use publish now (auto-queue path), or queue first — not Publicada en LinkedIn.",
   linkedin_publish_variant_not_due:
-    "Variant is not due yet (safety delay / publish_after). Use publish now only when you intend to bypass timing gates — not Live on LinkedIn.",
+    "Variant is not due yet (safety delay / publish_after). Use publish now only when you intend to bypass timing gates — not Publicada en LinkedIn.",
   linkedin_publish_auto_queue_skipped_supervision:
     "Skipped: deferred or supervision exclusion still applies. Publish now does not bypass a deferred future schedule — wait until due or change the schedule.",
   linkedin_publish_auto_queue_skipped_sequence:
-    "Skipped: an earlier campaign variant is still awaiting publication. Resolve sequence first — not Live on LinkedIn.",
+    "Skipped: an earlier campaign variant is still awaiting publication. Resolve sequence first — not Publicada en LinkedIn.",
   linkedin_publish_auto_queue_skipped_not_due:
     "Skipped: scheduled time is not due. With publish now this should not apply for non-deferred schedules — reload and retry.",
   linkedin_publish_auto_queue_skipped_state:
@@ -45,7 +45,7 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   linkedin_publish_already_published:
     "Already published — once-only protection preserved the existing URN. Not a new LinkedIn send.",
   linkedin_publish_missing_source_public_url:
-    "Missing source public URL on the campaign. Fix campaign metadata, then retry — not Live on LinkedIn.",
+    "Missing source public URL on the campaign. Fix campaign metadata, then retry — not Publicada en LinkedIn.",
   linkedin_reopen_not_allowed:
     "This cancelled variant cannot be reopened (recovery cancel or ineligible state). Use the recovery path when applicable — cancel remains irreversible except via reopen for eligible cancellations.",
   calendar_item_not_found: "Calendar item was not found.",
@@ -65,6 +65,42 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
     "This day already has 2 publications. Choose another local day with capacity.",
   calendar_schedule_local_day_density:
     "This day already has 2 publications. Choose another local day with capacity.",
+  x_publication_not_enabled:
+    "La publicación en X está apagada. Activa SILVERMAN_X_PUBLICATION_ENABLED solo cuando Buffer esté configurado.",
+  x_buffer_api_key_missing:
+    "Falta la API key de Buffer. Configura SILVERMAN_BUFFER_API_KEY en el worker.",
+  x_buffer_channel_missing:
+    "Falta el canal X de Buffer. Configura SILVERMAN_BUFFER_X_CHANNEL_ID.",
+  x_buffer_api_error:
+    "Buffer no completó la solicitud. Reintenta o revisa el estado del proveedor.",
+  x_buffer_content_invalid:
+    "Buffer rechazó el contenido. Si el proveedor dice que no puede leer la imagen, valida que x-assets.silverman.pro responda 200 para esa imagen y reintenta.",
+  x_buffer_permission_denied:
+    "Buffer denegó permisos para este canal X. Revisa el canal conectado y la API key.",
+  x_buffer_rate_limited:
+    "Buffer aplicó rate limit. Espera unos minutos y reintenta.",
+  x_buffer_unauthorized:
+    "Buffer rechazó la autenticación. Revisa la API key sin exponerla en consola.",
+  x_public_image_url_missing:
+    "La publicación X no tiene imagen pública. Revisa la publicación del asset en x-assets.silverman.pro antes de enviar.",
+  x_public_image_handoff_failed:
+    "No se pudo publicar la imagen X. Revisa el gateway público de assets o la configuración anterior del repo público.",
+  x_public_asset_config_invalid:
+    "Falta configuración del gateway público de imágenes X. Revisa SILVERMAN_X_PUBLIC_ASSET_* y SILVERMAN_MINIO_*.",
+  x_public_asset_bucket_failed:
+    "No se pudo preparar el bucket MinIO de imágenes X. Revisa credenciales MinIO y el bucket silverman-x-public.",
+  x_public_asset_upload_failed:
+    "No se pudo subir la imagen X a MinIO. Reintenta o revisa el estado de MinIO.",
+  x_image_generation_failed:
+    "No se pudo generar la imagen X. Revisa ComfyUI y vuelve a generar la distribución.",
+  x_draft_invalid:
+    "El texto X es inválido: debe estar dentro del límite y contener exactamente una URL del blog.",
+  x_post_not_publishable:
+    "Esta publicación X no está en un estado publicable.",
+  x_post_not_due:
+    "La publicación X todavía no vence. Usa Publicar ahora solo si quieres enviarla de inmediato.",
+  x_schedule_time_invalid:
+    "La nueva fecha de X no es válida. Elige una fecha futura en formato correcto.",
   operator_timezone_required:
     "Operator timezone is required. Schedule was not changed.",
   operator_timezone_invalid:

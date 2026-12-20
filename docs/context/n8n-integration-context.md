@@ -46,4 +46,4 @@ Import scripts: `deploy/server/import-flow-a-n8n-workflow.sh`. Readiness gate: `
 
 ## Development and Testing
 
-Keep worker base URL configurable in n8n Set Configuration nodes. Server default: `http://192.168.0.194:8010` or `http://localhost:8010` from host.
+Keep worker base URL configurable in n8n Set Configuration nodes. Production n8n runs inside Docker and must use the shared-network service URL `http://silverman-blog-linkedin-worker:8000`; host/LAN URLs such as `http://192.168.0.194:8010` are for operator/browser probes, not n8n-to-worker orchestration.

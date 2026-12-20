@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider, ReadOnlyBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
+import { clickHeaderSecondary } from "./headerTools";
 
 const DEFAULT_SETTINGS = {
   settings_id: "default",
@@ -115,13 +116,13 @@ describe("US-076 Gap settings modal", () => {
   it("loads defaults and saves valid settings", async () => {
     const user = userEvent.setup();
     const client = createAppClient();
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("header-gap-settings-btn")).toBeInTheDocument();
+      expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId("header-gap-settings-btn"));
+    await clickHeaderSecondary(user, "header-gap-settings-btn");
 
     const modal = await screen.findByTestId("gap-settings-modal");
     expect(
@@ -165,9 +166,9 @@ describe("US-076 Gap settings modal", () => {
           { status: 422, headers: { "Content-Type": "application/json" } },
         ),
     });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(await screen.findByTestId("header-gap-settings-btn"));
+    await clickHeaderSecondary(user, "header-gap-settings-btn");
     const modal = await screen.findByTestId("gap-settings-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("gap-settings-form")).toBeInTheDocument();
@@ -190,9 +191,9 @@ describe("US-076 Gap settings modal", () => {
   it("blocks mutation when session cannot mutate", async () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
-    render(<App client={client} />);
+    render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(await screen.findByTestId("header-gap-settings-btn"));
+    await clickHeaderSecondary(user, "header-gap-settings-btn");
     const modal = await screen.findByTestId("gap-settings-modal");
     await waitFor(() => {
       expect(within(modal).getByTestId("gap-settings-form")).toBeInTheDocument();

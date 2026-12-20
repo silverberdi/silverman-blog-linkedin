@@ -6,14 +6,130 @@ export const SCHEDULE_VISIBILITY_PATH = "/flow-a/schedule-visibility";
 export const CORRECT_PATH = "/correct-linkedin-variant";
 export const DEFER_PATH = "/defer-linkedin-variant";
 export const REPLAN_CADENCE_PATH = "/replan-linkedin-cadence-conflicts";
+export const REPAIR_CAMPAIGN_SCHEDULE_PATH =
+  "/repair-linkedin-campaign-schedule";
 export const CANCEL_PATH = "/cancel-linkedin-publication";
 export const REOPEN_PATH = "/reopen-linkedin-variant";
 export const PUBLISH_DUE_PATH = "/publish-linkedin-due-variants";
+export const QUEUE_LINKEDIN_PUBLICATION_PATH = "/queue-linkedin-publication";
 export const UPDATE_CALENDAR_SCHEDULE_PATH =
   "/editorial-calendar/update-item-schedule";
 export const GAP_OPERATOR_SETTINGS_PATH = "/flow-b/gap-operator-settings";
+export const CALENDAR_GAPS_PATH = "/flow-b/calendar-gaps";
 export const PENDING_APPROVAL_DRAFTS_PATH = "/flow-b/pending-approval-drafts";
 export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
+/** Safe LinkedIn OAuth diagnostics (US-110). Auth: API key or operator JWT cookie. */
+export const LINKEDIN_OAUTH_STATUS_PATH = "/linkedin/oauth/status";
+/** LinkedIn OAuth authorize start (US-110 Reconectar). Auth: API key or operator JWT cookie. */
+export const LINKEDIN_OAUTH_AUTHORIZE_PATH = "/linkedin/oauth/authorize";
+
+/** US-109 — Flow A incomplete-campaign recovery (BL-012). Auth: API key or operator JWT cookie. */
+export const INCOMPLETE_CAMPAIGN_RECOVERY_BASE =
+  "/flow-a/incomplete-campaign-recovery";
+export const INCOMPLETE_CAMPAIGN_RECOVERY_RESUME_PATH =
+  `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/resume`;
+export const INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH =
+  `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/repair`;
+export const INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH =
+  `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/cancel`;
+
+export type IncompleteCampaignRepairAction =
+  | "sync_location_from_filesystem"
+  | "clear_stale_execution_claim"
+  | "complete_partial_source_move";
+
+export type IncompleteCampaignRecommendedAction =
+  | "noop_already_complete"
+  | "resume"
+  | "repair"
+  | "requeue"
+  | "manual_intervention"
+  | "cancel_recovery";
+
+/** Secret-safe recovery attempt ledger entry (worker may omit fields). */
+export interface IncompleteCampaignRecoveryAttempt {
+  attempt_id?: string;
+  recorded_at?: string;
+  operation?: string;
+  executed_recovery_action?: string;
+  dry_run?: boolean;
+  outcome?: string;
+  reason_code?: string;
+  summary?: string;
+  last_valid_stage?: string | null;
+  recovery_classification?: string | null;
+  repair_action?: string | null;
+}
+
+export interface IncompleteCampaignRecoveryCancelState {
+  cancelled?: boolean;
+  cancelled_at?: string | null;
+  reason_code?: string | null;
+  summary?: string | null;
+  would_cancel?: Record<string, unknown> | null;
+}
+
+/** Inspect / resume / repair / cancel response (BL-012). */
+export interface IncompleteCampaignRecoveryResult {
+  campaign_id: string;
+  outcome: string;
+  reason_code: string;
+  summary: string;
+  recovery_classification: string;
+  last_valid_stage?: string | null;
+  next_stage?: string | null;
+  dry_run?: boolean;
+  block_reason?: string | null;
+  recommended_recovery_action?: IncompleteCampaignRecommendedAction | string | null;
+  executed_recovery_action?: string | null;
+  recovery_cancel?: IncompleteCampaignRecoveryCancelState | null;
+  recovery_attempts?: IncompleteCampaignRecoveryAttempt[] | null;
+  attempt?: IncompleteCampaignRecoveryAttempt | null;
+  stages?: Array<Record<string, unknown>>;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  repair_action?: string | null;
+  errors?: string[];
+}
+
+export interface IncompleteCampaignResumeRequest {
+  campaign_id: string;
+  dry_run?: boolean;
+  stop_after_stage?: string | null;
+}
+
+export interface IncompleteCampaignRepairRequest {
+  campaign_id: string;
+  repair_action: IncompleteCampaignRepairAction;
+  dry_run?: boolean;
+}
+
+export interface IncompleteCampaignCancelRequest {
+  campaign_id: string;
+  dry_run?: boolean;
+  reason_code?: string | null;
+  summary?: string | null;
+}
+
+/** Safe OAuth status — never includes token cleartext / client secrets. */
+export interface LinkedInOAuthStatusResponse {
+  status: string;
+  token_store_configured?: boolean;
+  token_present?: boolean;
+  access_token_expires_at?: string | null;
+  refresh_token_present?: boolean;
+  refresh_expires_at?: string | null;
+  scopes?: string | null;
+  member_urn?: string | null;
+  publication_enabled?: boolean;
+  errors?: string[];
+}
+
+export interface LinkedInOAuthAuthorizeResponse {
+  status?: string;
+  authorization_url?: string;
+  errors?: string[];
+}
 
 export type PendingSupervisionStatus = "ok" | "partial";
 
@@ -57,7 +173,7 @@ export interface PendingSupervisionResponse {
   integration_failures: IntegrationFailureDto[];
 }
 
-export type ScheduleChannel = "blog" | "linkedin";
+export type ScheduleChannel = "blog" | "linkedin" | "x";
 
 export type PublicationDisplayState =
   | "planned"
@@ -97,6 +213,132 @@ export interface ScheduleVisibilityItemDto {
   cadence_conflict?: boolean;
   cadence_conflict_code?: string | null;
   cadence_earliest_feasible_at_utc?: string | null;
+  /** US-103 sequence-conflict projection (schedule-visibility SoT). */
+  sequence_conflict?: boolean;
+  sequence_conflict_code?: string | null;
+  sequence_blocking_variant_id?: string | null;
+  sequence_block_reason?: string | null;
+  failed_recovery?: FailedLinkedInRecoveryDto | null;
+  x_post_id?: string | null;
+  x_provider?: string | null;
+  x_text?: string | null;
+  x_source_public_url?: string | null;
+  x_public_image_url?: string | null;
+  x_buffer_post_id?: string | null;
+}
+
+export const GENERATE_X_DISTRIBUTION_PATH = "/generate-x-distribution";
+export const PUBLISH_X_DUE_POSTS_PATH = "/publish-x-due-posts";
+export const RESCHEDULE_X_POST_PATH = "/reschedule-x-post";
+export const UPDATE_X_POST_TEXT_PATH = "/update-x-post-text";
+export const CANCEL_X_POST_PATH = "/cancel-x-post";
+export const X_HEALTH_PATH = "/x/health";
+
+export interface GenerateXDistributionRequest {
+  campaign_id: string;
+  dry_run?: boolean;
+  start_at_utc?: string | null;
+}
+
+export interface XPostSummaryDto {
+  x_post_id: string;
+  angle: string;
+  text: string;
+  scheduled_at_utc: string;
+  publish_state: string;
+  artifact_relative_path: string;
+  image_relative_path: string;
+  public_image_url?: string | null;
+  buffer_post_id?: string | null;
+}
+
+export interface GenerateXDistributionResult {
+  status: string;
+  campaign_id: string | null;
+  dry_run: boolean;
+  skipped: boolean;
+  errors: string[];
+  warnings: string[];
+  posts: XPostSummaryDto[];
+}
+
+export interface PublishXDuePostsRequest {
+  campaign_id?: string | null;
+  x_post_id?: string | null;
+  dry_run?: boolean;
+  publish_now?: boolean;
+}
+
+export interface XPublicationPostResultDto {
+  status: string;
+  campaign_id: string;
+  x_post_id: string;
+  dry_run: boolean;
+  skipped: boolean;
+  publish_state?: string | null;
+  errors: string[];
+  warnings: string[];
+  buffer_post_id?: string | null;
+  http_status?: number | null;
+  retryable?: boolean | null;
+}
+
+export interface PublishXDuePostsResult {
+  status: string;
+  dry_run: boolean;
+  publish_now: boolean;
+  results: XPublicationPostResultDto[];
+  errors: string[];
+  warnings: string[];
+}
+
+export interface RescheduleXPostRequest {
+  campaign_id: string;
+  x_post_id: string;
+  new_scheduled_at_utc: string;
+  dry_run?: boolean;
+  reason?: string | null;
+}
+
+export interface UpdateXPostTextRequest {
+  campaign_id: string;
+  x_post_id: string;
+  text: string;
+  dry_run?: boolean;
+  reason?: string | null;
+}
+
+export interface CancelXPostRequest {
+  campaign_id: string;
+  x_post_id: string;
+  dry_run?: boolean;
+  reason?: string | null;
+}
+
+export interface XHealthResponse {
+  status: string;
+  provider: string;
+  publication_enabled: boolean;
+  buffer_api_key_configured: boolean;
+  buffer_x_channel_configured: boolean;
+  last_successful_publish_at?: string | null;
+  blockers: string[];
+  affected_posts: Array<Record<string, unknown>>;
+}
+
+export interface FailedLinkedInRecoveryDto {
+  recovery_classification?: string | null;
+  required_confirmation?: string | null;
+  last_error_code?: string | null;
+  http_status?: number | null;
+  last_failed_at?: string | null;
+  retryable?: boolean | null;
+  publication_attempt_count?: number | null;
+  source_public_url?: string | null;
+  draft_content?: string | null;
+  draft_unavailable_reason?: string | null;
+  artifact_relative_path?: string | null;
+  derivative_content_sha256?: string | null;
 }
 
 export interface ScheduleVisibilityResponse {
@@ -171,6 +413,39 @@ export interface ReplanCadenceConflictsResult {
   campaigns_written?: string[];
 }
 
+/** US-115: campaign-level schedule repair for sequence/cadence/supervision drift. */
+export interface RepairCampaignScheduleRequest {
+  campaign_id: string;
+  dry_run?: boolean;
+  operator_timezone?: string | null;
+  actor?: string | null;
+  source?: string | null;
+  reason?: string | null;
+}
+
+export interface RepairCampaignScheduleTargetResult {
+  campaign_id: string;
+  variant_id: string;
+  publish_state?: string | null;
+  previous_scheduled_at_utc?: string | null;
+  proposed_scheduled_at_utc?: string | null;
+  outcome: string;
+  reason?: string | null;
+  errors: string[];
+}
+
+export interface RepairCampaignScheduleResult {
+  status: "completed" | "failed" | string;
+  campaign_id: string;
+  dry_run: boolean;
+  metadata_written: boolean;
+  targets: RepairCampaignScheduleTargetResult[];
+  errors: string[];
+  warnings?: string[];
+  repair_action?: string | null;
+  repaired_at_utc?: string | null;
+}
+
 export interface CancelVariantRequest {
   campaign_id: string;
   variant: string;
@@ -239,6 +514,38 @@ export interface PublishDueVariantResult {
   warnings: string[];
   auto_queue_pending?: boolean;
   auto_queue_results?: PublishDueAutoQueueResultItem[];
+}
+
+export interface QueueLinkedInPublicationRequest {
+  campaign_id: string;
+  variant: string;
+  dry_run?: boolean;
+  safety_delay_minutes?: number | null;
+  publish_after_utc?: string | null;
+  recovery_confirmation?:
+    | "remediation_completed"
+    | "linkedin_post_absence_verified"
+    | null;
+}
+
+export interface QueueLinkedInPublicationResult {
+  status: "completed" | "failed" | string;
+  campaign_id: string | null;
+  variant: string | null;
+  state: string | null;
+  publish_state: string | null;
+  dry_run: boolean;
+  publish_after_utc: string | null;
+  publication_queued_at?: string | null;
+  publication_mode?: string | null;
+  publication_safety_delay_minutes?: number | null;
+  errors: string[];
+  warnings: string[];
+  metadata_written: boolean;
+  publication_attempt_count?: number | null;
+  manual_retries_used?: number | null;
+  manual_retries_remaining?: number | null;
+  recovery_classification?: string | null;
 }
 
 export interface UpdateCalendarItemScheduleRequest {
@@ -319,6 +626,28 @@ export interface GapOperatorSettingsResponse extends GapOperatorSettingsDocument
 
 export interface GapOperatorSettingsPutRequest extends GapOperatorSettingsDocument {
   expected_row_version?: number | null;
+}
+
+/** US-077 detect-only calendar gaps (read-only). */
+export interface CalendarGapDayDto {
+  local_date: string;
+  weekday: string;
+  coverage_count: number;
+}
+
+export interface CalendarGapsResponse {
+  status: "gaps_found" | "no_gap" | "blocked" | string;
+  operator_timezone?: string | null;
+  settings_source?: string | null;
+  gap_trigger_enabled?: boolean | null;
+  target_week?: Record<string, string> | null;
+  gaps: CalendarGapDayDto[];
+  min_lead_days?: number | null;
+  gap_posts_threshold?: number | null;
+  gap_scan_mode?: string | null;
+  read_only?: boolean;
+  observed_at_utc?: string;
+  errors?: string[];
 }
 
 /** US-080 Flow B pending-approval draft presentation. */
@@ -478,4 +807,50 @@ export interface EditorialContentBacklogWriteRequest {
 
 export interface EditorialContentBacklogReorderRequest {
   ordered_item_ids: string[];
+}
+
+/** US-113 — Authority Manager Markdown article upload. */
+export const ARTICLE_UPLOAD_PREVIEW_PATH =
+  "/authority-manager/articles/upload/preview";
+export const ARTICLE_UPLOAD_COMMIT_PATH =
+  "/authority-manager/articles/upload/commit";
+
+export type ArticleUploadMode = "ready_only" | "process_now";
+
+export interface ArticleUploadTimelineStep {
+  step: string;
+  status: string;
+  detail?: string;
+}
+
+export interface ArticleUploadResult {
+  status: string;
+  dry_run: boolean;
+  mode?: string | null;
+  ok: boolean;
+  original_filename?: string | null;
+  normalized_filename?: string | null;
+  title?: string | null;
+  slug?: string | null;
+  public_slug?: string | null;
+  publication_date?: string | null;
+  target_intake_location?: string | null;
+  selected_strategy?: string | null;
+  campaign_id?: string | null;
+  content_hash?: string | null;
+  planned_linkedin_schedule?: Record<string, string> | null;
+  planned_steps?: string[];
+  timeline?: ArticleUploadTimelineStep[];
+  audit?: Record<string, unknown> | null;
+  frontmatter_completion?: Record<string, string>;
+  error_code?: string | null;
+  error?: string | null;
+  errors?: string[];
+  source_relative_path?: string | null;
+  incomplete?: boolean;
+  next_safe_step?: string | null;
+  ready_intake_status?: string | null;
+  expected_next_scan_at_utc?: string | null;
+  expected_next_scan_known?: boolean;
+  expected_next_scan_note?: string | null;
 }

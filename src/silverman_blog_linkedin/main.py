@@ -7,17 +7,41 @@ import html
 import logging
 import os
 import re
-from typing import Literal
+import secrets
+from typing import Any, Literal
 from urllib.parse import urlparse
 
-from fastapi import Depends, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from starlette.responses import Response
 from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator, model_validator
 
 from silverman_blog_linkedin import SERVICE_NAME, __version__
 from silverman_blog_linkedin.auth import require_api_key
+from silverman_blog_linkedin.authority_manager_article_upload import (
+    MODE_PROCESS_NOW,
+    MODE_READY_ONLY,
+    build_preview,
+    commit_upload,
+    multiple_files_rejected_result,
+)
 from silverman_blog_linkedin.blog_publish_flow import publish_blog_post
+from silverman_blog_linkedin.operator_google_auth import (
+    OIDC_PENDING_COOKIE,
+    OPERATOR_SESSION_COOKIE,
+    HttpxGoogleTokenExchanger,
+    build_google_authorize_url,
+    build_ui_auth_redirect,
+    create_oidc_pending_cookie_value,
+    create_operator_session_cookie_value,
+    email_from_userinfo,
+    generate_pkce_pair,
+    is_allowlisted_email,
+    parse_oidc_pending_cookie,
+    parse_operator_session_cookie,
+    subject_from_userinfo,
+)
 from silverman_blog_linkedin.campaign_lifecycle import (
     CampaignLifecycleError,
     validate_campaign_id,
@@ -158,9 +182,11 @@ from silverman_blog_linkedin.flow_a_schedule_visibility import (
     get_flow_a_schedule_visibility,
 )
 from silverman_blog_linkedin.linkedin_variant_pending_supervision import (
-    console_assets_dir,
+    DECOMMISSIONED_CONSOLE_ASSETS_PREFIX,
+    DECOMMISSIONED_CONSOLE_PATH,
+    decommissioned_console_html,
+    decommissioned_console_json,
     get_pending_linkedin_variant_supervision,
-    load_console_html,
 )
 from silverman_blog_linkedin.file_reader import (
     derive_filename,
@@ -180,6 +206,9 @@ from silverman_blog_linkedin.linkedin_publication_flow import (
     cancel_linkedin_publication,
     publish_linkedin_due_variants,
     queue_linkedin_publication,
+)
+from silverman_blog_linkedin.linkedin_campaign_schedule_repair import (
+    repair_linkedin_campaign_schedule,
 )
 from silverman_blog_linkedin.linkedin_cadence_replan import (
     replan_linkedin_cadence_conflicts,
@@ -210,6 +239,14 @@ from silverman_blog_linkedin.run_metadata import (
     generate_run_id,
     utc_now_iso,
     write_run_metadata,
+)
+from silverman_blog_linkedin.x_publication_flow import (
+    cancel_x_post,
+    generate_x_distribution,
+    get_x_publication_health,
+    publish_x_due_posts,
+    reschedule_x_post,
+    update_x_post_text,
 )
 
 logger = logging.getLogger(__name__)
@@ -539,6 +576,160 @@ class PublishLinkedInDueVariantsRequest(BaseModel):
         return self
 
 
+class GenerateXDistributionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    dry_run: bool = True
+    start_at_utc: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("start_at_utc")
+    @classmethod
+    def validate_start_at_utc(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("start_at_utc must not be empty")
+        return validate_canonical_utc_timestamp(stripped)
+
+
+class PublishXDuePostsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str | None = None
+    x_post_id: str | None = None
+    dry_run: bool = True
+    publish_now: bool = False
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("x_post_id")
+    @classmethod
+    def validate_x_post_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("x_post_id must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("x_post_id must be a safe token")
+        return stripped
+
+    @model_validator(mode="after")
+    def validate_post_requires_campaign(self) -> PublishXDuePostsRequest:
+        if self.x_post_id is not None and self.campaign_id is None:
+            raise ValueError("x_post_id requires campaign_id")
+        return self
+
+
+class RescheduleXPostRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    x_post_id: str
+    new_scheduled_at_utc: str
+    dry_run: bool = True
+    reason: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("x_post_id")
+    @classmethod
+    def validate_x_post_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("x_post_id must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("x_post_id must be a safe token")
+        return stripped
+
+    @field_validator("new_scheduled_at_utc")
+    @classmethod
+    def validate_new_scheduled_at_utc(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("new_scheduled_at_utc must not be empty")
+        return validate_canonical_utc_timestamp(stripped)
+
+
+class UpdateXPostTextRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    x_post_id: str
+    text: str
+    dry_run: bool = True
+    reason: str | None = None
+
+    @field_validator("campaign_id", "x_post_id")
+    @classmethod
+    def validate_safe_token(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("identifier must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("identifier must be a safe token")
+        return stripped
+
+    @field_validator("text")
+    @classmethod
+    def validate_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("text must not be empty")
+        return stripped
+
+
+class CancelXPostRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    x_post_id: str
+    dry_run: bool = True
+    reason: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("x_post_id")
+    @classmethod
+    def validate_x_post_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("x_post_id must not be empty")
+        if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", stripped):
+            raise ValueError("x_post_id must be a safe token")
+        return stripped
+
+
 class CancelLinkedInPublicationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -782,6 +973,35 @@ class ReplanLinkedInCadenceConflictsRequest(BaseModel):
     @field_validator("operator_timezone")
     @classmethod
     def validate_operator_timezone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class RepairLinkedInCampaignScheduleRequest(BaseModel):
+    """US-115: repair one blocked Flow A LinkedIn campaign schedule."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    dry_run: bool = True
+    operator_timezone: str | None = None
+    actor: str | None = None
+    source: str | None = None
+    reason: str | None = None
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
+
+    @field_validator("operator_timezone", "actor", "source", "reason")
+    @classmethod
+    def validate_optional_string(cls, value: str | None) -> str | None:
         if value is None:
             return None
         stripped = value.strip()
@@ -1456,9 +1676,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title=SERVICE_NAME, version=__version__)
     app.state.settings = settings
 
+    # US-093 / US-097: CORS only when explicit UI origins are configured (no wildcard).
+    # Credentials enabled so browser console can send HttpOnly operator session cookies.
+    if settings.operator_ui_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.operator_ui_origins),
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "Accept"],
+        )
+
+    # Injectable Google token exchanger for tests (US-097).
+    app.state.google_token_exchanger = HttpxGoogleTokenExchanger()
+
     logger.info("API key configured: yes")
     logger.info("Base path: %s", settings.base_path)
     logger.info("Listening port: %s", settings.port)
+    if settings.operator_ui_origins:
+        logger.info(
+            "Operator UI CORS origins: %s",
+            ",".join(settings.operator_ui_origins),
+        )
+    else:
+        logger.info("Operator UI CORS origins: (none — same-origin / no wildcard)")
+    if settings.deployment_environment:
+        logger.info(
+            "Deployment environment: %s",
+            settings.deployment_environment,
+        )
+    else:
+        logger.info("Deployment environment: (unset — not advertised on /health)")
+    if settings.operator_google_auth_enabled:
+        logger.info(
+            "Operator Google auth: enabled configured=%s",
+            settings.operator_google_auth_configured,
+        )
+    else:
+        logger.info("Operator Google auth: disabled")
 
     @app.get("/health")
     def health() -> dict:
@@ -1467,7 +1722,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         validation = validate_folders(settings.base_path)
         status = "healthy" if validation.folders_ready else "degraded"
         store_info = calendar_store_ready()
-        return {
+        payload: dict = {
             "status": status,
             "service": SERVICE_NAME,
             "version": __version__,
@@ -1479,6 +1734,192 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
             **store_info,
         }
+        # US-094: advertise only when configured; never invent a fake identity.
+        if settings.deployment_environment:
+            payload["deployment_environment"] = settings.deployment_environment
+        return payload
+
+    def _google_auth_not_ready_response() -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": (
+                    "Google operator authentication is enabled but not fully "
+                    "configured. Set the required SILVERMAN_OPERATOR_GOOGLE_* "
+                    "and session/redirect env vars on the worker (secrets only)."
+                ),
+                "error_code": "operator_google_auth_not_configured",
+            },
+        )
+
+    @app.get("/auth/google/status")
+    def operator_google_auth_status() -> dict:
+        """Non-secret Google auth readiness for the separated UI (US-097)."""
+        return {
+            "enabled": settings.operator_google_auth_enabled,
+            "configured": settings.operator_google_auth_configured,
+        }
+
+    @app.get("/auth/me")
+    def operator_auth_me(request: Request) -> dict:
+        """Return allowlisted operator JWT identity when cookie is valid (US-098)."""
+        session = parse_operator_session_cookie(
+            request.cookies.get(OPERATOR_SESSION_COOKIE),
+            settings.operator_session_secret,
+            issuer=settings.operator_jwt_issuer,
+            audience=settings.operator_jwt_audience,
+        )
+        if session is None:
+            return {
+                "authenticated": False,
+                "email": None,
+                "can_mutate": False,
+            }
+        return {
+            "authenticated": True,
+            "email": session.email,
+            "can_mutate": True,
+        }
+
+    @app.post("/auth/logout")
+    def operator_auth_logout() -> Response:
+        response = JSONResponse(content={"ok": True})
+        response.delete_cookie(OPERATOR_SESSION_COOKIE, path="/")
+        response.delete_cookie(OIDC_PENDING_COOKIE, path="/")
+        return response
+
+    @app.get("/auth/google/start")
+    def operator_google_auth_start() -> Response:
+        """Begin Google OIDC authorization-code + PKCE (US-097)."""
+        if not settings.operator_google_auth_enabled:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "detail": "Google operator authentication is not enabled.",
+                    "error_code": "operator_google_auth_disabled",
+                },
+            )
+        if not settings.operator_google_auth_configured:
+            return _google_auth_not_ready_response()
+
+        state = secrets.token_urlsafe(24)
+        code_verifier, code_challenge = generate_pkce_pair()
+        authorize_url = build_google_authorize_url(
+            client_id=settings.operator_google_client_id,
+            redirect_uri=settings.operator_google_redirect_uri,
+            state=state,
+            code_challenge=code_challenge,
+        )
+        pending = create_oidc_pending_cookie_value(
+            state=state,
+            code_verifier=code_verifier,
+            secret=settings.operator_session_secret,
+        )
+        response = RedirectResponse(url=authorize_url, status_code=302)
+        # US-099 same-origin private hop: Prefer SameSite=Lax + Secure on HTTPS.
+        # No JWT iss/aud/exp/allowlist changes for public topology.
+        response.set_cookie(
+            key=OIDC_PENDING_COOKIE,
+            value=pending,
+            httponly=True,
+            samesite="lax",
+            secure=settings.operator_google_redirect_uri.startswith("https://"),
+            max_age=600,
+            path="/",
+        )
+        return response
+
+    @app.get("/auth/google/callback")
+    def operator_google_auth_callback(
+        request: Request,
+        code: str | None = None,
+        state: str | None = None,
+        error: str | None = None,
+    ) -> Response:
+        """Complete Google OIDC; enforce allowlist; mint operator JWT or deny (US-098)."""
+        if not settings.operator_google_auth_enabled:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "detail": "Google operator authentication is not enabled.",
+                    "error_code": "operator_google_auth_disabled",
+                },
+            )
+        if not settings.operator_google_auth_configured:
+            return _google_auth_not_ready_response()
+
+        success_redirect = settings.operator_ui_success_redirect
+        secure_cookie = settings.operator_google_redirect_uri.startswith("https://")
+
+        def _deny_redirect(auth_result: str) -> Response:
+            response = RedirectResponse(
+                url=build_ui_auth_redirect(success_redirect, auth_result),
+                status_code=302,
+            )
+            response.delete_cookie(OIDC_PENDING_COOKIE, path="/")
+            # Never leave a mutable session on deny paths.
+            response.delete_cookie(OPERATOR_SESSION_COOKIE, path="/")
+            return response
+
+        if error:
+            logger.info("Google OIDC callback error from IdP (no secret logged)")
+            return _deny_redirect("error")
+
+        pending = parse_oidc_pending_cookie(
+            request.cookies.get(OIDC_PENDING_COOKIE),
+            settings.operator_session_secret,
+        )
+        if pending is None or not state or not code:
+            return _deny_redirect("error")
+        expected_state, code_verifier = pending
+        if not secrets.compare_digest(expected_state, state):
+            return _deny_redirect("error")
+
+        exchanger = getattr(
+            request.app.state, "google_token_exchanger", HttpxGoogleTokenExchanger()
+        )
+        try:
+            userinfo = exchanger.exchange(
+                code=code,
+                code_verifier=code_verifier,
+                client_id=settings.operator_google_client_id,
+                client_secret=settings.operator_google_client_secret,
+                redirect_uri=settings.operator_google_redirect_uri,
+            )
+        except ValueError:
+            return _deny_redirect("error")
+
+        email = email_from_userinfo(userinfo)
+        if email is None:
+            return _deny_redirect("error")
+
+        if not is_allowlisted_email(email):
+            logger.info("Google OIDC identity denied by allowlist")
+            return _deny_redirect("forbidden")
+
+        session_value = create_operator_session_cookie_value(
+            email,
+            settings.operator_session_secret,
+            sub=subject_from_userinfo(userinfo, email),
+            issuer=settings.operator_jwt_issuer,
+            audience=settings.operator_jwt_audience,
+        )
+        response = RedirectResponse(
+            url=build_ui_auth_redirect(success_redirect, "ok"),
+            status_code=302,
+        )
+        response.delete_cookie(OIDC_PENDING_COOKIE, path="/")
+        # US-099: SameSite=Lax + Secure on HTTPS remains correct for same-origin hop.
+        response.set_cookie(
+            key=OPERATOR_SESSION_COOKIE,
+            value=session_value,
+            httponly=True,
+            samesite="lax",
+            secure=secure_cookie,
+            max_age=int(12 * 60 * 60),
+            path="/",
+        )
+        return response
 
     @app.post("/process-ready")
     def process_ready(_auth: None = Depends(require_api_key)) -> dict:
@@ -1581,6 +2022,109 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             scan=scan,
             errors=errors,
         )
+
+    def _operator_for_audit(request: Request) -> str:
+        raw = request.cookies.get(OPERATOR_SESSION_COOKIE)
+        if raw and settings.operator_session_secret:
+            session = parse_operator_session_cookie(
+                raw,
+                settings.operator_session_secret,
+                issuer=settings.operator_jwt_issuer,
+                audience=settings.operator_jwt_audience,
+            )
+            if session is not None and session.email:
+                return session.email
+        return "api_key"
+
+    def _multipart_uploads(form: Any) -> list[Any]:
+        uploads: list[Any] = []
+        for _key, value in form.multi_items():
+            # Starlette UploadFile has filename + read; skip plain form strings.
+            if hasattr(value, "filename") and hasattr(value, "read"):
+                uploads.append(value)
+        return uploads
+
+    def _upload_multiple_files_response() -> dict:
+        return multiple_files_rejected_result(dry_run=True).to_dict()
+
+    @app.post("/authority-manager/articles/upload/preview")
+    async def authority_manager_article_upload_preview(
+        request: Request,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """US-113: non-mutating Markdown upload preview."""
+        form = await request.form()
+        uploads = _multipart_uploads(form)
+        if len(uploads) != 1:
+            return _upload_multiple_files_response()
+        file = uploads[0]
+        destination_path = form.get("destination_path")
+        if destination_path is not None and not isinstance(destination_path, str):
+            destination_path = None
+        raw = await file.read()
+        result = build_preview(
+            settings.base_path,
+            raw_bytes=raw,
+            original_filename=file.filename or "",
+            client_destination_path=destination_path,
+            environ=os.environ,
+        )
+        logger.info(
+            "authority-manager article upload preview status=%s ok=%s slug=%s",
+            result.status,
+            result.ok,
+            result.slug,
+        )
+        return result.to_dict()
+
+    @app.post("/authority-manager/articles/upload/commit")
+    async def authority_manager_article_upload_commit(
+        request: Request,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """US-113: ready_only or process_now Markdown upload commit."""
+        form = await request.form()
+        uploads = _multipart_uploads(form)
+        if len(uploads) != 1:
+            return _upload_multiple_files_response()
+        file = uploads[0]
+        mode_raw = form.get("mode")
+        dry_run_raw = form.get("dry_run", "true")
+        destination_path = form.get("destination_path")
+        if destination_path is not None and not isinstance(destination_path, str):
+            destination_path = None
+        mode = str(mode_raw or "").strip()
+        dry_run_flag = str(dry_run_raw).strip().lower() in {"1", "true", "yes", "on"}
+        normalized_mode = mode
+        if normalized_mode not in {MODE_READY_ONLY, MODE_PROCESS_NOW}:
+            aliases = {
+                "dejar_en_ready": MODE_READY_ONLY,
+                "ready": MODE_READY_ONLY,
+                "procesar_ahora": MODE_PROCESS_NOW,
+                "process_now": MODE_PROCESS_NOW,
+            }
+            normalized_mode = aliases.get(normalized_mode, normalized_mode)
+        raw = await file.read()
+        result = commit_upload(
+            settings.base_path,
+            raw_bytes=raw,
+            original_filename=file.filename or "",
+            mode=normalized_mode,
+            dry_run=dry_run_flag,
+            operator=_operator_for_audit(request),
+            client_destination_path=destination_path,
+            environ=os.environ,
+        )
+        logger.info(
+            "authority-manager article upload commit status=%s mode=%s dry_run=%s "
+            "ok=%s campaign_id=%s",
+            result.status,
+            result.mode,
+            result.dry_run,
+            result.ok,
+            result.campaign_id,
+        )
+        return result.to_dict()
 
     @app.post("/process-file")
     def process_file(
@@ -2451,6 +2995,139 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return result.to_dict()
 
+    @app.post("/generate-x-distribution")
+    def generate_x_distribution_endpoint(
+        body: GenerateXDistributionRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        deepseek_load = load_deepseek_settings(dict(os.environ))
+        deepseek_settings = (
+            deepseek_load.settings
+            if deepseek_load.settings is not None
+            and deepseek_load.settings.is_configured
+            and not deepseek_load.config_invalid
+            else None
+        )
+        result = generate_x_distribution(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            dry_run=body.dry_run,
+            start_at_utc=body.start_at_utc,
+            environ=os.environ,
+            generate_content=generate_linkedin_draft_content,
+            deepseek_settings=deepseek_settings,
+        )
+        logger.info(
+            "generate-x-distribution status=%s campaign_id=%s dry_run=%s posts=%s",
+            result.status,
+            result.campaign_id,
+            result.dry_run,
+            len(result.posts),
+        )
+        return result.to_dict()
+
+    @app.post("/publish-x-due-posts")
+    def publish_x_due_posts_endpoint(
+        body: PublishXDuePostsRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = publish_x_due_posts(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            dry_run=body.dry_run,
+            publish_now=body.publish_now,
+            environ=os.environ,
+        )
+        published = sum(
+            1
+            for item in result.results
+            if item.status == "completed" and item.publish_state == "published"
+        )
+        logger.info(
+            "publish-x-due-posts status=%s dry_run=%s publish_now=%s published=%s results=%s",
+            result.status,
+            result.dry_run,
+            result.publish_now,
+            published,
+            len(result.results),
+        )
+        return result.to_dict()
+
+    @app.post("/reschedule-x-post")
+    def reschedule_x_post_endpoint(
+        body: RescheduleXPostRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = reschedule_x_post(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            new_scheduled_at_utc=body.new_scheduled_at_utc,
+            dry_run=body.dry_run,
+            reason=body.reason,
+        )
+        logger.info(
+            "reschedule-x-post status=%s campaign_id=%s x_post_id=%s dry_run=%s",
+            result.status,
+            result.campaign_id,
+            result.x_post_id,
+            result.dry_run,
+        )
+        return result.to_dict()
+
+    @app.post("/update-x-post-text")
+    def update_x_post_text_endpoint(
+        body: UpdateXPostTextRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = update_x_post_text(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            text=body.text,
+            dry_run=body.dry_run,
+            reason=body.reason,
+        )
+        logger.info(
+            "update-x-post-text status=%s campaign_id=%s x_post_id=%s dry_run=%s",
+            result.status,
+            result.campaign_id,
+            result.x_post_id,
+            result.dry_run,
+        )
+        return result.to_dict()
+
+    @app.post("/cancel-x-post")
+    def cancel_x_post_endpoint(
+        body: CancelXPostRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = cancel_x_post(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            x_post_id=body.x_post_id,
+            dry_run=body.dry_run,
+            reason=body.reason,
+        )
+        logger.info(
+            "cancel-x-post status=%s campaign_id=%s x_post_id=%s dry_run=%s",
+            result.status,
+            result.campaign_id,
+            result.x_post_id,
+            result.dry_run,
+        )
+        return result.to_dict()
+
+    @app.get("/x/health")
+    def x_publication_health_endpoint(
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        return get_x_publication_health(
+            settings.base_path,
+            environ=os.environ,
+        ).to_dict()
+
     @app.post("/cancel-linkedin-publication")
     def cancel_linkedin_publication_endpoint(
         body: CancelLinkedInPublicationRequest,
@@ -2552,6 +3229,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "replan-linkedin-cadence-conflicts status=%s dry_run=%s "
             "targets=%s metadata_written=%s",
             result.status,
+            result.dry_run,
+            len(result.targets),
+            result.metadata_written,
+        )
+        return result.to_dict()
+
+    @app.post("/repair-linkedin-campaign-schedule")
+    def repair_linkedin_campaign_schedule_endpoint(
+        body: RepairLinkedInCampaignScheduleRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """US-115: preview/apply a campaign-level LinkedIn schedule repair."""
+        result = repair_linkedin_campaign_schedule(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            dry_run=body.dry_run,
+            operator_timezone=body.operator_timezone,
+            actor=body.actor,
+            source=body.source,
+            reason=body.reason,
+            environ=os.environ,
+        )
+        logger.info(
+            "repair-linkedin-campaign-schedule status=%s campaign_id=%s "
+            "dry_run=%s targets=%s metadata_written=%s",
+            result.status,
+            result.campaign_id,
             result.dry_run,
             len(result.targets),
             result.metadata_written,
@@ -2809,6 +3513,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.base_path,
             year=year,
             month=month,
+            environ=os.environ,
         )
         logger.info(
             "flow-a/schedule-visibility status=%s year=%s month=%s "
@@ -2822,33 +3527,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return result.to_dict()
 
+    def _decommissioned_console_response(request: Request) -> Response:
+        """US-096: former embedded console URLs fail closed (prefer 410 + HTML)."""
+        accept = (request.headers.get("accept") or "").lower()
+        if "application/json" in accept and "text/html" not in accept:
+            return JSONResponse(
+                content=decommissioned_console_json(),
+                status_code=410,
+            )
+        return HTMLResponse(
+            content=decommissioned_console_html(),
+            status_code=410,
+        )
+
+    @app.get(DECOMMISSIONED_CONSOLE_PATH, response_class=HTMLResponse)
+    @app.get(f"{DECOMMISSIONED_CONSOLE_PATH}/", response_class=HTMLResponse)
+    def flow_a_console_linkedin_variant_supervision_decommissioned(
+        request: Request,
+    ) -> Response:
+        """Former worker-embedded console index — decommissioned (US-096)."""
+        return _decommissioned_console_response(request)
+
     @app.get(
-        "/flow-a/console/linkedin-variant-supervision",
+        f"{DECOMMISSIONED_CONSOLE_ASSETS_PREFIX}/{{asset_path:path}}",
         response_class=HTMLResponse,
     )
-    def flow_a_console_linkedin_variant_supervision() -> HTMLResponse:
-        try:
-            html_doc = load_console_html()
-        except OSError as exc:
-            logger.error(
-                "flow-a/console/linkedin-variant-supervision failed to load "
-                "static asset: %s",
-                exc,
-            )
-            raise HTTPException(
-                status_code=500,
-                detail="supervision console asset unavailable",
-            ) from None
-        return HTMLResponse(content=html_doc, status_code=200)
-
-    _console_assets = console_assets_dir()
-    if _console_assets.is_dir():
-        # Same-origin hashed Vite assets; confined to the build assets directory.
-        app.mount(
-            "/flow-a/console/linkedin-variant-supervision/assets",
-            StaticFiles(directory=str(_console_assets)),
-            name="linkedin_variant_supervision_console_assets",
-        )
+    def flow_a_console_linkedin_variant_supervision_assets_decommissioned(
+        request: Request,
+        asset_path: str,
+    ) -> Response:
+        """Former worker-embedded console assets — decommissioned (US-096)."""
+        _ = asset_path
+        return _decommissioned_console_response(request)
 
     @app.get("/flow-a/incomplete-campaign-recovery/{campaign_id}")
     def flow_a_incomplete_campaign_recovery_inspect(

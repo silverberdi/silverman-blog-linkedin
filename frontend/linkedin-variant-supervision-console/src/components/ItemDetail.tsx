@@ -1,8 +1,9 @@
 import { publicationStateLabel } from "../models/supervision";
 import type { SupervisionItem } from "../models/supervision";
+import { OPERATOR_ENTITY } from "../models/operatorLabels";
 
 /**
- * Item detail — draft preview plus expandable diagnostics (US-040E).
+ * Item detail — draft preview plus expandable diagnostics (US-040E / US-106).
  */
 export function ItemDetail({
   item,
@@ -19,11 +20,14 @@ export function ItemDetail({
   const label = publicationStateLabel(
     item.publicationState,
     item.linkedinApiPublished,
+    item.channel,
   );
   return (
     <div className="item-detail" data-testid="item-detail-scaffold">
       <p className="meta">
-        Campaign <span className="mono">{item.campaignId}</span> · variant{" "}
+        {OPERATOR_ENTITY.article} · {OPERATOR_ENTITY.technicalId}{" "}
+        <span className="mono">{item.campaignId}</span> ·{" "}
+        {OPERATOR_ENTITY.linkedInPublication}{" "}
         <span className="mono">{item.variantId}</span>
       </p>
       <p className="item-detail-status">
@@ -34,7 +38,7 @@ export function ItemDetail({
           {label}
         </span>{" "}
         <span className="meta">
-          (not LinkedIn API published unless API evidence is present)
+          (no es publicación LinkedIn API salvo evidencia)
         </span>
       </p>
       <label htmlFor="edit-content">Draft content</label>
