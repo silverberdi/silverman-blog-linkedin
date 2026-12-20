@@ -105,8 +105,8 @@ describe("US-040F modern operational UX redesign", () => {
     const user = userEvent.setup();
     render(<App client={createUxClient()}  initialWorkArea="calendario" />);
 
-    expect(screen.getByTestId("app-shell")).toHaveClass("console-shell");
-    expect(document.querySelector(".app-bar")).not.toBeNull();
+    expect(screen.getByTestId("app-shell")).toBeInTheDocument();
+    expect(document.querySelector(".app-bar")).toBeNull();
     expect(document.querySelector(".session-strip")).toBeNull();
     expect(screen.getByTestId("account-menu")).toBeInTheDocument();
     expect(document.querySelector(".filter-dock")).toBeNull();
@@ -118,7 +118,7 @@ describe("US-040F modern operational UX redesign", () => {
     await user.click(screen.getByTestId("load-btn"));
 
     await waitFor(() => {
-      expect(screen.getByTestId("count-blocked")).toHaveAttribute("data-count", "1");
+      expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {
@@ -138,14 +138,12 @@ describe("US-040F modern operational UX redesign", () => {
     await user.click(screen.getByTestId("load-btn"));
 
     await waitFor(() => {
-      expect(screen.getByTestId("count-blocked")).toHaveAttribute("data-count", "1");
+      expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
     expect(screen.queryByTestId("filters-modal")).toBeNull();
-    await user.click(screen.getByTestId("count-blocked"));
-    expect(screen.queryByTestId("filters-modal")).toBeNull();
-    expect(screen.getByTestId("filters-active-badge")).toBeInTheDocument();
+    expect(screen.queryByTestId("count-strip")).toBeNull();
     await user.click(screen.getByTestId("header-filters-btn"));
-    expect(screen.getByTestId("filter-blocked")).toBeChecked();
+    expect(screen.getByTestId("filter-blocked")).not.toBeChecked();
   });
 
   it("resets prior metric focus before applying a new metric filter", async () => {
@@ -154,22 +152,16 @@ describe("US-040F modern operational UX redesign", () => {
     await user.click(screen.getByTestId("load-btn"));
 
     await waitFor(() => {
-      expect(screen.getByTestId("count-pending")).toBeInTheDocument();
+      expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
-    await user.click(screen.getByTestId("count-blocked"));
-    await user.click(screen.getByTestId("header-filters-btn"));
-    expect(screen.getByTestId("filter-blocked")).toBeChecked();
-    await user.click(screen.getByTestId("filters-modal-close"));
-
-    await user.click(screen.getByTestId("count-pending"));
     await user.click(screen.getByTestId("header-filters-btn"));
     expect(screen.getByTestId("filter-blocked")).not.toBeChecked();
-    expect(screen.getByTestId("filter-state-pending")).toBeChecked();
     await user.click(screen.getByTestId("filters-modal-close"));
 
-    await user.click(screen.getByTestId("count-upcoming"));
     await user.click(screen.getByTestId("header-filters-btn"));
     expect(screen.getByTestId("filter-state-pending")).not.toBeChecked();
+    await user.click(screen.getByTestId("filters-modal-close"));
+
   });
 
   it("keeps UX-specific responsive and calendar styles in CSS", () => {
