@@ -364,6 +364,21 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
       .not.toBeNull();
   });
 
+  it("shows Reserva inventory counts alongside planning filters", async () => {
+    const user = userEvent.setup();
+    render(<App client={createClient()} initialWorkArea="calendario" />);
+    await user.click(screen.getByTestId("nav-backlog"));
+    const area = await screen.findByTestId("work-area-backlog");
+    await waitFor(() => {
+      expect(within(area).getByTestId("backlog-count-total")).toHaveTextContent("1");
+    });
+    expect(within(area).getByTestId("backlog-count-high")).toHaveTextContent("1");
+    expect(within(area).getByTestId("backlog-count-filtered")).toHaveTextContent("1");
+    expect(within(area).getByTestId("content-backlog-optional-note")).toHaveTextContent(
+      /solo organiza intención editorial/i,
+    );
+  });
+
   it("shows purposeful Backlog empty state", async () => {
     const user = userEvent.setup();
     render(

@@ -2837,6 +2837,28 @@ code {
   line-height: 1;
 }
 
+.backlog-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.backlog-summary-card {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.backlog-summary-card strong {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
 .drafts-ia-filter {
   margin-bottom: 0.75rem;
 }
@@ -2930,6 +2952,10 @@ code {
 
   .drafts-ia-summary-card {
     padding-inline: 0.5rem;
+  }
+
+  .backlog-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .drafts-ia-layout.flow-b-drafts-layout {

@@ -80,7 +80,7 @@
 ## 9. US-125 — Borradores IA, Reserva, Sistema
 
 - [x] Rebuild Borradores IA as a purposeful draft workflow.
-- [ ] Rebuild Reserva as editorial inventory/backlog planning, not a duplicate schedule page.
+- [x] Rebuild Reserva as editorial inventory/backlog planning, not a duplicate schedule page.
 - [ ] Rebuild Sistema as health/config/diagnostic control surface.
 - [x] Add interim layout stabilization for Reserva and Sistema to prevent panel collapse while full US-125 rebuild remains pending.
 - [x] Migrate Sistema summary, LinkedIn Health, X Health, and Recovery Center primary structures to shared Tailwind `Panel`, `MetricTile`, `Badge`, and `Button` primitives.
