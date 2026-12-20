@@ -237,14 +237,14 @@ export function httpError(status: number): ApiError {
   if (status >= 500) {
     return {
       kind: "http",
-      message: `Service unavailable (HTTP ${status}). The worker did not complete the request.`,
+      message: `Servicio no disponible (HTTP ${status}). El worker no completó la solicitud. Abre Diagnóstico para revisar el detalle técnico.`,
       httpStatus: status,
       codes: [],
     };
   }
   return {
     kind: "http",
-    message: `Request failed with HTTP ${status}`,
+    message: `La solicitud no se completó (HTTP ${status}). Abre Diagnóstico para revisar el detalle técnico.`,
     httpStatus: status,
     codes: [],
   };
@@ -255,7 +255,7 @@ export function networkError(reason: string): ApiError {
     kind: "network",
     message:
       reason ||
-      "Network request failed. Service unavailable — distinct from missing authentication.",
+      "No se pudo contactar al servicio. Es un problema de disponibilidad, distinto de una falta de autenticación. Abre Diagnóstico para revisar el detalle técnico.",
     codes: [],
   };
 }
@@ -265,8 +265,8 @@ export function authMissingError(context: "load" | "mutate"): ApiError {
     kind: "auth_missing",
     message:
       context === "load"
-        ? "Authentication required. Sign in to load pending supervision or schedule visibility."
-        : "Authentication required before submitting an edit, defer, cancel, reopen, or calendar schedule-update.",
+        ? "Se requiere autenticación. Inicia sesión para cargar la supervisión pendiente o la visibilidad de agenda."
+        : "Se requiere autenticación antes de editar, posponer, cancelar, reabrir o actualizar la agenda.",
     codes: [],
   };
 }
@@ -276,7 +276,7 @@ export function format422Detail(body: unknown): string {
   if (body && typeof body === "object" && "detail" in body) {
     const detail = (body as { detail: unknown }).detail;
     if (typeof detail === "string") {
-      return `Validation failed (422): ${detail}`;
+      return `La validación falló (422). Abre Diagnóstico para revisar el detalle: ${detail}`;
     }
     if (
       detail &&
@@ -304,7 +304,7 @@ export function format422Detail(body: unknown): string {
         })
         .filter(Boolean);
       if (parts.length) {
-        return `Validation failed (422): ${parts.join("; ")}`;
+        return `La validación falló (422). Abre Diagnóstico para revisar el detalle: ${parts.join("; ")}`;
       }
     }
     if (Array.isArray(detail)) {
@@ -317,9 +317,9 @@ export function format422Detail(body: unknown): string {
         })
         .filter(Boolean);
       if (parts.length) {
-        return `Validation failed (422): ${parts.join("; ")}`;
+        return `La validación falló (422). Abre Diagnóstico para revisar el detalle: ${parts.join("; ")}`;
       }
     }
   }
-  return "Validation failed (422).";
+  return "La validación falló (422). Abre Diagnóstico para revisar el detalle técnico.";
 }

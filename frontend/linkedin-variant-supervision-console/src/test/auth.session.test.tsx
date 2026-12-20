@@ -276,7 +276,7 @@ describe("API client auth-readiness mapping", () => {
     await expect(client.getPendingSupervision()).rejects.toMatchObject({
       kind: "http",
       httpStatus: 503,
-      message: expect.stringContaining("Service unavailable"),
+      message: expect.stringContaining("Servicio no disponible"),
     });
   });
 

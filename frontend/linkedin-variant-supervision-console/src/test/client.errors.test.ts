@@ -51,7 +51,7 @@ describe("API client error mapping", () => {
     await expect(client.getPendingSupervision()).rejects.toMatchObject({
       kind: "http",
       httpStatus: 503,
-      message: expect.stringContaining("Service unavailable"),
+      message: expect.stringContaining("Servicio no disponible"),
     });
   });
 
@@ -100,7 +100,7 @@ describe("API client error mapping", () => {
             warnings: [],
             metadata_written: false,
           }),
-          { status: 200 },
+          { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch);
