@@ -435,7 +435,7 @@ export function FullCalendarPlanningSurface({
         type="button"
         variant="secondary"
         size="icon"
-        className="calendar-edge-control calendar-edge-prev"
+        className="absolute left-[-0.7rem] top-1/2 z-[5] min-h-[4.5rem] min-w-9 -translate-y-1/2 rounded-full p-0 text-3xl"
         data-testid={mode === "week" ? "week-prev" : "calendar-prev"}
         aria-label={mode === "week" ? "Semana anterior" : "Mes anterior"}
         onClick={onPrevious}
@@ -538,7 +538,7 @@ export function FullCalendarPlanningSurface({
         type="button"
         variant="secondary"
         size="icon"
-        className="calendar-edge-control calendar-edge-next"
+        className="absolute right-[-0.7rem] top-1/2 z-[5] min-h-[4.5rem] min-w-9 -translate-y-1/2 rounded-full p-0 text-3xl"
         data-testid={mode === "week" ? "week-next" : "calendar-next"}
         aria-label={mode === "week" ? "Semana siguiente" : "Mes siguiente"}
         onClick={onNext}
