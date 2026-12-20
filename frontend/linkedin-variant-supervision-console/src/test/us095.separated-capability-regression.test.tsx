@@ -301,7 +301,7 @@ describe("US-095 R6/R7 hold — config and pairing blocks stay visible", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /Environment pairing failed/i,
+      /Emparejamiento de ambiente bloqueado/i,
     );
     expect(screen.getByRole("alert").textContent).not.toMatch(
       /Bearer |sk-|password|secret/i,
@@ -353,7 +353,7 @@ describe("US-095 R8 — operator-visible paired empty outcomes", () => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
     expect(screen.getByTestId("week-empty-state")).toHaveTextContent(
-      /No publications this week/i,
+      /Sin publicaciones esta semana/i,
     );
 
     await user.click(screen.getByTestId("view-month"));
