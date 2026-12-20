@@ -91,3 +91,38 @@ def test_derivative_queue_detail_and_validation(tmp_path: Path) -> None:
         "/flow-a/derivative-queue?state=bogus", headers=auth_header()
     )
     assert invalid.status_code == 422
+
+
+def test_derivative_queue_actions_are_dry_run_by_default_and_commit_explicitly(
+    tmp_path: Path,
+) -> None:
+    base = tmp_path / "operator"
+    create_full_layout(base)
+    _seed(base)
+    client = _client(base)
+
+    preview = client.post(
+        "/flow-a/derivative-queue/queue-1/retry", headers=auth_header()
+    )
+    assert preview.status_code == 200
+    assert preview.json()["status"] == "preview"
+    assert preview.json()["item"]["state"] == "pending"
+    assert client.get(
+        "/flow-a/derivative-queue/queue-1", headers=auth_header()
+    ).json()["item"]["state"] == "retryable_failed"
+
+    committed = client.post(
+        "/flow-a/derivative-queue/queue-1/retry?dry_run=false",
+        headers=auth_header(),
+    )
+    assert committed.status_code == 200
+    assert committed.json()["status"] == "committed"
+    assert client.get(
+        "/flow-a/derivative-queue/queue-1", headers=auth_header()
+    ).json()["item"]["state"] == "pending"
+
+    not_eligible = client.post(
+        "/flow-a/derivative-queue/queue-2/retry?dry_run=false",
+        headers=auth_header(),
+    )
+    assert not_eligible.status_code == 409
