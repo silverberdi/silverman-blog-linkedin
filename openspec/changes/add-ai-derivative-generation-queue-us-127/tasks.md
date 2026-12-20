@@ -20,7 +20,7 @@
 ## 3. Frontend
 
 - [x] Add typed client/types for derivative queue status and mutations.
-- [ ] Show derivative queue summary in Inicio/dashboard.
+- [x] Show derivative queue summary in Inicio/dashboard.
 - [ ] Add queue detail drawer/modal with Spanish operator copy, diagnostics disclosure, and functional actions.
 - [ ] Show article-level derivative queue state separately from blog, LinkedIn scheduled/published, and X scheduled/published state.
 - [ ] Route dashboard alarm/priority actions to exact queue items instead of generic/blank destinations.

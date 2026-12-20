@@ -92,6 +92,30 @@ function dashboardFetch() {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.includes("derivative-queue")) {
+      return new Response(
+        JSON.stringify({
+          status: "ok",
+          count: 1,
+          items: [
+            {
+              queue_id: "queue-dashboard-1",
+              article_id: "article-1",
+              campaign_id: "camp-1",
+              derivative_kind: "linkedin",
+              artifact_id: "artifact-1",
+              state: "retryable_failed",
+              failure_class: "timeout",
+              attempts: 1,
+              max_attempts: 3,
+              next_retry_at_utc: null,
+              diagnostics: "provider timed out",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
     return new Response(JSON.stringify({ status: "ok", drafts: [], gaps: [] }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -123,6 +147,12 @@ describe("US-120 operational dashboard", () => {
 
     expect(await screen.findByTestId("work-area-inicio")).toHaveTextContent(
       "Centro de control",
+    );
+    expect(await screen.findByTestId("inicio-derivative-queue-summary")).toHaveTextContent(
+      "1 con fallo",
+    );
+    expect(screen.getByTestId("inicio-derivative-queue-items")).toHaveTextContent(
+      "linkedin · article-1",
     );
     expect(screen.getByText("Publicaciones próximas")).toBeInTheDocument();
     expect(screen.getByText("Prioridad principal")).toBeInTheDocument();
