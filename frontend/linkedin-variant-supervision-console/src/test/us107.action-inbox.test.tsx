@@ -396,9 +396,7 @@ describe("US-107 Inicio Action Inbox UI", () => {
         screen.getByTestId("action-inbox-item-critical_failure"),
       ).toBeInTheDocument();
     });
-    await user.click(
-      screen.getByTestId("action-inbox-activate-critical:li-fail-2"),
-    );
+    await user.click(screen.getByTestId("inicio-open-top-priority"));
     expect(screen.getByTestId("work-area-title")).toHaveTextContent("Calendario");
     expect(await screen.findByTestId("event-modal")).toBeInTheDocument();
   });
