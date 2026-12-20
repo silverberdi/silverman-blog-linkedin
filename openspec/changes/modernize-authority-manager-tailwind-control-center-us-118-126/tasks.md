@@ -56,7 +56,7 @@
 - [x] Replace vague duplicate Inicio alarm CTAs with specific functional actions and destination context.
 - [ ] Add repair/generate/correct/retry/cancel/reconnect/upload flows where existing backend support allows.
 - [ ] Add bounded DeepSeek-assisted suggestion flow with explicit operator approval before mutation.
-- [ ] Add no-broken-action and post-action-refresh tests.
+- [x] Add no-broken-action and post-action-refresh tests.
 
 ## 7. US-123 — Calendar
 
