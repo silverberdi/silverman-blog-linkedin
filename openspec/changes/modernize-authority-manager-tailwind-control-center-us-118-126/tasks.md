@@ -86,7 +86,7 @@
 - [x] Migrate Sistema summary, LinkedIn Health, X Health, and Recovery Center primary structures to shared Tailwind `Panel`, `MetricTile`, `Badge`, and `Button` primitives.
 - [x] Add Recovery Center empty-state refresh fallback and update focused tests so Action Inbox / Artículos Recovery links land on functional Sistema detail.
 - [x] Place Recovery Center in Sistema's top-right operational column on wide screens so the page uses available control-center space instead of pushing recovery below health panels.
-- [ ] Translate raw bad-response errors into Spanish operator copy with diagnostics disclosure.
+- [x] Translate raw HTTP, network, authentication, and validation errors into Spanish operator copy with diagnostics disclosure.
 - [ ] Remove migrated page legacy CSS.
 
 ## 10. US-126 — Quality Gates
