@@ -29,6 +29,10 @@ from silverman_blog_linkedin.x_publication_flow import (
     update_x_post_text,
 )
 from silverman_blog_linkedin.deepseek_client import DeepSeekGenerationResult
+from silverman_blog_linkedin.derivative_generation_queue import (
+    DerivativeQueueState,
+    DerivativeQueueStore,
+)
 from silverman_blog_linkedin.flow_a_schedule_visibility import get_flow_a_schedule_visibility
 from silverman_blog_linkedin.main import (
     GenerateXDistributionRequest,
@@ -125,6 +129,11 @@ def test_us117_generate_x_distribution_persists_four_posts_and_unique_images(tmp
     assert all(1 <= call["seed"] <= X_IMAGE_SEED_MAX for call in image.calls)
     assert len({post.image_relative_path for post in result.posts}) == 4
     assert all(post.public_image_url for post in result.posts)
+    queue_items = DerivativeQueueStore(
+        tmp_path / ".silverman" / "derivative_queue.json"
+    ).list()
+    assert len(queue_items) == 4
+    assert {item.state for item in queue_items} == {DerivativeQueueState.COMPLETED}
     campaign = read_campaign_metadata(tmp_path, CAMPAIGN_ID)
     assert campaign is not None
     distribution = campaign[X_DISTRIBUTION_KEY]

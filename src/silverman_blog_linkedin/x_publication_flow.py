@@ -37,6 +37,13 @@ from silverman_blog_linkedin.comfyui_client import (
     ComfyUIHttpClient,
 )
 from silverman_blog_linkedin.comfyui_config import load_comfyui_settings
+from silverman_blog_linkedin.derivative_generation_queue import (
+    DerivativeFailureClass,
+    DerivativeQueueItem,
+    DerivativeQueueState,
+    DerivativeQueueStore,
+    classify_derivative_failure,
+)
 from silverman_blog_linkedin.github_pages_publish import (
     DEFAULT_SITE_URL,
     ENV_REPO_PATH,
@@ -327,6 +334,33 @@ def _public_image_url(environ: Mapping[str, str] | None, campaign_id: str, x_pos
     return f"{_site_url(environ)}/{_public_image_relative(campaign_id, x_post_id)}"
 
 
+def _queue_x_post(
+    base_path: Path,
+    *,
+    campaign_id: str,
+    x_post_id: str,
+    state: DerivativeQueueState,
+    diagnostics: str | None = None,
+    failure_class: DerivativeFailureClass | None = None,
+    attempts: int = 0,
+) -> None:
+    DerivativeQueueStore(
+        base_path / ".silverman" / "derivative_queue.json"
+    ).upsert(
+        DerivativeQueueItem(
+            queue_id=f"x:{campaign_id}:{x_post_id}",
+            article_id=campaign_id,
+            campaign_id=campaign_id,
+            derivative_kind=f"x:{x_post_id}",
+            artifact_id=_artifact_relative(campaign_id, x_post_id),
+            state=state,
+            failure_class=failure_class,
+            attempts=attempts,
+            diagnostics=diagnostics,
+        )
+    )
+
+
 def _blog_public_image_url(
     campaign: Mapping[str, Any],
     environ: Mapping[str, str] | None,
@@ -607,7 +641,25 @@ def generate_x_distribution(
     ):
         if not _validate_x_text(text, public_url):
             errors.append(X_DRAFT_INVALID)
+            if not dry_run:
+                failure_class = classify_derivative_failure(X_DRAFT_INVALID, X_DRAFT_INVALID)
+                _queue_x_post(
+                    base_path,
+                    campaign_id=campaign_id,
+                    x_post_id=x_post_id,
+                    state=DerivativeQueueState.FAILED,
+                    failure_class=failure_class,
+                    attempts=1,
+                    diagnostics=X_DRAFT_INVALID,
+                )
             break
+        if not dry_run:
+            _queue_x_post(
+                base_path,
+                campaign_id=campaign_id,
+                x_post_id=x_post_id,
+                state=DerivativeQueueState.RUNNING,
+            )
         seed_basis = f"{campaign_id}:{x_post_id}:{source_sha}"
         seed = _stable_comfyui_seed(seed_basis, offset=index)
         png_bytes, image_prompt, image_error = _generate_image(
@@ -620,7 +672,18 @@ def generate_x_distribution(
         )
         if image_error or png_bytes is None:
             if fallback_blog_image is None:
-                errors.append(image_error or X_IMAGE_GENERATION_FAILED)
+                error_code = image_error or X_IMAGE_GENERATION_FAILED
+                errors.append(error_code)
+                if not dry_run:
+                    _queue_x_post(
+                        base_path,
+                        campaign_id=campaign_id,
+                        x_post_id=x_post_id,
+                        state=DerivativeQueueState.RETRYABLE_FAILED,
+                        failure_class=classify_derivative_failure(error_code, error_code),
+                        attempts=1,
+                        diagnostics=error_code,
+                    )
                 break
             image_relative, public_image_url = fallback_blog_image
             image_status = "fallback_blog_image"
@@ -637,6 +700,16 @@ def generate_x_distribution(
             )
             if handoff_error:
                 errors.append(handoff_error)
+                if not dry_run:
+                    _queue_x_post(
+                        base_path,
+                        campaign_id=campaign_id,
+                        x_post_id=x_post_id,
+                        state=DerivativeQueueState.FAILED,
+                        failure_class=DerivativeFailureClass.UNKNOWN,
+                        attempts=1,
+                        diagnostics=handoff_error,
+                    )
                 break
             image_status = "generated"
             image_error_code = None
@@ -663,6 +736,13 @@ def generate_x_distribution(
                 "updated_at_utc": now_iso,
             }
         )
+        if not dry_run:
+            _queue_x_post(
+                base_path,
+                campaign_id=campaign_id,
+                x_post_id=x_post_id,
+                state=DerivativeQueueState.COMPLETED,
+            )
     if errors:
         return XGenerateDistributionResult(
             status=STATUS_FAILED,
