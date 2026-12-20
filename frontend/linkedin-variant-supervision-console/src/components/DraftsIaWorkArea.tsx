@@ -2,7 +2,7 @@
  * US-112 — Drafts IA first-class list/detail work area (Flow B pending-approval).
  * Approve records decision only; Promote moves to ready/. No second LinkedIn gate.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ApiError } from "../api/errors";
 import type {
   FlowBDraftDecisionResponse,
@@ -97,6 +97,7 @@ export function DraftsIaWorkArea() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [draftNotFoundId, setDraftNotFoundId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "blocked">("all");
 
   const revokeImageUrl = useCallback(() => {
     setImageObjectUrl((prev) => {
@@ -347,6 +348,24 @@ export function DraftsIaWorkArea() {
   );
 
   const selected = drafts.find((d) => d.draft_id === selectedDraftId) ?? null;
+  const draftCounts = useMemo(
+    () => ({
+      all: drafts.length,
+      pending: drafts.filter((draft) => draft.status.startsWith("pending_approval")).length,
+      approved: drafts.filter((draft) => draft.status === "approved").length,
+      blocked: drafts.filter((draft) => draft.status === "rejected").length,
+    }),
+    [drafts],
+  );
+  const visibleDrafts = useMemo(
+    () => drafts.filter((draft) => {
+      if (statusFilter === "pending") return draft.status.startsWith("pending_approval");
+      if (statusFilter === "approved") return draft.status === "approved";
+      if (statusFilter === "blocked") return draft.status === "rejected";
+      return true;
+    }),
+    [drafts, statusFilter],
+  );
 
   return (
     <section
@@ -409,6 +428,34 @@ export function DraftsIaWorkArea() {
           }
           data-testid="flow-b-drafts-list"
         >
+          <div className="drafts-ia-summary" data-testid="drafts-ia-summary">
+            <div className="drafts-ia-summary-card">
+              <span className="meta">Total</span>
+              <strong data-testid="drafts-ia-count-all">{draftCounts.all}</strong>
+            </div>
+            <div className="drafts-ia-summary-card">
+              <span className="meta">Por revisar</span>
+              <strong data-testid="drafts-ia-count-pending">{draftCounts.pending}</strong>
+            </div>
+            <div className="drafts-ia-summary-card">
+              <span className="meta">Aprobados</span>
+              <strong data-testid="drafts-ia-count-approved">{draftCounts.approved}</strong>
+            </div>
+          </div>
+          <label className="field drafts-ia-filter" htmlFor="drafts-ia-status-filter">
+            Mostrar
+            <select
+              id="drafts-ia-status-filter"
+              data-testid="drafts-ia-status-filter"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
+            >
+              <option value="all">Todos ({draftCounts.all})</option>
+              <option value="pending">Por revisar ({draftCounts.pending})</option>
+              <option value="approved">Aprobados ({draftCounts.approved})</option>
+              <option value="blocked">Bloqueados ({draftCounts.blocked})</option>
+            </select>
+          </label>
           <div className="drawer-actions">
             <button
               type="button"
@@ -442,8 +489,13 @@ export function DraftsIaWorkArea() {
               </button>
             </div>
           )}
+          {!loading && drafts.length > 0 && visibleDrafts.length === 0 && (
+            <p className="note" data-testid="drafts-ia-filter-empty">
+              No hay borradores en este estado. Cambia el filtro para continuar.
+            </p>
+          )}
           <ul>
-            {drafts.map((draft) => (
+            {visibleDrafts.map((draft) => (
               <li key={draft.draft_id}>
                 <button
                   type="button"

@@ -314,6 +314,27 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
     expect(within(area).getByTestId("drafts-ia-open-sistema")).toBeInTheDocument();
   });
 
+  it("summarizes the queue and filters drafts by operator next step", async () => {
+    const user = userEvent.setup();
+    const drafts = [
+      DRAFT_SUMMARY,
+      { ...DRAFT_SUMMARY, draft_id: "draft-approved", status: "approved" },
+      { ...DRAFT_SUMMARY, draft_id: "draft-rejected", status: "rejected" },
+    ];
+    render(<App client={createClient({ drafts })} initialWorkArea="calendario" />);
+    await user.click(screen.getByTestId("nav-drafts-ia"));
+    const area = await screen.findByTestId("work-area-drafts-ia");
+
+    await waitFor(() => {
+      expect(within(area).getByTestId("drafts-ia-count-all")).toHaveTextContent("3");
+    });
+    expect(within(area).getByTestId("drafts-ia-count-pending")).toHaveTextContent("1");
+    expect(within(area).getByTestId("drafts-ia-count-approved")).toHaveTextContent("1");
+    await user.selectOptions(within(area).getByTestId("drafts-ia-status-filter"), "approved");
+    expect(within(area).getByTestId("flow-b-draft-item-draft-approved")).toBeInTheDocument();
+    expect(within(area).queryByTestId("flow-b-draft-item-draft-alpha")).not.toBeInTheDocument();
+  });
+
   it("shows Backlog planning fields, filters, and create/update path", async () => {
     const user = userEvent.setup();
     render(<App client={createClient()} initialWorkArea="calendario" />);
