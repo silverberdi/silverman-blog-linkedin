@@ -67,7 +67,7 @@
 - [x] Remove remaining visible English/filler copy from Month empty/today/density states.
 - [x] Add focused Week/Month regression coverage for FullCalendar Standard, Spanish copy, day agenda, overflow, density, and mobile-responsive CSS hooks.
 - [x] Refine Month event density so cells show compact channel/time/status chips, detail lives in hover/modal, native browser tooltips do not cover the custom hover card, and mobile sizing avoids horizontal overflow.
-- [ ] Remove migrated calendar legacy CSS.
+- [x] Remove migrated calendar legacy CSS.
 
 ## 8. US-124 — Artículos and Upload
 

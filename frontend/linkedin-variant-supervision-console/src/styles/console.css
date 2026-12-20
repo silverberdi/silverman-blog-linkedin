@@ -105,8 +105,6 @@
 }
 
 .status-summary-meta,
-.calendar-heading,
-.calendar-nav,
 .compact-help,
 .queue-count,
 .week-time-cue {
@@ -2618,7 +2616,6 @@ code {
 
 .panel,
 .filters-panel,
-.calendar-agenda,
 .detail-drawer {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -3077,39 +3074,6 @@ td {
   gap: 0.45rem;
 }
 
-.calendar-nav.week-nav {
-  display: grid;
-  grid-template-columns: auto minmax(14rem, 1fr) auto auto auto;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.025);
-}
-
-.calendar-nav.month-nav {
-  grid-template-columns: auto minmax(12rem, 1fr) auto auto;
-  gap: 0.4rem;
-  padding: 0.35rem 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.025);
-}
-
-.calendar-nav.month-nav .week-today-btn {
-  grid-column: auto;
-  justify-self: end;
-  min-width: 0;
-}
-
-.calendar-nav.week-nav .week-today-btn {
-  grid-column: auto;
-  justify-self: end;
-  min-width: 0;
-  min-height: 2.15rem;
-}
-
 .week-today-btn {
   min-height: 2.15rem;
   font-weight: 800;
@@ -3265,11 +3229,6 @@ td {
   vertical-align: middle;
 }
 
-.calendar-day-item-btn .cadence-conflict-indicator {
-  margin-top: 0;
-  margin-right: 0.15rem;
-}
-
 .cadence-conflict-banner {
   margin: 0.55rem 0 0.35rem;
   padding: 0.65rem 0.75rem;
@@ -3307,11 +3266,6 @@ td {
   border: 1px solid #ffd54f;
   border-radius: 3px;
   vertical-align: middle;
-}
-
-.calendar-day-item-btn .sequence-conflict-indicator {
-  margin-top: 0;
-  margin-right: 0.15rem;
 }
 
 .sequence-conflict-banner {
@@ -3455,45 +3409,6 @@ td {
   padding: 0.75rem;
 }
 
-.calendar-heading {
-  margin: 0;
-}
-
-.calendar-nav {
-  display: grid;
-  grid-template-columns: auto minmax(12rem, 1fr) auto;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.calendar-nav:not(.week-nav) .week-today-btn {
-  grid-column: 1 / -1;
-  justify-self: center;
-  min-width: min(100%, 12rem);
-}
-
-.calendar-month-label {
-  margin: 0;
-  color: var(--ink);
-  text-align: center;
-  font-size: 1.1rem;
-}
-
-.calendar-weekdays,
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.45rem;
-}
-
-.calendar-weekday {
-  color: var(--quiet);
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 850;
-  text-transform: uppercase;
-}
-
 .calendar-cell {
   min-height: 7.2rem;
   display: flex;
@@ -3506,13 +3421,6 @@ td {
   border: 1px solid var(--line);
   border-radius: 8px;
   text-align: left;
-}
-
-.calendar-cell-pad {
-  min-height: 0;
-  background: transparent;
-  border-color: transparent;
-  pointer-events: none;
 }
 
 .calendar-cell.is-today {
@@ -3536,37 +3444,6 @@ td {
   font-size: 0.72rem;
 }
 
-.calendar-day-select,
-.calendar-day-item-btn {
-  all: unset;
-  cursor: pointer;
-  display: block;
-  width: 100%;
-  color: inherit;
-  text-align: left;
-}
-
-.calendar-day-item-btn:hover,
-.calendar-day-item-btn:focus-visible {
-  color: var(--accent);
-}
-
-.calendar-day-items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 0.72rem;
-}
-
-.calendar-day-items li {
-  margin-bottom: 0.26rem;
-  padding-left: 0.36rem;
-  overflow: hidden;
-  border-left: 3px solid var(--accent);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .cal-badge-blocked {
   border-left-width: 4px !important;
 }
@@ -3579,15 +3456,6 @@ td {
 .cal-badge-cancelled {
   opacity: 0.85;
   background: rgba(138, 138, 138, 0.08);
-}
-
-.calendar-more {
-  color: var(--quiet);
-  border-left: 0 !important;
-}
-
-.calendar-agenda {
-  padding: 1rem;
 }
 
 .calendario-planning-layout {
@@ -3650,15 +3518,6 @@ td {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-}
-
-.calendar-more-btn {
-  background: transparent;
-  border: 0;
-  color: var(--quiet);
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
 }
 
 .cal-channel-label {
@@ -4325,8 +4184,6 @@ footer {
 .primary-nav-drawer-backdrop,
 .workspace-context,
 .status-summary-meta,
-.calendar-heading,
-.calendar-nav,
 .compact-help,
 .queue-count,
 .week-time-cue {

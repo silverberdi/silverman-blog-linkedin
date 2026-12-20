@@ -104,7 +104,7 @@ describe("viewport validation", () => {
     expect(css).toMatch(/main\.console-shell/);
     expect(css).toMatch(/\.week-columns/);
     expect(css).toMatch(/\.week-event-chip/);
-    expect(css).toMatch(/\.calendar-grid/);
+    expect(css).toMatch(/\.silverman-fullcalendar-shell/);
     expect(css).toMatch(/--bg:\s*#12151a/);
   });
 
