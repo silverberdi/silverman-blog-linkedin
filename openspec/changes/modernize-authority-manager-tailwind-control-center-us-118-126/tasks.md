@@ -29,7 +29,7 @@
 - [x] Replace primary nav pill/button visual treatment with text-only top navigation, accent underline, and text-only hover.
 - [x] Normalize legacy `linkedin` work-area entries to Calendar so old links/routes do not land on a blank page after removing the duplicated LinkedIn page.
 - [x] Keep the branded top menu sticky during scroll so navigation remains available in long operator views.
-- [ ] Complete full visual walkthrough and migrate stale shell regression tests.
+- [x] Complete full visual walkthrough and migrate stale shell regression tests.
 
 ## 4. US-120 — Dashboard
 

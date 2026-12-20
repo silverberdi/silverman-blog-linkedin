@@ -330,10 +330,6 @@
 }
 
 @media (max-width: 760px) {
-  main.console-shell {
-    padding: 0.5rem;
-  }
-
   .app-bar {
     position: sticky;
     grid-template-columns: 1fr auto;
@@ -441,12 +437,6 @@ summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-
-main.console-shell {
-  width: min(100%, 1680px);
-  margin: 0 auto;
-  padding: 0.75rem;
 }
 
 .console-layout {
@@ -1388,10 +1378,6 @@ main.console-shell {
 }
 
 @media (max-width: 720px) {
-  main.console-shell {
-    padding: 0.65rem;
-  }
-
   .operational-message-body div {
     grid-template-columns: 1fr;
     gap: 0.18rem;
@@ -3818,10 +3804,6 @@ footer {
 }
 
 @media (max-width: 860px) {
-  main.console-shell {
-    padding: 0.75rem;
-  }
-
   .console-layout {
     grid-template-columns: 1fr;
     gap: 0.75rem;

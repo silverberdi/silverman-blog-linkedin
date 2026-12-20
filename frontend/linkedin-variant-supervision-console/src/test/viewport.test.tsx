@@ -101,10 +101,9 @@ describe("viewport validation", () => {
 
   it("includes mobile media query for week columns and month patterns", () => {
     expect(css).toMatch(/@media\s*\(max-width:\s*860px\)/);
-    expect(css).toMatch(/main\.console-shell/);
+    expect(css).toMatch(/\.silverman-fullcalendar-shell/);
     expect(css).toMatch(/\.week-columns/);
     expect(css).toMatch(/\.week-event-chip/);
-    expect(css).toMatch(/\.silverman-fullcalendar-shell/);
     expect(css).toMatch(/--bg:\s*#12151a/);
   });
 
