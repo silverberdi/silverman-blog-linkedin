@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
+import json
+from pathlib import Path
 from typing import Final
 
 
@@ -102,3 +104,61 @@ def bounded_retry_delay_seconds(attempt: int) -> int:
     if attempt < 1:
         raise ValueError("attempt must be positive")
     return min(300, 30 * (2 ** (attempt - 1)))
+
+
+class DerivativeQueueStore:
+    """Small atomic JSON store for queue state owned by the worker."""
+
+    def __init__(self, path: Path):
+        self.path = path
+
+    def list(self) -> list[DerivativeQueueItem]:
+        if not self.path.exists():
+            return []
+        raw = json.loads(self.path.read_text(encoding="utf-8"))
+        return [
+            DerivativeQueueItem(
+                **{
+                    **entry,
+                    "state": DerivativeQueueState(entry["state"]),
+                    "failure_class": (
+                        DerivativeFailureClass(entry["failure_class"])
+                        if entry.get("failure_class")
+                        else None
+                    ),
+                }
+            )
+            for entry in raw.get("items", [])
+        ]
+
+    def get(self, queue_id: str) -> DerivativeQueueItem | None:
+        return next((item for item in self.list() if item.queue_id == queue_id), None)
+
+    def upsert(self, item: DerivativeQueueItem) -> DerivativeQueueItem:
+        items = {entry.queue_id: entry for entry in self.list()}
+        items[item.queue_id] = item
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temp = self.path.with_suffix(self.path.suffix + ".tmp")
+        temp.write_text(
+            json.dumps(
+                {"items": [entry.__dict__ if hasattr(entry, "__dict__") else {
+                    "queue_id": entry.queue_id,
+                    "article_id": entry.article_id,
+                    "campaign_id": entry.campaign_id,
+                    "derivative_kind": entry.derivative_kind,
+                    "artifact_id": entry.artifact_id,
+                    "state": entry.state.value,
+                    "failure_class": entry.failure_class.value if entry.failure_class else None,
+                    "attempts": entry.attempts,
+                    "max_attempts": entry.max_attempts,
+                    "next_retry_at_utc": entry.next_retry_at_utc,
+                    "diagnostics": entry.diagnostics,
+                } for entry in items.values()]},
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        temp.replace(self.path)
+        return item
