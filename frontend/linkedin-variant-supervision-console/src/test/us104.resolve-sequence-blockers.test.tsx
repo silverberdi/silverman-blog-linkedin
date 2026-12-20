@@ -245,8 +245,8 @@ describe("US-104 sequence resolve guidance helpers", () => {
     });
     expect(eligibility.eligible).toBe(false);
     if (!eligibility.eligible) {
-      expect(eligibility.reason).toMatch(/does not release the chain/i);
-      expect(eligibility.reason).toMatch(/sequence/i);
+      expect(eligibility.reason).toMatch(/no libera la cadena/i);
+      expect(eligibility.reason).toMatch(/secuencia/i);
     }
   });
 });
@@ -291,7 +291,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
     const nextSteps = screen.getByTestId("event-modal-sequence-next-steps");
     expect(nextSteps).toHaveTextContent(SEQUENCE_RESOLVE_RELEASES_COPY);
     expect(nextSteps).toHaveTextContent(SEQUENCE_RESOLVE_DOES_NOT_RELEASE_COPY);
-    expect(nextSteps).toHaveTextContent(/postpone\/reschedule/i);
+    expect(nextSteps).toHaveTextContent(/aplazar o reprogramar/i);
     expect(nextSteps).toHaveTextContent(SEQUENCE_RESOLVE_RESIDUAL_GUARDS_COPY);
     expect(nextSteps.textContent).not.toMatch(/LinkedIn API published/i);
     expect(
@@ -301,7 +301,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
       screen.getByTestId("action-matrix-publish_now"),
     ).toHaveAttribute("data-available", "false");
     expect(screen.getByTestId("action-matrix-publish_now")).toHaveTextContent(
-      /does not release the chain/i,
+      /no libera la cadena/i,
     );
 
     await user.click(screen.getByTestId("event-modal-open-sequence-blocker"));
@@ -352,7 +352,7 @@ describe("US-104 EventModal next-step and open-blocker", () => {
     ).toBeNull();
     expect(
       screen.getByTestId("event-modal-sequence-blocker-unresolved"),
-    ).toHaveTextContent(/not openable/i);
+    ).toHaveTextContent(/no se puede abrir/i);
   });
 
   it("unresolved sibling id shows honesty without inventing open target", async () => {
@@ -445,10 +445,10 @@ describe("US-104 EventModal next-step and open-blocker", () => {
     }
     await user.click(screen.getByTestId("cancel-submit"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast-host")).toHaveTextContent(/Preview|no change/i);
+      expect(screen.getByTestId("toast-host")).toHaveTextContent(/Vista previa|No se guardó ningún cambio/i);
     });
     const toastText = screen.getByTestId("toast-host").textContent || "";
-    expect(toastText).toMatch(/Preview only|Not Cancelled for real/i);
+    expect(toastText).toMatch(/Vista previa|No quedó cancelado en real/i);
     expect(toastText).not.toMatch(/sequence (cleared|released)/i);
     expect(toastText).not.toMatch(/is Publicada en LinkedIn|already Publicada en LinkedIn/i);
     await user.click(screen.getByTestId("event-modal-close"));
