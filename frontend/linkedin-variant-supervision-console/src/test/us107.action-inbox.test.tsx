@@ -459,6 +459,11 @@ describe("US-107 item shape", () => {
       entityLabel: expect.any(String),
       severity: expect.any(String),
       nextStep: expect.any(String),
+      evidence: expect.any(String),
+      affectedEntity: expect.any(String),
+      channel: expect.any(String),
+      route: expect.any(String),
+      action: expect.any(String),
     });
     expect(items[0].reason).not.toMatch(/^[a-z0-9_]+$/i);
   });
