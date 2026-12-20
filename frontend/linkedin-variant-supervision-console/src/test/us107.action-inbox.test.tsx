@@ -435,6 +435,9 @@ describe("US-107 Inicio Action Inbox UI", () => {
     });
     const card = screen.getByTestId("action-inbox-item-linkedin_auth_token");
     expect(card.textContent).toMatch(/reautorización|token|OAuth/i);
+    expect(screen.getByTestId("inicio-open-top-priority")).toHaveTextContent(
+      "Reconectar LinkedIn",
+    );
     expect(assertNoFalseExpiryWording(card.textContent ?? "")).toBe(true);
     expect(card.textContent).not.toMatch(/campaign expired/i);
   });
