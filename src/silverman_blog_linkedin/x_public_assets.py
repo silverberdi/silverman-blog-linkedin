@@ -130,13 +130,20 @@ def upload_x_public_image(
             object_path=None,
             error_code=X_PUBLIC_ASSET_CONFIG_INVALID,
         )
-    bucket_response = _signed_minio_request(
-        settings,
-        method="PUT",
-        object_path="",
-        body=b"",
-        timeout=timeout,
-    )
+    try:
+        bucket_response = _signed_minio_request(
+            settings,
+            method="PUT",
+            object_path="",
+            body=b"",
+            timeout=timeout,
+        )
+    except httpx.HTTPError:
+        return XPublicAssetUploadResult(
+            public_url=None,
+            object_path=object_path,
+            error_code=X_PUBLIC_ASSET_BUCKET_FAILED,
+        )
     if bucket_response.status_code not in {200, 409}:
         return XPublicAssetUploadResult(
             public_url=None,
@@ -144,14 +151,21 @@ def upload_x_public_image(
             error_code=X_PUBLIC_ASSET_BUCKET_FAILED,
             http_status=bucket_response.status_code,
         )
-    response = _signed_minio_request(
-        settings,
-        method="PUT",
-        object_path=object_path,
-        body=png_bytes,
-        content_type="image/png",
-        timeout=timeout,
-    )
+    try:
+        response = _signed_minio_request(
+            settings,
+            method="PUT",
+            object_path=object_path,
+            body=png_bytes,
+            content_type="image/png",
+            timeout=timeout,
+        )
+    except httpx.HTTPError:
+        return XPublicAssetUploadResult(
+            public_url=None,
+            object_path=object_path,
+            error_code=X_PUBLIC_ASSET_UPLOAD_FAILED,
+        )
     if response.status_code < 200 or response.status_code >= 300:
         return XPublicAssetUploadResult(
             public_url=None,

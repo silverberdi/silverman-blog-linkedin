@@ -60,6 +60,26 @@ def test_us117_upload_x_public_image_uses_dedicated_public_asset_url(monkeypatch
     assert calls[1]["headers"]["Content-Type"] == "image/png"
 
 
+def test_us117_upload_x_public_image_fails_closed_on_minio_dns_error(monkeypatch):
+    def raise_dns_error(*args, **kwargs):
+        raise httpx.ConnectError("temporary failure in name resolution")
+
+    monkeypatch.setattr(
+        "silverman_blog_linkedin.x_public_assets._signed_minio_request",
+        raise_dns_error,
+    )
+
+    result = upload_x_public_image(
+        campaign_id="campaign",
+        x_post_id="angle-01-principle",
+        png_bytes=b"png",
+        environ=_minio_env(),
+    )
+
+    assert result.public_url is None
+    assert result.error_code == "x_public_asset_bucket_failed"
+
+
 def test_us117_fetch_x_public_asset_rejects_arbitrary_paths():
     try:
         fetch_x_public_asset("../secret.png", environ=_minio_env())
