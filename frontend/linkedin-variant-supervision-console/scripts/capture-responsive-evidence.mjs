@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 const port = 4176;
 const baseUrl = `http://127.0.0.1:${port}`;
 const outputDir = join(process.cwd(), "../../docs/operations/visual-qa/us118-126");
+const evidenceMode = process.env.VITE_VISUAL_QA_EMPTY === "true" ? "empty" : "healthy";
 const surfaces = [
   ["nav-inicio", "inicio"],
   ["nav-calendario", "calendario"],
@@ -52,7 +53,7 @@ try {
     for (const [testId, surface] of surfaces) {
       await page.getByTestId(testId).click();
       await page.waitForTimeout(100);
-      const filename = `${surface}-${viewport}.png`;
+      const filename = `${surface}-${evidenceMode}-${viewport}.png`;
       await page.screenshot({ path: join(outputDir, filename), fullPage: false });
       manifest.push({ surface, viewport, width, height, file: filename });
     }
@@ -67,7 +68,7 @@ writeFileSync(
   [
     "# US-118–126 responsive visual evidence",
     "",
-    `Generated locally with VITE_VISUAL_QA=true npm run capture:responsive-evidence on ${new Date().toISOString()}. These screenshots use deterministic local mock data and are not production/UAT evidence.`,
+    `Generated locally in ${evidenceMode} mode with VITE_VISUAL_QA=true on ${new Date().toISOString()}. These screenshots use deterministic local mock data and are not production/UAT evidence.`,
     "",
     ...manifest.map((item) => `- \`${item.file}\`: ${item.surface}, ${item.width}×${item.height}`),
     "",
