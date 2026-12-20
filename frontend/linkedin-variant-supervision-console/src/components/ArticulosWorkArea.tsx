@@ -17,6 +17,7 @@ import {
 } from "../models/dateHelpers";
 import { OPERATOR_ENTITY } from "../models/operatorLabels";
 import { useSupervisionStore } from "../models/store";
+import type { DerivativeQueueItemDto } from "../api/types";
 import { ArticleUploadModal } from "./ArticleUploadModal";
 import { OperationalMessage, StatusBadge, type OperationalTone } from "./OperationalMessage";
 import { Button, Panel, cn } from "./ui";
@@ -59,6 +60,7 @@ export function ArticulosWorkArea() {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [derivativeQueue, setDerivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
 
   useEffect(() => {
     if (sessionState !== "authenticated") {
@@ -66,6 +68,23 @@ export function ArticulosWorkArea() {
     }
     void refreshAll({ quiet: true, preserveActionBanner: true });
   }, [sessionState, refreshAll]);
+
+  const { client } = useSupervisionStore();
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      setDerivativeQueue([]);
+      return;
+    }
+    let cancelled = false;
+    void client.getDerivativeQueue().then((response) => {
+      if (!cancelled) setDerivativeQueue(response.items ?? []);
+    }).catch(() => {
+      if (!cancelled) setDerivativeQueue([]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, sessionState]);
 
   const articles = useMemo(() => {
     const issues = [
@@ -463,6 +482,9 @@ export function ArticulosWorkArea() {
               onOpenCalendar={openCalendarSlot}
               onOpenRecovery={openRecovery}
               onRefresh={() => void refreshAll()}
+              derivativeQueue={derivativeQueue.filter(
+                (item) => item.article_id === selected.campaignId || item.campaign_id === selected.campaignId,
+              )}
             />
           ) : (
             <div className="articulos-detail-placeholder meta min-h-40" data-testid="articulos-detail-placeholder">
@@ -485,6 +507,7 @@ function ArticleDetail({
   onOpenCalendar,
   onOpenRecovery,
   onRefresh,
+  derivativeQueue,
 }: {
   article: ArticleRecord;
   diagnosticsOpen: boolean;
@@ -494,6 +517,7 @@ function ArticleDetail({
   onOpenCalendar: (scheduledAtUtc: string | null) => void;
   onOpenRecovery: () => void;
   onRefresh: () => void;
+  derivativeQueue: DerivativeQueueItemDto[];
 }) {
   return (
     <div className="grid min-w-0 gap-3" data-testid={`articulos-detail-${article.campaignId}`}>
@@ -581,6 +605,33 @@ function ArticleDetail({
           </p>
         ) : null}
       </div>
+
+      <section
+        className="rounded-control border border-border bg-surface-raised p-3"
+        data-testid="articulos-detail-derivative-queue"
+        aria-label="Cola de derivados AI del artículo"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-black uppercase tracking-wide text-muted">Derivados AI</h4>
+          <StatusBadge tone={derivativeQueue.some((item) => ["failed", "retryable_failed"].includes(item.state)) ? "danger" : "neutral"}>
+            {derivativeQueue.length} en cola
+          </StatusBadge>
+        </div>
+        {derivativeQueue.length > 0 ? (
+          <ul className="mt-2 grid gap-2" data-testid="articulos-detail-derivative-items">
+            {derivativeQueue.map((item) => (
+              <li className="grid gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_auto]" key={item.queue_id}>
+                <span className="truncate font-bold text-ink">{item.derivative_kind} · {item.queue_id}</span>
+                <span className="text-muted">{item.state} · intento {item.attempts}/{item.max_attempts}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted" data-testid="articulos-detail-derivative-empty">
+            Sin trabajo de derivados asociado en la cola actual.
+          </p>
+        )}
+      </section>
 
       <OperationalMessage
         tone={toneForArticle(article)}
