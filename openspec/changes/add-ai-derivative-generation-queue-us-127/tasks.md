@@ -34,5 +34,5 @@
 - [x] Run frontend build.
 - [x] Run `openspec validate add-ai-derivative-generation-queue-us-127 --strict`.
 - [x] Run `openspec validate --specs --strict`.
-- [ ] Deploy to LAN only after local evidence passes.
+- [x] Deploy to LAN only after local evidence passes.
 - [ ] Operator walkthrough: simulate `deepseek_empty_response`, show queue item on dashboard/article, retry successfully, and confirm the blog is not republished and schedules/artifacts are not duplicated.

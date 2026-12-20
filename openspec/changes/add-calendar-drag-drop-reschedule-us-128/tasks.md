@@ -40,5 +40,5 @@
 - [x] Run focused frontend Vitest.
 - [x] Run frontend build.
 - [x] Run OpenSpec validation.
-- [ ] Deploy to server.
+- [x] Deploy to server.
 - [ ] Operator walkthrough: move eligible X item, move eligible LinkedIn item, reject invalid move, cancel preview, use mobile/keyboard fallback, and confirm calendar refresh.
