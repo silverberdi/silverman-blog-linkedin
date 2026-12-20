@@ -5136,88 +5136,10 @@ footer {
   margin: 0.15rem 0 0;
 }
 
-.sistema-work-area {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.sistema-header {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.9rem 1rem;
-  border: 1px solid rgba(102, 217, 199, 0.35);
-  border-radius: 8px;
-  background: linear-gradient(135deg, rgba(102, 217, 199, 0.12), rgba(17, 24, 35, 0.88));
-}
-
-.sistema-header h2 {
-  margin: 0.1rem 0;
-  font-size: 1.35rem;
-}
-
-.sistema-header .meta {
-  margin: 0;
-}
-
-.sistema-control-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.sistema-control-summary article {
-  min-height: 5.4rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-}
-
-.sistema-control-summary article.is-ok {
-  border-color: rgba(94, 224, 160, 0.35);
-}
-
-.sistema-control-summary article.is-warning {
-  border-color: rgba(242, 184, 75, 0.55);
-  background: rgba(45, 33, 13, 0.25);
-}
-
-.sistema-control-summary span {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 850;
-  text-transform: uppercase;
-}
-
-.sistema-control-summary strong {
-  display: block;
-  color: var(--ink);
-  font-size: 1.05rem;
-}
-
-.sistema-panel-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.sistema-panel-grid > .recovery-center-panel {
-  grid-column: 1 / -1;
-}
-
 @media (max-width: 1180px) {
   .inicio-health-column,
   .inicio-inbox-column,
   .linkedin-workbench,
-  .sistema-control-summary,
-  .sistema-panel-grid {
-    grid-template-columns: 1fr;
-  }
-
   .dashboard-upcoming,
   .dashboard-periods,
   .inicio-top-priority,
@@ -5228,15 +5150,13 @@ footer {
 }
 
 @media (max-width: 760px) {
-  .sistema-header,
   .inicio-priority-brief,
   .articulos-header-row {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .articulos-upload-primary,
-  .sistema-header button {
+  .articulos-upload-primary {
     width: 100%;
   }
 }
@@ -5374,72 +5294,13 @@ footer {
   display: none;
 }
 
-.sistema-work-area {
-  gap: 0.65rem;
-}
-
-.sistema-header {
-  min-height: 0;
-  padding: 0.75rem 0.9rem;
-}
-
-.sistema-control-summary {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.sistema-control-summary article {
-  min-height: 4.25rem;
-  padding: 0.6rem 0.7rem;
-}
-
-.sistema-control-summary strong {
-  font-size: 0.98rem;
-}
-
-.sistema-control-summary .meta {
-  margin: 0.25rem 0 0;
-  font-size: 0.78rem;
-}
-
-.sistema-panel-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.65rem;
-}
-
-.sistema-panel-grid > * {
-  min-width: 0;
-}
-
-.linkedin-health-panel,
-.recovery-center-panel {
-  padding: 0.8rem;
-}
-
-.linkedin-health-primary,
-.recovery-center-header {
-  gap: 0.65rem;
-}
-
-.linkedin-health-cards {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.linkedin-health-cards li {
-  min-height: 4rem;
-  padding: 0.55rem 0.65rem;
-}
-
 @media (max-width: 1240px) {
   .inicio-health-column {
     grid-template-columns: 1fr;
   }
 
   .inicio-ops-counts.operational-metric-grid,
-  .inicio-channel-counts.operational-metric-grid,
-  .sistema-control-summary,
-  .linkedin-health-cards {
+  .inicio-channel-counts.operational-metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -5458,9 +5319,7 @@ footer {
   .inicio-layout,
   .inicio-inbox-column,
   .inicio-ops-counts.operational-metric-grid,
-  .inicio-channel-counts.operational-metric-grid,
-  .sistema-control-summary,
-  .linkedin-health-cards {
+  .inicio-channel-counts.operational-metric-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -5633,34 +5492,9 @@ footer {
   grid-column: 1 / -1;
 }
 
-.sistema-work-area {
-  gap: 0.6rem;
-}
-
-.sistema-panel-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
-}
-
-.sistema-panel-grid > .recovery-center-panel {
-  grid-column: 1 / -1;
-}
-
-.linkedin-health-primary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-}
-
-.linkedin-health-cards {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 @media (max-width: 1100px) {
   .inicio-inbox-column,
-  .backlog-layout,
-  .sistema-panel-grid {
+  .backlog-layout {
     grid-template-columns: 1fr;
   }
 
@@ -5675,8 +5509,7 @@ footer {
   }
 
   .backlog-filters,
-  .content-backlog-form,
-  .linkedin-health-cards {
+  .content-backlog-form {
     grid-template-columns: 1fr;
   }
 }
@@ -5684,15 +5517,13 @@ footer {
 /* BL-040 hotfix: stabilize remaining legacy work areas while the Tailwind
    migration continues. These selectors are intentionally last so older
    experiments cannot collapse panels, hide content, or create orphan columns. */
-.backlog-work-area,
-.sistema-work-area {
+.backlog-work-area {
   display: grid;
   min-width: 0;
   gap: 1rem;
 }
 
-.backlog-header,
-.sistema-header {
+.backlog-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -5704,8 +5535,7 @@ footer {
   box-shadow: var(--shadow-soft);
 }
 
-.backlog-header > *,
-.sistema-header > * {
+.backlog-header > * {
   min-width: 0;
 }
 
@@ -5736,9 +5566,6 @@ footer {
 
 .backlog-list-pane,
 .backlog-detail-pane,
-.sistema-panel-grid > *,
-.linkedin-health-panel,
-.recovery-center-panel,
 .operation-settings-panel {
   min-width: 0;
   overflow: hidden;
@@ -5762,93 +5589,24 @@ footer {
   width: 100%;
 }
 
-.sistema-control-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(12rem, 1fr));
-  gap: 0.75rem;
-}
-
-.sistema-control-summary article {
-  min-width: 0;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.sistema-control-summary article > span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 850;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.sistema-control-summary article > strong {
-  display: block;
-  margin-top: 0.35rem;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  font-size: 1.15rem;
-}
-
-.sistema-control-summary article.is-ok {
-  border-color: rgba(94, 224, 160, 0.35);
-}
-
-.sistema-control-summary article.is-warning {
-  border-color: rgba(242, 184, 75, 0.45);
-}
-
-.sistema-panel-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.sistema-panel-grid > .recovery-center-panel {
-  grid-column: 1 / -1;
-}
-
 .operation-settings-panel {
   margin: 0;
 }
 
-.linkedin-health-primary,
-.linkedin-health-cards,
-.linkedin-health-blockers,
-.linkedin-health-affected,
-.recovery-center-panel {
-  min-width: 0;
-}
-
-.linkedin-health-cards {
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-}
-
 @media (max-width: 1120px) {
-  .backlog-layout,
-  .sistema-panel-grid {
+  .backlog-layout {
     grid-template-columns: 1fr;
   }
 
-  .sistema-control-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 760px) {
   .backlog-header,
-  .sistema-header,
-  .backlog-filters,
-  .sistema-control-summary {
+  .backlog-filters {
     grid-template-columns: 1fr;
   }
 
   .backlog-header button,
-  .sistema-header button,
   .backlog-filters button {
     width: 100%;
   }
