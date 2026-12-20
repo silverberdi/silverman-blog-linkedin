@@ -18,6 +18,7 @@ export const GAP_OPERATOR_SETTINGS_PATH = "/flow-b/gap-operator-settings";
 export const CALENDAR_GAPS_PATH = "/flow-b/calendar-gaps";
 export const PENDING_APPROVAL_DRAFTS_PATH = "/flow-b/pending-approval-drafts";
 export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
+export const DERIVATIVE_QUEUE_PATH = "/flow-a/derivative-queue";
 /** Safe LinkedIn OAuth diagnostics (US-110). Auth: API key or operator JWT cookie. */
 export const LINKEDIN_OAUTH_STATUS_PATH = "/linkedin/oauth/status";
 /** LinkedIn OAuth authorize start (US-110 Reconectar). Auth: API key or operator JWT cookie. */
@@ -32,6 +33,47 @@ export const INCOMPLETE_CAMPAIGN_RECOVERY_REPAIR_PATH =
   `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/repair`;
 export const INCOMPLETE_CAMPAIGN_RECOVERY_CANCEL_PATH =
   `${INCOMPLETE_CAMPAIGN_RECOVERY_BASE}/cancel`;
+
+export type DerivativeQueueState =
+  | "pending"
+  | "running"
+  | "retryable_failed"
+  | "failed"
+  | "completed"
+  | "cancelled"
+  | "acknowledged";
+
+export interface DerivativeQueueItemDto {
+  queue_id: string;
+  article_id: string;
+  campaign_id: string;
+  derivative_kind: string;
+  artifact_id: string;
+  state: DerivativeQueueState | string;
+  failure_class: string | null;
+  attempts: number;
+  max_attempts: number;
+  next_retry_at_utc: string | null;
+  diagnostics: string | null;
+}
+
+export interface DerivativeQueueListResponse {
+  status: string;
+  count: number;
+  items: DerivativeQueueItemDto[];
+}
+
+export interface DerivativeQueueDetailResponse {
+  status: string;
+  item: DerivativeQueueItemDto;
+}
+
+export interface DerivativeQueueActionResponse {
+  status: "preview" | "committed" | string;
+  dry_run: boolean;
+  action: "retry" | "resume" | "cancel" | "acknowledge";
+  item: DerivativeQueueItemDto;
+}
 
 export type IncompleteCampaignRepairAction =
   | "sync_location_from_filesystem"
