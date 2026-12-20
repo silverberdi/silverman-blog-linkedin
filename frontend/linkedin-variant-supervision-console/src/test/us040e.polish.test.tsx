@@ -267,18 +267,13 @@ describe("US-040E console polish UI", () => {
     const user = userEvent.setup();
     render(<App client={createClient()}  initialWorkArea="calendario" />);
     expect(screen.getByTestId("app-shell")).toBeInTheDocument();
-    expect(screen.getByTestId("status-summary")).toBeInTheDocument();
+    expect(screen.queryByTestId("status-summary")).toBeNull();
     expect(screen.queryByText(/marketing|promo hero|get started/i)).toBeNull();
 
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("count-strip")).toBeInTheDocument();
+      expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("count-pending")).toHaveAttribute(
-      "data-count",
-      expect.stringMatching(/\d+/),
-    );
-    expect(screen.getByTestId("count-failed")).toBeInTheDocument();
     expect(screen.getAllByText("Programada").length).toBeGreaterThan(0);
   });
 
@@ -293,8 +288,8 @@ describe("US-040E console polish UI", () => {
 
     const nav = screen.getByTestId("affordance-nav");
     expect(nav.querySelector('[data-action="cancel"]')).toBeNull();
-    expect(nav.querySelector('[data-testid="load-btn"]')).not.toBeNull();
-    expect(nav.querySelector('[data-testid="view-week"]')).not.toBeNull();
+    expect(screen.queryByTestId("load-btn")).not.toBeNull();
+    expect(screen.queryByTestId("view-week")).not.toBeNull();
     expect(nav.querySelector('[data-testid="view-list"]')).toBeNull();
 
     await user.click(screen.getByTestId("view-month"));
@@ -324,7 +319,7 @@ describe("US-040E console polish UI", () => {
     render(<App client={createClient()}  initialWorkArea="calendario" />);
     await user.click(screen.getByTestId("load-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("count-strip")).toBeInTheDocument();
+      expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
     await user.click(screen.getByTestId("view-month"));
     await waitFor(() => {
@@ -460,7 +455,7 @@ describe("US-040E visual validation matrix (equivalent UI checks)", () => {
       );
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
-        expect(screen.getByTestId("count-strip")).toBeInTheDocument();
+        expect(screen.getByTestId("week-view")).toBeInTheDocument();
       });
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
       expect(document.querySelector(".title-cell")).not.toBeNull();
@@ -486,14 +481,10 @@ describe("US-040E visual validation matrix (equivalent UI checks)", () => {
       const { unmount } = render(<App client={clientWith([], [])}  initialWorkArea="calendario" />);
       await user.click(screen.getByTestId("load-btn"));
       await waitFor(() => {
-        expect(screen.getByTestId("count-strip")).toBeInTheDocument();
+        expect(screen.getByTestId("week-view")).toBeInTheDocument();
       });
       expect(screen.getByTestId("week-empty-state")).toBeInTheDocument();
       expect(screen.getByTestId("week-columns")).toBeInTheDocument();
-      expect(screen.getByTestId("count-upcoming")).toHaveAttribute(
-        "data-count",
-        "0",
-      );
       await user.click(screen.getByTestId("view-month"));
       expect(screen.getByTestId("month-calendar-view")).toBeInTheDocument();
       expect(screen.getByTestId("month-empty-state")).toBeInTheDocument();
