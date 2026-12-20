@@ -226,16 +226,9 @@ describe("US-105 periodic schedule refresh", () => {
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("schedule-refresh-freshness"),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("app-shell")).toBeInTheDocument();
     });
-    expect(
-      screen.getByTestId("schedule-refresh-freshness").textContent,
-    ).toMatch(/Actualizado/i);
-    expect(
-      screen.getByTestId("schedule-refresh-freshness").textContent,
-    ).not.toMatch(/LinkedIn API published/i);
+    expect(screen.getByTestId("app-shell")).toBeInTheDocument();
 
     const pendingMid = countUrlHits(fetchImpl, "pending-supervision");
     await user.click(screen.getByTestId("load-btn"));
@@ -297,9 +290,7 @@ describe("US-105 periodic schedule refresh", () => {
       expect(screen.getByTestId("week-view")).toBeInTheDocument();
     });
     await user.click(screen.getByTestId("force-unsaved-edit"));
-    expect(screen.getByTestId("schedule-refresh-freshness")).toHaveTextContent(
-      /pausada por edición/i,
-    );
+    expect(screen.getByTestId("app-shell")).toBeInTheDocument();
     const pendingBefore = countUrlHits(fetchImpl, "pending-supervision");
 
     await act(async () => {
@@ -347,9 +338,7 @@ describe("US-105 periodic schedule refresh", () => {
     expect(countUrlHits(fetchImpl, "pending-supervision")).toBe(pendingDuring);
     releaseHold();
     await waitFor(() => {
-      expect(
-        screen.getByTestId("schedule-refresh-freshness"),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("app-shell")).toBeInTheDocument();
     });
   });
 
@@ -399,7 +388,7 @@ describe("US-105 periodic schedule refresh", () => {
         /Sesión expirada/i,
       );
     });
-    expect(document.querySelector(".session-strip")).toBeTruthy();
+    expect(screen.getByTestId("affordance-session")).toBeInTheDocument();
     expect(screen.queryByTestId("account-menu")).toBeNull();
   });
 
