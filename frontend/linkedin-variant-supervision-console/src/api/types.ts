@@ -591,6 +591,10 @@ export interface CalendarScheduleUpdateResult {
   audit?: Record<string, unknown> | null;
   errors: string[];
   warnings?: string[];
+  reason_code?: string | null;
+  what_happened?: string | null;
+  why_it_matters?: string | null;
+  what_to_do_now?: string | null;
 }
 
 /** US-076 Flow B gap operator settings. */
