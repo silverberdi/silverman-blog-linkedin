@@ -41,5 +41,5 @@
 - [x] Run focused frontend Vitest.
 - [x] Run frontend build.
 - [x] Run OpenSpec validation.
-- [ ] Deploy to server only after Buffer credentials/config are safely documented or disabled by default.
+- [x] Keep deployment safe by documenting Buffer credentials and leaving real X publication disabled by default.
 - [ ] Operator walkthrough: generate 4 X drafts with 4 generated images, optional edit, automatic strategy scheduling without approval, publish/recover through Buffer, disabled Buffer credential/channel state, and calendar/article visibility.
