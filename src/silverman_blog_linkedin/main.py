@@ -49,6 +49,10 @@ from silverman_blog_linkedin.campaign_lifecycle import (
 from silverman_blog_linkedin.config import Settings, load_settings
 from silverman_blog_linkedin.deepseek_client import generate_linkedin_draft_content
 from silverman_blog_linkedin.deepseek_config import load_deepseek_settings
+from silverman_blog_linkedin.derivative_generation_queue import (
+    DerivativeQueueState,
+    DerivativeQueueStore,
+)
 from silverman_blog_linkedin.draft_writer import (
     check_review_dir_ready,
     validate_source_path_shape,
@@ -3502,6 +3506,47 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             result.linkedin_publication_enabled,
         )
         return result.to_dict()
+
+    @app.get("/flow-a/derivative-queue")
+    def flow_a_derivative_queue(
+        state: str | None = Query(default=None),
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """Expose durable derivative work for dashboard and article views."""
+
+        selected_state: DerivativeQueueState | None = None
+        if state is not None:
+            try:
+                selected_state = DerivativeQueueState(state)
+            except ValueError:
+                raise HTTPException(
+                    status_code=422,
+                    detail="state must be a valid derivative queue state",
+                ) from None
+        store = DerivativeQueueStore(
+            settings.base_path / ".silverman" / "derivative_queue.json"
+        )
+        items = store.list()
+        if selected_state is not None:
+            items = [item for item in items if item.state is selected_state]
+        return {
+            "status": "ok",
+            "count": len(items),
+            "items": [item.to_dict() for item in items],
+        }
+
+    @app.get("/flow-a/derivative-queue/{queue_id}")
+    def flow_a_derivative_queue_detail(
+        queue_id: str,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        store = DerivativeQueueStore(
+            settings.base_path / ".silverman" / "derivative_queue.json"
+        )
+        item = store.get(queue_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="derivative queue item not found")
+        return {"status": "ok", "item": item.to_dict()}
 
     @app.get("/flow-a/schedule-visibility")
     def flow_a_schedule_visibility(
