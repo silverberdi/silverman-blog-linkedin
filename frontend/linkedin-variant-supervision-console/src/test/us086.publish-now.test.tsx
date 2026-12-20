@@ -146,7 +146,7 @@ describe("US-086 action matrix and refusal copy", () => {
     const eligibility = publishNowEligibility(item, { canMutate: true, nowMs });
     expect(eligibility.eligible).toBe(false);
     if (!eligibility.eligible) {
-      expect(eligibility.reason).toMatch(/deferred time/i);
+      expect(eligibility.reason).toMatch(/hora aplazada/i);
     }
   });
 
@@ -168,8 +168,8 @@ describe("US-086 action matrix and refusal copy", () => {
       identity: "camp-1 / v1",
       urn: null,
     });
-    expect(preview).toMatch(/Preview only/i);
-    expect(preview).toMatch(/Not Publicada en LinkedIn/i);
+    expect(preview).toMatch(/Vista previa/i);
+    expect(preview).toMatch(/No está Publicada en LinkedIn/i);
     expect(preview).not.toMatch(/^Publicada en LinkedIn/);
 
     const real = publishOutcomeToast({
@@ -182,8 +182,8 @@ describe("US-086 action matrix and refusal copy", () => {
   });
 
   it("real publish mode banner states LinkedIn API send", () => {
-    expect(publishDryRunModeBanner(true)).toMatch(/Preview/i);
-    expect(publishDryRunModeBanner(false)).toMatch(/LinkedIn API/i);
+    expect(publishDryRunModeBanner(true)).toMatch(/Modo: vista previa/i);
+    expect(publishDryRunModeBanner(false)).toMatch(/API de LinkedIn/i);
   });
 });
 
@@ -448,7 +448,7 @@ describe("US-086 EventModal publish now for En espera de envío and Scheduled", 
       /LinkedIn API/i,
     );
     expect(screen.getByTestId("publish-mode-banner").textContent).toMatch(
-      /Preview/i,
+      /Modo: vista previa/i,
     );
     return client;
   }
@@ -462,11 +462,11 @@ describe("US-086 EventModal publish now for En espera de envío and Scheduled", 
     await user.click(screen.getByTestId("publish-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("toast-host").textContent).toMatch(
-        /Preview only/i,
+        /Vista previa/i,
       );
     });
     expect(screen.getByTestId("toast-host").textContent).toMatch(
-      /Not Publicada en LinkedIn/i,
+      /No está Publicada en LinkedIn/i,
     );
     expect(screen.getByTestId("publish-panel")).toBeInTheDocument();
   });
@@ -488,7 +488,7 @@ describe("US-086 EventModal publish now for En espera de envío and Scheduled", 
     });
     await user.click(screen.getByTestId("publish-dry-run"));
     expect(screen.getByTestId("publish-mode-banner").textContent).toMatch(
-      /Real publish/i,
+      /Modo: publicación real/i,
     );
     await user.click(screen.getByTestId("publish-submit"));
     expect(confirmSpy).toHaveBeenCalled();
