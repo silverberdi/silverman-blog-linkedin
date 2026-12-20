@@ -316,7 +316,7 @@ describe("US-111 calendar operational planning surface", () => {
     await openCalendarioMonth(user);
     const linkedInChip = screen
       .getAllByTestId("schedule-open-month")
-      .find((btn) => btn.textContent?.includes("LinkedIn") && btn.textContent?.includes("Programada"));
+      .find((btn) => btn.textContent?.includes("LI scheduled") && btn.textContent?.includes("Programada"));
     expect(linkedInChip).toBeTruthy();
     await user.click(linkedInChip!);
     await waitFor(() => expect(screen.getByTestId("event-modal")).toBeInTheDocument());
