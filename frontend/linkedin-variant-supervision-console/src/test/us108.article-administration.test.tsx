@@ -566,7 +566,7 @@ describe("US-108 Artículos UI", () => {
     const incomplete = screen.getAllByTestId(
       "action-inbox-item-stale_incomplete_article",
     )[0];
-    const activate = within(incomplete).getByRole("button");
+    const activate = within(incomplete).getByTestId("inicio-open-top-priority");
     await user.click(activate);
 
     expect(await screen.findByTestId("work-area-articulos")).toBeInTheDocument();
