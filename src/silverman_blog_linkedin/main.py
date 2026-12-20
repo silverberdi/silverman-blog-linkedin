@@ -252,6 +252,10 @@ from silverman_blog_linkedin.x_publication_flow import (
     reschedule_x_post,
     update_x_post_text,
 )
+from silverman_blog_linkedin.x_publication_control import (
+    load_x_publication_control,
+    save_x_publication_control,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -682,6 +686,23 @@ class PublishXDuePostsRequest(BaseModel):
         if self.x_post_id is not None and self.campaign_id is None:
             raise ValueError("x_post_id requires campaign_id")
         return self
+
+
+class XPublicationControlPutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    confirmation: str | None = None
+    reason: str | None = None
+    expected_row_version: int | None = None
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
 
 class RescheduleXPostRequest(BaseModel):
@@ -3240,6 +3261,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.base_path,
             environ=os.environ,
         ).to_dict()
+
+    @app.get("/x/publication-control")
+    def x_publication_control_get_endpoint(
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        return load_x_publication_control(environ=os.environ).to_dict()
+
+    @app.put("/x/publication-control")
+    def x_publication_control_put_endpoint(
+        body: XPublicationControlPutRequest,
+        request: Request,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        actor = request.headers.get("X-Operator-Actor", "api-key")
+        snapshot, errors = save_x_publication_control(
+            enabled=body.enabled,
+            actor=actor,
+            reason=body.reason,
+            expected_row_version=body.expected_row_version,
+            confirmation=body.confirmation,
+            environ=os.environ,
+        )
+        if errors:
+            status_code = 409 if errors[0].get("code", "").endswith("concurrent_update") else 422
+            raise HTTPException(status_code=status_code, detail=errors)
+        assert snapshot is not None
+        return snapshot.to_dict()
 
     @app.post("/cancel-linkedin-publication")
     def cancel_linkedin_publication_endpoint(

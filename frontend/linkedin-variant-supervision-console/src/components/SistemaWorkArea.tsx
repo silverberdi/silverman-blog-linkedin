@@ -3,6 +3,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LinkedInOAuthStatusResponse, XHealthResponse } from "../api/types";
+import type { XPublicationControlResponse } from "../api/types";
 import { buildActionInboxItems } from "../models/actionInbox";
 import {
   buildLinkedInHealthViewModel,
@@ -84,7 +85,10 @@ export function SistemaWorkArea() {
   const [reconnectBusy, setReconnectBusy] = useState(false);
   const [reconnectNote, setReconnectNote] = useState<string | null>(null);
   const [xHealth, setXHealth] = useState<XHealthResponse | null>(null);
+  const [xControl, setXControl] = useState<XPublicationControlResponse | null>(null);
   const [xLoadError, setXLoadError] = useState<string | null>(null);
+  const [xControlBusy, setXControlBusy] = useState(false);
+  const [xControlNote, setXControlNote] = useState<string | null>(null);
 
   const scheduleItems = scheduleSnapshot?.items ?? [];
   const enablement =
@@ -131,6 +135,8 @@ export function SistemaWorkArea() {
         return;
       }
       setXHealth(xStatus);
+      const control = await client.getXPublicationControl();
+      setXControl(control);
       setXLoadError(null);
     } catch (err) {
       setXLoadError(
@@ -362,7 +368,32 @@ export function SistemaWorkArea() {
 
           <XHealthPanel
             health={xHealth}
+            control={xControl}
             loading={loading}
+            controlBusy={xControlBusy}
+            controlNote={xControlNote}
+            onToggle={async (enabled, reason) => {
+              if (enabled && !window.confirm("¿Confirmas volver a activar los envíos a X? Los posts en cola no se publicarán automáticamente por esta acción.")) {
+                return;
+              }
+              setXControlBusy(true);
+              setXControlNote(null);
+              try {
+                const updated = await client.updateXPublicationControl({
+                  enabled,
+                  confirmation: enabled ? "ENABLE_X_PUBLICATION" : null,
+                  reason,
+                  expected_row_version: xControl?.row_version ?? 0,
+                });
+                setXControl(updated);
+                setXControlNote(enabled ? "Envío a X activado. No se publicó ningún post automáticamente." : "Envío a X apagado.");
+                await fetchStatus();
+              } catch (err) {
+                setXControlNote(sanitizeHealthText(err instanceof Error ? err.message : "No se pudo actualizar el control X"));
+              } finally {
+                setXControlBusy(false);
+              }
+            }}
             loadError={xLoadError}
             onRefresh={async () => {
               await fetchStatus();
@@ -381,13 +412,21 @@ export function SistemaWorkArea() {
 
 function XHealthPanel({
   health,
+  control,
   loading,
+  controlBusy,
+  controlNote,
+  onToggle,
   loadError,
   onRefresh,
   onOpenPublication,
 }: {
   health: XHealthResponse | null;
+  control: XPublicationControlResponse | null;
   loading: boolean;
+  controlBusy: boolean;
+  controlNote: string | null;
+  onToggle: (enabled: boolean, reason: string) => Promise<void>;
   loadError: string | null;
   onRefresh: () => void;
   onOpenPublication: (itemId: string) => void;
@@ -466,6 +505,27 @@ function XHealthPanel({
           neutral={!health?.last_successful_publish_at}
         />
       </ul>
+      <div className="rounded-control border border-border bg-surface-raised p-4" data-testid="x-publication-control">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="text-base font-black text-ink">Envío automático a X</h4>
+            <p className="mt-1 text-sm text-muted">
+              {control?.enabled ? "Activo: los posts vencidos pueden enviarse a Buffer." : "Apagado: no se harán llamadas de envío a Buffer."}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant={control?.enabled ? "danger" : "primary"}
+            size="sm"
+            disabled={controlBusy || !control}
+            data-testid="x-publication-control-toggle"
+            onClick={() => void onToggle(!control?.enabled, control?.enabled ? "Pausa operativa" : "Reanudación confirmada")}
+          >
+            {controlBusy ? "Guardando…" : control?.enabled ? "Apagar envíos" : "Activar envíos"}
+          </Button>
+        </div>
+        {controlNote ? <p className="mt-3 text-sm font-bold text-muted" data-testid="x-publication-control-note">{controlNote}</p> : null}
+      </div>
       <div data-testid="x-health-blockers">
         <h4 className="text-base font-black text-ink">Bloqueos X</h4>
         {blockers.length === 0 ? (

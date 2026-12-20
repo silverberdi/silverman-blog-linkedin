@@ -310,6 +310,7 @@ export const RESCHEDULE_X_POST_PATH = "/reschedule-x-post";
 export const UPDATE_X_POST_TEXT_PATH = "/update-x-post-text";
 export const CANCEL_X_POST_PATH = "/cancel-x-post";
 export const X_HEALTH_PATH = "/x/health";
+export const X_PUBLICATION_CONTROL_PATH = "/x/publication-control";
 
 export interface GenerateXDistributionRequest {
   campaign_id: string;
@@ -401,6 +402,27 @@ export interface XHealthResponse {
   last_successful_publish_at?: string | null;
   blockers: string[];
   affected_posts: Array<Record<string, unknown>>;
+  control_enabled?: boolean;
+  control_source?: string;
+  control_updated_at_utc?: string | null;
+  control_updated_by?: string | null;
+  control_reason?: string | null;
+}
+
+export interface XPublicationControlResponse {
+  enabled: boolean;
+  source: string;
+  updated_at_utc?: string | null;
+  updated_by?: string | null;
+  reason?: string | null;
+  row_version?: number | null;
+}
+
+export interface XPublicationControlUpdateRequest {
+  enabled: boolean;
+  confirmation?: string | null;
+  reason?: string | null;
+  expected_row_version?: number | null;
 }
 
 export interface FailedLinkedInRecoveryDto {

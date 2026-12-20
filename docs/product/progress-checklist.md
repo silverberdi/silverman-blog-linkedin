@@ -1148,6 +1148,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 - [ ] **BL-039 — Publish Article Derivatives to X From Authority Manager**
   - Business outcome: Operators can generate 4 blog-derived X posts with 4 generated images, schedule them in Silverman, publish due posts through Buffer, and recover failures with traceable provider evidence and without confusing X with LinkedIn.
   - Status: **Open — US-117 deployed; pending Buffer credential and operator publish validation.** OpenSpec change `add-x-publication-channel-us-117` is active. LAN deploy 2026-08-12 `BUILD_REVISION=1786575987` rebuilt worker/UI; deploy verification passed; OpenAPI exposes X routes. Requires Buffer API credentials and Buffer X channel/account configuration before real publish validation. 2026-08-13 follow-up adds dedicated MinIO-backed public X image gateway shape (`x-assets.silverman.pro` → host `8012`, bucket `silverman-x-public`) so Buffer can read generated images without exposing MinIO or the worker API.
+  - Operational follow-up: OpenSpec `add-x-publication-kill-switch` adds a persisted operator pause/resume control; keep it disabled while Buffer quota recovery is pending. This follow-up does not close or accept US-117.
   - [ ] **US-117 — Add Buffer-backed X Publication Channel for Flow A Articles**
     - [x] Story drafted
     - [x] Story reviewed
