@@ -464,6 +464,38 @@ describe("US-108 Artículos UI", () => {
     await waitFor(() => expect(mutateSpy).toHaveBeenCalledTimes(2));
   });
 
+  it("keeps derivative queue controls usable at mobile width", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const queueItem = {
+      queue_id: "x:camp-mobile:angle-01",
+      article_id: "camp-mobile",
+      campaign_id: "camp-mobile",
+      derivative_kind: "x:angle-01",
+      artifact_id: "x-posts/generated/camp-mobile/angle-01.md",
+      state: "retryable_failed",
+      failure_class: "timeout",
+      attempts: 1,
+      max_attempts: 3,
+      next_retry_at_utc: null,
+      diagnostics: "timeout while generating image",
+    };
+    renderAuthed({
+      scheduleItems: [
+        baseScheduleItem({
+          itemId: "mobile-queue",
+          campaignId: "camp-mobile",
+          title: "Mobile Queue Article",
+        }),
+      ],
+      derivativeItems: [queueItem],
+      initialArticleId: "camp-mobile",
+    });
+    const panel = await screen.findByTestId("articulos-detail-derivative-queue");
+    expect(panel).toHaveTextContent("x:angle-01");
+    expect(within(panel).getByTestId("derivative-action-x:camp-mobile:angle-01")).toBeVisible();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  });
+
   it("shows useful empty state", async () => {
     renderAuthed({ scheduleItems: [] });
     expect(await screen.findByTestId("articulos-empty")).toBeInTheDocument();
