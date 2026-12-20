@@ -123,12 +123,45 @@ function dashboardFetch() {
   });
 }
 
-function renderDashboard() {
+function fixtureDashboardFetch(mode: "healthy" | "empty") {
+  return vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("pending-supervision")) {
+      return new Response(JSON.stringify({
+        status: "ok", observed_at_utc: "2026-08-13T15:00:00Z",
+        read_only: false, linkedin_publication_enabled: true, variants: [],
+        issues: [], integration_failures: [],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.includes("schedule-visibility")) {
+      const items = mode === "healthy" ? [{
+        item_id: "blog:healthy", channel: "blog", campaign_id: "healthy",
+        title: "Healthy editorial item", scheduled_at_utc: "2026-08-18T14:00:00Z",
+        publication_state: "completed", source_state: "completed", blocked: false, critical: false,
+      }] : [];
+      return new Response(JSON.stringify({
+        status: "ok", observed_at_utc: "2026-08-13T15:00:00Z", read_only: false,
+        year: 2026, month: 8, from_utc: "2026-08-01T00:00:00Z", to_utc: "2026-08-31T23:59:59Z",
+        linkedin_publication_enabled: true, items, issues: [],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.includes("derivative-queue")) {
+      return new Response(JSON.stringify({ status: "ok", count: 0, items: [] }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify({ status: "ok", drafts: [], gaps: [] }), {
+      status: 200, headers: { "Content-Type": "application/json" },
+    });
+  });
+}
+
+function renderDashboard(fetchImpl = dashboardFetch()) {
   const auth = new MemoryBearerAuthProvider();
   auth.setTokenForTests("test-key");
   const client = new SupervisionApiClient(
     auth,
-    dashboardFetch() as typeof fetch,
+    fetchImpl as typeof fetch,
     "http://worker.test",
   );
   return render(
@@ -187,7 +220,7 @@ describe("US-120 operational dashboard", () => {
     expect(riskList).not.toHaveTextContent("Ver operación");
     expect(riskList).toHaveTextContent("Destino:");
     expect(
-      within(riskList).getAllByRole("button", { name: /Abrir|Revisar|Mostrar/ }),
+      within(riskList).getAllByRole("button", { name: /Abrir|Revisar|Mostrar|Corregir/ }),
     ).not.toHaveLength(0);
   });
 
@@ -202,5 +235,22 @@ describe("US-120 operational dashboard", () => {
     const dashboard = screen.getByTestId("work-area-inicio");
     expect(dashboard).toHaveTextContent("Sin evidencia");
     expect(dashboard).toHaveTextContent("La agenda no se usa como desempeño");
+  });
+
+  it("renders a healthy dashboard fixture without false risk signals", async () => {
+    renderDashboard(fixtureDashboardFetch("healthy"));
+    const dashboard = await screen.findByTestId("work-area-inicio");
+    expect(dashboard).toHaveTextContent("Nada urgente por ahora");
+    expect(dashboard).toHaveTextContent("Sin derivados pendientes.");
+    expect(dashboard).toHaveTextContent("Métricas con evidencia");
+  });
+
+  it("renders an empty dashboard fixture with useful next-step copy", async () => {
+    renderDashboard(fixtureDashboardFetch("empty"));
+    const dashboard = await screen.findByTestId("work-area-inicio");
+    expect(dashboard).toHaveTextContent("Nada urgente por ahora");
+    expect(dashboard).toHaveTextContent("Sin derivados pendientes.");
+    expect(dashboard).not.toHaveTextContent("Prioridad principal");
+    expect(dashboard).toHaveTextContent("Sin evidencia ≠ cero");
   });
 });
