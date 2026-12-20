@@ -136,7 +136,7 @@ describe("US-120 operational dashboard", () => {
     renderDashboard();
 
     const priority = await screen.findByTestId("inicio-top-priority");
-    expect(priority).toHaveTextContent("Acción recomendada");
+    expect(priority).toHaveTextContent("Qué hacer ahora");
     expect(priority).toHaveTextContent("Destino: Calendario / publicación");
 
     await user.click(within(priority).getByTestId("inicio-open-top-priority"));
