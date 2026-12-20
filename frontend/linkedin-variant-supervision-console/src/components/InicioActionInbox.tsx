@@ -369,9 +369,15 @@ export function InicioActionInbox({
   const secondaryInboxCount = Math.max(0, inboxItems.length - (topInboxItem ? 1 : 0));
 
   function actionLabelFor(item: ActionInboxItem): string {
+    if (item.type === "critical_failure") return "Revisar / recuperar";
+    if (item.type === "blocked_publication") return "Corregir bloqueo";
+    if (item.type === "linkedin_auth_token") return "Reconectar LinkedIn";
+    if (item.type === "stale_incomplete_article") return "Abrir recuperación";
+    if (item.type === "calendar_gap") return "Generar o dejar hueco";
+    if (item.type === "ai_draft_approval") return "Aprobar borrador";
     switch (item.destination.kind) {
       case "publication":
-        return item.type === "due_sequence_cadence" || item.type === "blocked_publication"
+        return item.type === "due_sequence_cadence"
           ? "Abrir publicación"
           : "Revisar publicación";
       case "sistema_linkedin_health":

@@ -54,7 +54,7 @@
 
 - [x] Normalize alarm model with severity, evidence, affected entity, channel, route, and action metadata.
 - [x] Replace vague duplicate Inicio alarm CTAs with specific functional actions and destination context.
-- [ ] Add repair/generate/correct/retry/cancel/reconnect/upload flows where existing backend support allows.
+- [x] Add repair/generate/correct/retry/cancel/reconnect/upload flows where existing backend support allows.
 - [ ] Add bounded DeepSeek-assisted suggestion flow with explicit operator approval before mutation.
 - [x] Add no-broken-action and post-action-refresh tests.
 
