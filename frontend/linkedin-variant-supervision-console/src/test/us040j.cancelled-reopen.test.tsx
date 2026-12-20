@@ -158,8 +158,7 @@ describe("US-040J cancelled visibility + reopen", () => {
         "linkedin:camp-1:engineering-leadership",
     );
     expect(reopenable).toBeTruthy();
-    expect(reopenable).toHaveClass("week-event-chip-cancelled");
-    expect(reopenable).not.toHaveClass("week-event-chip-failed");
+    expect(reopenable).toHaveAttribute("data-risk", "cancelled");
     expect(reopenable).toHaveAttribute("data-publication-state", "cancelled");
     expect(within(reopenable!).getByText("Cancelada")).toBeInTheDocument();
 
@@ -168,10 +167,7 @@ describe("US-040J cancelled visibility + reopen", () => {
       expect(screen.getByTestId("month-calendar-view")).toBeInTheDocument();
     });
     const monthBtn = await screen.findAllByTestId("schedule-open-month");
-    const monthLi = monthBtn[0].closest("li");
-    expect(monthLi).toHaveClass("cal-badge-cancelled");
-    expect(monthLi).not.toHaveClass("cal-badge-failed");
-    expect(monthLi).toHaveAttribute("data-risk", "cancelled");
+    expect(monthBtn[0]).toHaveAttribute("data-risk", "cancelled");
   });
 
   it("cancelled EventModal answers what / why / what-next", async () => {
@@ -199,7 +195,7 @@ describe("US-040J cancelled visibility + reopen", () => {
     );
     expect(screen.getByTestId("cancelled-why")).toHaveTextContent("operator_choice");
     expect(screen.getByTestId("action-availability-matrix")).toHaveTextContent(
-      /reopen and choose a new local schedule/i,
+      /reabre y elige una nueva hora local/i,
     );
     expect(screen.getByTestId("row-reopen")).toBeInTheDocument();
     expect(screen.queryByTestId("row-edit")).not.toBeInTheDocument();
@@ -220,7 +216,7 @@ describe("US-040J cancelled visibility + reopen", () => {
       expect(screen.getByTestId("cancelled-event-view")).toBeInTheDocument();
     });
     expect(screen.getByTestId("action-availability-matrix")).toHaveTextContent(
-      /not reopen-eligible/i,
+      /no es elegible para reapertura/i,
     );
     expect(screen.queryByTestId("row-reopen")).not.toBeInTheDocument();
     expect(screen.queryByTestId("row-edit")).not.toBeInTheDocument();
@@ -270,7 +266,7 @@ describe("US-040J cancelled visibility + reopen", () => {
     await user.click(screen.getByTestId("row-reopen"));
     await waitFor(() => expect(screen.getByTestId("reopen-panel")).toBeInTheDocument());
 
-    const datetime = screen.getByLabelText(/New scheduled time/i);
+    const datetime = screen.getByLabelText(/Nueva fecha y hora/i);
     await user.clear(datetime);
     // Far-future local wall time so absolute future check always passes.
     await user.type(datetime, "2099-08-20T10:00");
@@ -278,14 +274,14 @@ describe("US-040J cancelled visibility + reopen", () => {
     expect(screen.getByTestId("reopen-dry-run")).toBeChecked();
     await user.click(screen.getByTestId("reopen-submit"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast-host")).toHaveTextContent(/dry-run/i);
+      expect(screen.getByTestId("toast-host")).toHaveTextContent(/Vista previa/i);
     });
     expect(reopenCalls).toBe(1);
 
     await user.click(screen.getByTestId("reopen-dry-run"));
     await user.click(screen.getByTestId("reopen-submit"));
     await waitFor(() => {
-      expect(screen.getByTestId("toast-host")).toHaveTextContent(/Saved:/i);
+      expect(screen.getByTestId("toast-host")).toHaveTextContent(/Guardado:/i);
     });
     expect(reopenCalls).toBe(2);
     expect(confirmSpy).toHaveBeenCalled();
@@ -324,8 +320,8 @@ describe("US-040J cancelled visibility + reopen", () => {
     await user.click(chip!);
     await user.click(await screen.findByTestId("row-reopen"));
     await waitFor(() => expect(screen.getByTestId("reopen-panel")).toBeInTheDocument());
-    await user.clear(screen.getByLabelText(/New scheduled time/i));
-    await user.type(screen.getByLabelText(/New scheduled time/i), "2099-08-20T10:00");
+    await user.clear(screen.getByLabelText(/Nueva fecha y hora/i));
+    await user.type(screen.getByLabelText(/Nueva fecha y hora/i), "2099-08-20T10:00");
     await user.click(screen.getByTestId("reopen-dry-run"));
     await user.click(screen.getByTestId("reopen-submit"));
     await waitFor(() => {
@@ -352,7 +348,7 @@ describe("US-040J cancelled visibility + reopen", () => {
     await user.click(chip!);
     await waitFor(() => {
       expect(screen.getByTestId("action-availability-matrix")).toHaveTextContent(
-        /cannot mutate/i,
+        /no puede hacer cambios/i,
       );
     });
     expect(screen.getByTestId("row-reopen")).toBeDisabled();
@@ -372,7 +368,7 @@ describe("US-040J cancelled visibility + reopen", () => {
       await waitFor(() => expect(screen.getByTestId("week-view")).toBeInTheDocument());
       const chip = (
         await screen.findAllByTestId("week-event-chip")
-      ).find((el) => el.classList.contains("week-event-chip-cancelled"));
+      ).find((el) => el.getAttribute("data-risk") === "cancelled");
       expect(chip).toBeTruthy();
       await user.click(chip!);
       await waitFor(() => {
