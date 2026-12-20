@@ -11,7 +11,7 @@
 - [x] Add provider failure classification for DeepSeek and compatible derivative providers.
 - [x] Add bounded retry/backoff policy for recoverable failures.
 - [ ] Preserve partial LinkedIn/X derivative artifacts and retry only missing/failed units where identity proof exists.
-- [ ] Add retry/resume/cancel/acknowledge endpoints with dry-run/commit honesty.
+- [x] Add retry/resume/cancel/acknowledge endpoints with dry-run/commit honesty.
 - [ ] Update LinkedIn package generation to create/update queue state and preserve variant-level partial success.
 - [ ] Update X generation flow to create/update queue state for draft/image derivative work.
 - [ ] Ensure n8n Flow A remains HTTP-only and can observe/trigger queue progress without Execute Command.

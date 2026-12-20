@@ -3548,6 +3548,57 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="derivative queue item not found")
         return {"status": "ok", "item": item.to_dict()}
 
+    @app.post("/flow-a/derivative-queue/{queue_id}/{action}")
+    def flow_a_derivative_queue_action(
+        queue_id: str,
+        action: Literal["retry", "resume", "cancel", "acknowledge"],
+        dry_run: bool = Query(default=True),
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        """Plan or commit a queue-only action; publication side effects are out of scope."""
+
+        store = DerivativeQueueStore(
+            settings.base_path / ".silverman" / "derivative_queue.json"
+        )
+        item = store.get(queue_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="derivative queue item not found")
+        if action in {"retry", "resume"}:
+            if item.state is not DerivativeQueueState.RETRYABLE_FAILED or not item.can_retry:
+                raise HTTPException(
+                    status_code=409,
+                    detail="derivative queue item is not eligible for retry/resume",
+                )
+            next_item = item.transition(
+                DerivativeQueueState.PENDING,
+                attempts=item.attempts + 1,
+                diagnostics=None,
+            )
+        elif action == "cancel":
+            if item.state in {
+                DerivativeQueueState.COMPLETED,
+                DerivativeQueueState.CANCELLED,
+                DerivativeQueueState.ACKNOWLEDGED,
+            }:
+                raise HTTPException(status_code=409, detail="derivative queue item is terminal")
+            next_item = item.transition(DerivativeQueueState.CANCELLED)
+        else:
+            if item.state not in {
+                DerivativeQueueState.FAILED,
+                DerivativeQueueState.CANCELLED,
+                DerivativeQueueState.COMPLETED,
+            }:
+                raise HTTPException(status_code=409, detail="derivative queue item is not acknowledgeable")
+            next_item = item.transition(DerivativeQueueState.ACKNOWLEDGED)
+        if not dry_run:
+            store.upsert(next_item)
+        return {
+            "status": "preview" if dry_run else "committed",
+            "dry_run": dry_run,
+            "action": action,
+            "item": next_item.to_dict(),
+        }
+
     @app.get("/flow-a/schedule-visibility")
     def flow_a_schedule_visibility(
         year: int | None = None,
