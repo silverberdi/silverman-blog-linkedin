@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { MemoryBearerAuthProvider, ReadOnlyBearerAuthProvider } from "../api/auth";
 import { SupervisionApiClient } from "../api/client";
-import { clickHeaderSecondary } from "./headerTools";
 
 const DRAFT_SUMMARY = {
   draft_id: "draft-alpha",
@@ -224,17 +223,17 @@ describe("US-080 Flow B pending drafts modal", () => {
     render(<App client={client}  initialWorkArea="calendario" />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("header-tools-btn")).toBeInTheDocument();
+      expect(screen.queryByTestId("header-tools-btn")).toBeNull();
     });
 
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
 
     const area = await screen.findByTestId("work-area-drafts-ia");
     expect(within(area).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
-      /Promote moves an approved draft to ready/i,
+      /Promover no publica el blog ni LinkedIn/i,
     );
-    expect(within(area).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
-      /no revision-history CMS/i,
+    expect(within(area).getByTestId("flow-b-drafts-scope-note")).not.toHaveTextContent(
+      /Publicada en LinkedIn/i,
     );
 
     await waitFor(() => {
@@ -277,7 +276,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     });
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-approve")).toBeEnabled();
@@ -286,7 +285,7 @@ describe("US-080 Flow B pending drafts modal", () => {
 
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
-        /Still not Flow A eligible/i,
+        /Aún no es elegible para Flow A/i,
       );
     });
     expect(captured).toEqual({ dry_run: true });
@@ -316,11 +315,11 @@ describe("US-080 Flow B pending drafts modal", () => {
     });
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-status")).toHaveTextContent(
-        /Approved \(not promoted\)/i,
+        /Aprobado \(sin promover\)/i,
       );
     });
     expect(within(area).getByTestId("flow-b-drafts-promote")).toBeInTheDocument();
@@ -330,7 +329,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     await user.click(within(area).getByTestId("flow-b-drafts-promote"));
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
-        /Flow A eligible/i,
+        /promovido|ready\//i,
       );
     });
     expect(captured).toEqual({ dry_run: true });
@@ -354,7 +353,7 @@ describe("US-080 Flow B pending drafts modal", () => {
         ),
     });
     render(<App client={client}  initialWorkArea="calendario" />);
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-promote")).toBeEnabled();
@@ -371,12 +370,11 @@ describe("US-080 Flow B pending drafts modal", () => {
 
   it("reject communicates blocked state", async () => {
     const user = userEvent.setup();
-    // Switch shell to Commit so reject persists in mock
+    // Draft mutations use the work-area action contract directly.
     const client = createAppClient();
     render(<App client={client}  initialWorkArea="calendario" />);
 
-    await user.click(await screen.findByTestId("shell-dry-run-default"));
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-reject")).toBeEnabled();
@@ -389,7 +387,7 @@ describe("US-080 Flow B pending drafts modal", () => {
 
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-outcome")).toHaveTextContent(
-        /Rejected \/ blocked/i,
+        /Rechazado|bloqueado/i,
       );
     });
   });
@@ -401,7 +399,7 @@ describe("US-080 Flow B pending drafts modal", () => {
         new Response(JSON.stringify({ detail: "Unauthorized" }), { status: 401 }),
     });
     render(<App client={client}  initialWorkArea="calendario" />);
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-error")).toBeInTheDocument();
@@ -412,7 +410,7 @@ describe("US-080 Flow B pending drafts modal", () => {
     const user = userEvent.setup();
     const client = createAppClient({ readonly: true });
     render(<App client={client}  initialWorkArea="calendario" />);
-    await clickHeaderSecondary(user, "header-flow-b-drafts-btn");
+    await user.click(screen.getByTestId("nav-drafts-ia"));
     const area = await screen.findByTestId("work-area-drafts-ia");
     await waitFor(() => {
       expect(within(area).getByTestId("flow-b-drafts-approve")).toBeDisabled();
