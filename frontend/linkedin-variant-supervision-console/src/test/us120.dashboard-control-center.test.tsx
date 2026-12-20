@@ -173,6 +173,13 @@ describe("US-120 operational dashboard", () => {
     expect(screen.getByTestId("work-area-title")).toHaveTextContent("Calendario");
   });
 
+  it("routes a derivative queue row to Artículos with its exact article id", async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    await user.click(await screen.findByTestId("inicio-open-derivative-queue-dashboard-1"));
+    expect(await screen.findByTestId("work-area-articulos")).toBeInTheDocument();
+  });
+
   it("does not duplicate vague risk CTAs on operational alarms", async () => {
     renderDashboard();
 

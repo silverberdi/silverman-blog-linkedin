@@ -517,15 +517,29 @@ export function InicioActionInbox({
           <ul className="mt-4 grid gap-2" data-testid="inicio-derivative-queue-items">
             {derivativeQueueActive.slice(0, 5).map((item) => (
               <li
-                className="grid gap-1 rounded-control border border-border bg-surface-raised p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                className="grid gap-2 rounded-control border border-border bg-surface-raised p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                 key={item.queue_id}
               >
-                <span className="min-w-0 truncate text-sm font-bold text-ink">
-                  {item.derivative_kind} · {item.article_id}
-                </span>
-                <Badge tone={item.state === "failed" ? "danger" : "warning"}>
-                  {item.state}
-                </Badge>
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-ink">
+                    {item.derivative_kind} · {item.article_id}
+                  </span>
+                  <Badge tone={item.state === "failed" ? "danger" : "warning"}>
+                    {item.state}
+                  </Badge>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  data-testid={`inicio-open-derivative-${item.queue_id}`}
+                  onClick={() => {
+                    setSelectedArticleId(item.article_id || item.campaign_id);
+                    setActiveWorkArea("articulos");
+                  }}
+                >
+                  Abrir artículo
+                </Button>
               </li>
             ))}
           </ul>
