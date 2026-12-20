@@ -141,7 +141,7 @@ describe("SupervisionApiClient apiBaseUrl", () => {
             items: [],
             linkedin_publication_enabled: false,
           }),
-          { status: 200 },
+          { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
     const client = new SupervisionApiClient(
@@ -173,7 +173,7 @@ describe("SupervisionApiClient apiBaseUrl", () => {
             issues: [],
             integration_failures: [],
           }),
-          { status: 200 },
+          { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
     const client = new SupervisionApiClient(auth, fetchImpl as typeof fetch, "");
