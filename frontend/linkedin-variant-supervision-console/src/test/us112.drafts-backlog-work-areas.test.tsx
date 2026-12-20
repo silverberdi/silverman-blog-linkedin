@@ -264,10 +264,10 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
     const area = await screen.findByTestId("work-area-drafts-ia");
 
     expect(within(area).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
-      /mandatory Flow B human gate/i,
+      /Revisa, aprueba y promueve borradores de Flow B/i,
     );
     expect(within(area).getByTestId("flow-b-drafts-scope-note")).toHaveTextContent(
-      /does not require a second mandatory LinkedIn review gate/i,
+      /Promover no publica el blog ni LinkedIn/i,
     );
     expect(within(area).getByTestId("flow-b-drafts-scope-note")).not.toHaveTextContent(
       /Publicada en LinkedIn/i,
@@ -283,7 +283,7 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
       /Gap 2026-W30/i,
     );
     expect(within(area).getByTestId("drafts-ia-next-draft-alpha")).toHaveTextContent(
-      /Approve or reject/i,
+      /Aprobar o rechazar/i,
     );
 
     await waitFor(() => {
@@ -309,7 +309,7 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
       expect(within(area).getByTestId("flow-b-drafts-empty")).toBeInTheDocument();
     });
     expect(within(area).getByTestId("flow-b-drafts-empty")).toHaveTextContent(
-      /Gap settings under Sistema/i,
+      /No hay borradores pendientes.*Revisa Sistema/i,
     );
     expect(within(area).getByTestId("drafts-ia-open-sistema")).toBeInTheDocument();
   });
@@ -327,7 +327,7 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
       /Domain-first/i,
     );
     expect(within(area).getByTestId("content-backlog-item-item-1")).toHaveTextContent(
-      /rank 0/i,
+      /orden 0/i,
     );
     expect(within(area).getByTestId("backlog-filters")).toBeInTheDocument();
 
@@ -357,7 +357,7 @@ describe("US-112 Drafts IA and Backlog first-class work areas", () => {
       expect(within(area).getByTestId("content-backlog-empty")).toBeInTheDocument();
     });
     expect(within(area).getByTestId("content-backlog-empty")).toHaveTextContent(
-      /not required for Flow B/i,
+      /No bloquea Flow B/i,
     );
     expect(within(area).getByTestId("backlog-empty-create")).toBeInTheDocument();
   });
