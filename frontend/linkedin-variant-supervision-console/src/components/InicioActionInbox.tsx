@@ -19,6 +19,7 @@ import { publicationStateLabel } from "../models/supervision";
 import { useSupervisionStore } from "../models/store";
 import type { WorkArea } from "../models/workArea";
 import type { FlowBPendingDraftSummary } from "../api/types";
+import type { DerivativeQueueItemDto } from "../api/types";
 import { EffectivenessReadinessPanel } from "./EffectivenessReadinessPanel";
 import { OperationalMessage } from "./OperationalMessage";
 import { Badge, Button, MetricTile, Panel, ProgressBar, cn } from "./ui";
@@ -61,6 +62,7 @@ export function InicioActionInbox({
   >([]);
   const [calendarGaps, setCalendarGaps] = useState<CalendarGapDayInput[]>([]);
   const [auxLoading, setAuxLoading] = useState(false);
+  const [derivativeQueue, setDerivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
 
   // Inicio is the default landing — load schedule/pending without requiring Calendario first.
   useEffect(() => {
@@ -110,6 +112,33 @@ export function InicioActionInbox({
       cancelled = true;
     };
   }, [client, sessionState, lastScheduleRefreshAt]);
+
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      setDerivativeQueue([]);
+      return;
+    }
+    let cancelled = false;
+    void client.getDerivativeQueue().then((response) => {
+      if (!cancelled) {
+        setDerivativeQueue(response.items ?? []);
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        setDerivativeQueue([]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, sessionState, lastScheduleRefreshAt]);
+
+  const derivativeQueueActive = derivativeQueue.filter(
+    (item) => !["completed", "cancelled", "acknowledged"].includes(item.state),
+  );
+  const derivativeQueueFailed = derivativeQueue.filter(
+    (item) => ["retryable_failed", "failed"].includes(item.state),
+  );
 
   const scheduleItems = scheduleSnapshot?.items ?? [];
   const xScheduledCount = scheduleItems.filter(
@@ -462,6 +491,50 @@ export function InicioActionInbox({
           Revisar sistema
         </Button>
       </div>
+
+      <Panel
+        className="min-w-0 overflow-hidden"
+        data-testid="inicio-derivative-queue-summary"
+        aria-label="Cola de derivados AI"
+      >
+        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-accent">
+              Derivados AI
+            </p>
+            <h3 className="mt-1 text-xl font-black text-ink">Cola de generación</h3>
+            <p className="mt-2 text-sm text-muted">
+              Estado separado de la publicación del blog y de los canales sociales.
+            </p>
+          </div>
+          <Badge tone={derivativeQueueFailed.length > 0 ? "danger" : "neutral"}>
+            {derivativeQueueFailed.length > 0
+              ? `${derivativeQueueFailed.length} con fallo`
+              : `${derivativeQueueActive.length} en proceso`}
+          </Badge>
+        </div>
+        {derivativeQueueActive.length > 0 ? (
+          <ul className="mt-4 grid gap-2" data-testid="inicio-derivative-queue-items">
+            {derivativeQueueActive.slice(0, 5).map((item) => (
+              <li
+                className="grid gap-1 rounded-control border border-border bg-surface-raised p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                key={item.queue_id}
+              >
+                <span className="min-w-0 truncate text-sm font-bold text-ink">
+                  {item.derivative_kind} · {item.article_id}
+                </span>
+                <Badge tone={item.state === "failed" ? "danger" : "warning"}>
+                  {item.state}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm font-bold text-success" data-testid="inicio-derivative-queue-empty">
+            Sin derivados pendientes.
+          </p>
+        )}
+      </Panel>
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(22rem,0.8fr)]">
         <div className="grid min-w-0 gap-4">
