@@ -205,7 +205,7 @@ describe("US-094 pairing blocked UX and env badge", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /Environment pairing failed/i,
+      /Emparejamiento de ambiente bloqueado/i,
     );
     expect(screen.getByTestId("config-blocked-keys")).toHaveTextContent(
       OPERATOR_UI_ENV_LABEL_KEY,
