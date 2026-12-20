@@ -358,6 +358,47 @@ class GenerateLinkedinDraftRequest(BaseModel):
         return stripped
 
 
+class SuggestionEvidenceItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    label: str
+    state: Literal[
+        "configured",
+        "not_configured",
+        "missing_permission",
+        "api_unavailable",
+        "manual_pending",
+        "no_evidence",
+        "measured_zero",
+    ]
+    value: float | None = None
+    unit: str = ""
+    source: str = ""
+
+
+class DeepSeekSuggestionPreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request: str
+    evidence: list[SuggestionEvidenceItem] = []
+    safe_action: str | None = None
+
+    @field_validator("request")
+    @classmethod
+    def validate_request(cls, value: str) -> str:
+        value = value.strip()
+        if not value or len(value) > 500:
+            raise ValueError("request must contain 1-500 non-whitespace characters")
+        return value
+
+    @field_validator("evidence")
+    @classmethod
+    def validate_evidence(cls, value: list[SuggestionEvidenceItem]) -> list[SuggestionEvidenceItem]:
+        if len(value) > 20:
+            raise ValueError("evidence must contain at most 20 items")
+        return value
+
 class GenerateLinkedInPackageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2479,6 +2520,74 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             size_bytes=draft_result.size_bytes,
             errors=errors,
         )
+
+    @app.post("/authority-manager/ai/suggestion-preview")
+    def deepseek_suggestion_preview(
+        body: DeepSeekSuggestionPreviewRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict[str, Any]:
+        """Return a bounded DeepSeek suggestion without persisting or mutating state."""
+        deepseek_load = load_deepseek_settings(os.environ)
+        if deepseek_load.config_invalid or deepseek_load.settings is None:
+            return {
+                "status": "failed",
+                "preview_only": True,
+                "suggestion": None,
+                "error_code": "deepseek_config_invalid",
+                "safe_action": body.safe_action,
+            }
+        settings = deepseek_load.settings
+        if not settings.is_configured:
+            return {
+                "status": "failed",
+                "preview_only": True,
+                "suggestion": None,
+                "error_code": "deepseek_api_key_missing",
+                "safe_action": body.safe_action,
+            }
+
+        measured_states = {"configured", "measured_zero"}
+        measured = [item for item in body.evidence if item.state in measured_states]
+        evidence_text = "; ".join(
+            f"{item.label}={item.value if item.value is not None else 0}{item.unit}"
+            f" (fuente: {item.source or 'no indicada'})"
+            for item in measured
+        ) or "ninguna"
+        guard = (
+            "Responde en español con una sugerencia operativa breve. Usa únicamente la evidencia medida "
+            "que aparece abajo. La agenda, los estados programados, pendientes, sin permiso o no disponibles "
+            "no son métricas de rendimiento. No inventes alcance, impresiones, seguidores, engagement, "
+            "tendencias ni efectividad. Si no hay evidencia suficiente, dilo explícitamente. Esto es solo "
+            "una sugerencia: no ejecutes ni describas una mutación automática."
+        )
+        messages = [
+            {"role": "system", "content": guard},
+            {
+                "role": "user",
+                "content": f"Solicitud del operador: {body.request}\nEvidencia medida: {evidence_text}",
+            },
+        ]
+        generation = generate_linkedin_draft_content(settings, messages)
+        if generation.error_code:
+            return {
+                "status": "failed",
+                "preview_only": True,
+                "suggestion": None,
+                "error_code": generation.error_code,
+                "provider": "deepseek",
+                "model": settings.model,
+                "safe_action": body.safe_action,
+            }
+        return {
+            "status": "suggestion_ready",
+            "preview_only": True,
+            "suggestion": generation.content,
+            "evidence": [item.model_dump() for item in measured],
+            "provider": "deepseek",
+            "model": settings.model,
+            "expires_at": utc_now_iso(),
+            "safe_action": body.safe_action,
+        }
 
     @app.post("/generate-linkedin-draft")
     def generate_linkedin_draft(

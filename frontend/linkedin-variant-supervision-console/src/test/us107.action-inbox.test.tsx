@@ -86,6 +86,7 @@ function fetchFor(opts?: {
   drafts?: unknown[];
   gaps?: unknown[];
   pendingIssues?: unknown[];
+  suggestion?: unknown;
 }) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
@@ -128,6 +129,22 @@ function fetchFor(opts?: {
           read_only: true,
           observed_at_utc: NOW,
         }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("suggestion-preview")) {
+      return new Response(
+        JSON.stringify(
+          opts?.suggestion ?? {
+            status: "suggestion_ready",
+            preview_only: true,
+            suggestion: "Revisa la evidencia medida.",
+            provider: "deepseek",
+            model: "test-model",
+            evidence: [],
+            safe_action: "Revisar publicación",
+          },
+        ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
@@ -440,6 +457,32 @@ describe("US-107 Inicio Action Inbox UI", () => {
     );
     expect(assertNoFalseExpiryWording(card.textContent ?? "")).toBe(true);
     expect(card.textContent).not.toMatch(/campaign expired/i);
+  });
+
+  it("shows a bounded suggestion preview with explicit confirmation controls", async () => {
+    const user = userEvent.setup();
+    renderAuthed({
+      integrationFailures: [
+        {
+          campaign_id: "c-suggestion",
+          variant_id: "v-suggestion",
+          publish_state: "failed",
+          last_error_code: "linkedin_oauth_refresh_failed",
+        },
+      ],
+    });
+    await waitFor(() => expect(screen.getByTestId("inicio-request-suggestion")).toBeInTheDocument());
+    await user.click(screen.getByTestId("inicio-request-suggestion"));
+    expect(await screen.findByTestId("inicio-suggestion-preview")).toHaveTextContent(
+      "Revisa la evidencia medida",
+    );
+    expect(screen.getByTestId("inicio-confirm-suggestion")).toBeInTheDocument();
+    expect(screen.getByTestId("inicio-cancel-suggestion")).toBeInTheDocument();
+    await user.click(screen.getByTestId("inicio-cancel-suggestion"));
+    expect(screen.queryByTestId("inicio-suggestion-preview")).toBeNull();
+    await user.click(screen.getByTestId("inicio-request-suggestion"));
+    await user.click(await screen.findByTestId("inicio-confirm-suggestion"));
+    expect(screen.getByTestId("work-area-title")).toHaveTextContent("Sistema");
   });
 });
 

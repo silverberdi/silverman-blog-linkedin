@@ -23,6 +23,8 @@ import type { DerivativeQueueItemDto } from "../api/types";
 import { EffectivenessReadinessPanel } from "./EffectivenessReadinessPanel";
 import { OperationalMessage } from "./OperationalMessage";
 import { Badge, Button, MetricTile, Panel, ProgressBar, cn } from "./ui";
+import { buildDefaultMetricReadiness } from "../models/effectivenessMetrics";
+import type { DeepSeekSuggestionPreviewResponse } from "../api/types";
 
 export type InicioNavigateHandlers = {
   onSelectWorkArea: (area: WorkArea) => void;
@@ -63,6 +65,8 @@ export function InicioActionInbox({
   const [calendarGaps, setCalendarGaps] = useState<CalendarGapDayInput[]>([]);
   const [auxLoading, setAuxLoading] = useState(false);
   const [derivativeQueue, setDerivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
+  const [suggestion, setSuggestion] = useState<DeepSeekSuggestionPreviewResponse | null>(null);
+  const [suggestionLoading, setSuggestionLoading] = useState(false);
 
   // Inicio is the default landing — load schedule/pending without requiring Calendario first.
   useEffect(() => {
@@ -368,6 +372,35 @@ export function InicioActionInbox({
   const secondaryInboxItems = topInboxItem ? inboxItems.slice(1, 4) : inboxItems.slice(0, 3);
   const secondaryInboxCount = Math.max(0, inboxItems.length - (topInboxItem ? 1 : 0));
 
+  const requestSuggestion = useCallback(async () => {
+    if (!topInboxItem) return;
+    setSuggestionLoading(true);
+    try {
+      const response = await client.previewDeepSeekSuggestion({
+        request: `${topInboxItem.title}. ${topInboxItem.reason}`,
+        safe_action: actionLabelFor(topInboxItem),
+        evidence: buildDefaultMetricReadiness().map((item) => ({
+          id: item.id,
+          label: item.label,
+          state: item.state,
+          value: item.value,
+          unit: item.unit,
+          source: item.state,
+        })),
+      });
+      setSuggestion(response);
+    } catch {
+      setSuggestion({
+        status: "failed",
+        preview_only: true,
+        suggestion: null,
+        error_code: "suggestion_preview_unavailable",
+      });
+    } finally {
+      setSuggestionLoading(false);
+    }
+  }, [client, topInboxItem]);
+
   function actionLabelFor(item: ActionInboxItem): string {
     if (item.type === "critical_failure") return "Revisar / recuperar";
     if (item.type === "blocked_publication") return "Corregir bloqueo";
@@ -661,7 +694,53 @@ export function InicioActionInbox({
                   >
                     {actionLabelFor(topInboxItem)}
                   </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="inicio-request-suggestion"
+                    disabled={suggestionLoading}
+                    onClick={() => void requestSuggestion()}
+                  >
+                    {suggestionLoading ? "Consultando…" : "Pedir sugerencia"}
+                  </Button>
                 </div>
+                {suggestion ? (
+                  <div
+                    className="grid gap-3 rounded-control border border-accent/50 bg-accent/[0.08] p-3 2xl:col-span-2"
+                    data-testid="inicio-suggestion-preview"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge tone="accent">Sugerencia · solo vista previa</Badge>
+                      <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                        {suggestion.provider ?? "DeepSeek"} · {suggestion.model ?? "—"}
+                      </span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-ink">
+                      {suggestion.suggestion ?? "No hay sugerencia disponible; revisa la evidencia manualmente."}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        data-testid="inicio-confirm-suggestion"
+                        disabled={suggestion.status !== "suggestion_ready"}
+                        onClick={() => {
+                          setSuggestion(null);
+                          activateItem(topInboxItem);
+                        }}
+                      >
+                        Confirmar y abrir acción segura
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        data-testid="inicio-cancel-suggestion"
+                        onClick={() => setSuggestion(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </Panel>
           ) : (
