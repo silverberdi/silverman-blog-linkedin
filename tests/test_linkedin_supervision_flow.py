@@ -60,7 +60,7 @@ NEW_DRAFT = (
     "Revised LinkedIn draft for executive recruiters.\n"
     "Read the full story here: https://silverman.pro/2026/07/06/why-i-did-not-start-with-the-database/\n"
 )
-FUTURE_SCHEDULE = "2026-08-01T14:00:00Z"
+FUTURE_SCHEDULE = "2027-08-01T14:00:00Z"
 DEFER_NOW = datetime(2026, 7, 7, 12, 0, 0, tzinfo=timezone.utc)
 
 
@@ -1056,7 +1056,7 @@ def test_us022_cancel_failed_invalid_evidence_fails_closed(scheduled_base: Path)
 
 # --- US-040J reopen/reschedule-from-cancelled ---
 
-REOPEN_SCHEDULE = "2026-08-15T16:00:00Z"
+REOPEN_SCHEDULE = "2027-08-15T16:00:00Z"
 REOPEN_NOW = datetime(2026, 7, 19, 12, 0, 0, tzinfo=timezone.utc)
 
 
