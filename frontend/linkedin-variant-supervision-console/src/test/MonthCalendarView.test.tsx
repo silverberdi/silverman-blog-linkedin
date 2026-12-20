@@ -225,7 +225,11 @@ describe("MonthCalendarView dual-view UX", () => {
     expect(screen.getByTestId("calendar-grid")).toBeInTheDocument();
 
     const dayBtn = await screen.findByTestId("calendar-day-2026-07-20");
-    expect(dayBtn.textContent).toMatch(/LinkedIn|linkedin/i);
+    expect(
+      screen
+        .getAllByTestId("schedule-open-month")
+        .some((event) => event.getAttribute("data-channel") === "linkedin"),
+    ).toBe(true);
     await user.click(dayBtn);
     expect(dayBtn).toHaveClass("is-selected");
     expect(screen.queryByTestId("month-day-focus")).toBeNull();
