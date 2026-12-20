@@ -10,6 +10,7 @@
     "audit:visual-system": "node scripts/audit-visual-system.mjs",
     "audit:responsive-surfaces": "node scripts/audit-responsive-surfaces.mjs",
     "audit:responsive-layout": "node scripts/audit-responsive-layout.mjs",
+    "capture:responsive-evidence": "node scripts/capture-responsive-evidence.mjs",
     "test": "TZ=America/Chicago vitest run",
     "test:watch": "TZ=America/Chicago vitest"
   },

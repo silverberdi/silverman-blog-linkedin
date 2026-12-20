@@ -14,7 +14,7 @@
 - [x] Add visual-system documentation and CSS debt audit guard.
 - [x] Add primitive/component tests.
 - [x] Fix production UI Docker build so Tailwind/PostCSS configs are copied into the Vite build stage; audit now fails if they are missing.
-- [ ] Add reference screenshots / visual walkthrough evidence.
+- [x] Add reference screenshots / visual walkthrough evidence.
 
 ## 3. US-119 — Shell and Navigation
 
@@ -92,7 +92,7 @@
 ## 10. US-126 — Quality Gates
 
 - [x] Add route/link integrity tests for all primary nav and dashboard/action links.
-- [ ] Add responsive visual tests/screenshots for all migrated surfaces.
+- [x] Add responsive visual tests/screenshots for all migrated surfaces.
 - [x] Add checks for clipped text, overlap, horizontal overflow, unreadable hover/selected states, and unexplained blank first-viewport regions.
 - [x] Add CSS debt audit gate for migrated surfaces.
 - [x] Document how future OpenSpec UI changes must provide visual QA evidence.
