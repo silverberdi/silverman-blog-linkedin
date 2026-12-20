@@ -241,6 +241,15 @@ export function BacklogWorkArea() {
       return true;
     });
   }, [items, filters]);
+  const backlogCounts = useMemo(
+    () => ({
+      total: items.length,
+      ready: items.filter((item) => item.status === "ready").length,
+      highPriority: items.filter((item) => item.priority === "high").length,
+      filtered: filtered.length,
+    }),
+    [items, filtered],
+  );
 
   function startCreate() {
     setMode("create");
@@ -432,6 +441,25 @@ export function BacklogWorkArea() {
           No se encontró «{itemNotFoundId}» en la lista cargada.
         </div>
       ) : null}
+
+      <div className="backlog-summary" data-testid="backlog-summary">
+        <div className="backlog-summary-card">
+          <span className="meta">Temas en reserva</span>
+          <strong data-testid="backlog-count-total">{backlogCounts.total}</strong>
+        </div>
+        <div className="backlog-summary-card">
+          <span className="meta">Listos para producir</span>
+          <strong data-testid="backlog-count-ready">{backlogCounts.ready}</strong>
+        </div>
+        <div className="backlog-summary-card">
+          <span className="meta">Prioridad alta</span>
+          <strong data-testid="backlog-count-high">{backlogCounts.highPriority}</strong>
+        </div>
+        <div className="backlog-summary-card">
+          <span className="meta">Vista actual</span>
+          <strong data-testid="backlog-count-filtered">{backlogCounts.filtered}</strong>
+        </div>
+      </div>
 
       <div className="backlog-filters" data-testid="backlog-filters">
         <label className="backlog-filter-field">
