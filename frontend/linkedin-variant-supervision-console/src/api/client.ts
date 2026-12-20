@@ -41,6 +41,7 @@ import {
   UPDATE_X_POST_TEXT_PATH,
   UPDATE_CALENDAR_SCHEDULE_PATH,
   X_HEALTH_PATH,
+  DERIVATIVE_QUEUE_PATH,
   type CalendarGapsResponse,
   type CancelXPostRequest,
   type CancelVariantRequest,
@@ -91,6 +92,10 @@ import {
   ARTICLE_UPLOAD_PREVIEW_PATH,
   type XHealthResponse,
   type XPublicationPostResultDto,
+  type DerivativeQueueState,
+  type DerivativeQueueListResponse,
+  type DerivativeQueueDetailResponse,
+  type DerivativeQueueActionResponse,
 } from "./types";
 
 export type { ApiError };
@@ -154,6 +159,46 @@ export class SupervisionApiClient {
           Accept: "application/json",
           ...headers,
         },
+      },
+    );
+  }
+
+  /** US-127 — durable derivative queue list, optionally filtered by state. */
+  async getDerivativeQueue(
+    state?: DerivativeQueueState,
+  ): Promise<DerivativeQueueListResponse> {
+    const headers = await this.prepareHeaders("load");
+    const query = state ? `?state=${encodeURIComponent(state)}` : "";
+    return this.requestJson<DerivativeQueueListResponse>(
+      `${DERIVATIVE_QUEUE_PATH}${query}`,
+      { method: "GET", headers: { Accept: "application/json", ...headers } },
+    );
+  }
+
+  /** US-127 — one queue item for article/detail views. */
+  async getDerivativeQueueItem(
+    queueId: string,
+  ): Promise<DerivativeQueueDetailResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<DerivativeQueueDetailResponse>(
+      `${DERIVATIVE_QUEUE_PATH}/${encodeURIComponent(queueId)}`,
+      { method: "GET", headers: { Accept: "application/json", ...headers } },
+    );
+  }
+
+  /** US-127 — queue-only management action; preview is the server default. */
+  async actOnDerivativeQueueItem(
+    queueId: string,
+    action: DerivativeQueueActionResponse["action"],
+    options: { dryRun?: boolean } = {},
+  ): Promise<DerivativeQueueActionResponse> {
+    const headers = await this.prepareHeaders("mutate");
+    const query = options.dryRun === undefined ? "" : `?dry_run=${options.dryRun}`;
+    return this.requestJson<DerivativeQueueActionResponse>(
+      `${DERIVATIVE_QUEUE_PATH}/${encodeURIComponent(queueId)}/${action}${query}`,
+      {
+        method: "POST",
+        headers: { Accept: "application/json", ...headers },
       },
     );
   }
