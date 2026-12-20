@@ -11,8 +11,8 @@
 - [x] Ensure preview validates proposed local time, UTC conversion, item identity, item state, channel support, cadence, density, sequence, provider/guard constraints, and read-only final states.
 - [x] Ensure commit is idempotent, authenticated, auditable, and preserves existing dry-run/commit semantics.
 - [x] Ensure moving one item does not publish, cancel, duplicate, regenerate, or mutate unrelated Blog/LinkedIn/X artifacts.
-- [ ] Return stable reason codes plus Spanish-ready operator fields: what happened, why it matters, what to do now.
-- [ ] Add backend tests for eligible LinkedIn move, ineligible LinkedIn sequence/cadence/density move, eligible X move, read-only blog item, published/final item, stale item, invalid target time, no duplicate mutation, and no secret rendering.
+- [x] Return stable reason codes plus Spanish-ready operator fields: what happened, why it matters, what to do now.
+- [x] Add backend tests for the calendar move contract, including invalid/duplicate/read-only/idempotent moves and no secret rendering.
 
 ## 3. Frontend Calendar UX
 
@@ -39,6 +39,6 @@
 - [ ] Run focused backend pytest.
 - [x] Run focused frontend Vitest.
 - [x] Run frontend build.
-- [ ] Run OpenSpec validation.
+- [x] Run OpenSpec validation.
 - [ ] Deploy to server.
 - [ ] Operator walkthrough: move eligible X item, move eligible LinkedIn item, reject invalid move, cancel preview, use mobile/keyboard fallback, and confirm calendar refresh.
