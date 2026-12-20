@@ -451,7 +451,8 @@ export function ScheduleEditorPanel({
         });
       if (result.status !== "completed") {
         feedbackError(
-          `No se pudo mover: ${explainErrorCodes(result.errors || [])}`,
+          result.what_to_do_now ||
+            `No se pudo mover: ${explainErrorCodes(result.errors || [])}`,
         );
         return;
       }

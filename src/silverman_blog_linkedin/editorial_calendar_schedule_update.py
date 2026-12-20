@@ -36,6 +36,39 @@ CALENDAR_SCHEDULE_SATURATION = "calendar_schedule_saturation"
 CALENDAR_SCHEDULE_UNSUPPORTED_STATE = "calendar_schedule_unsupported_state"
 CALENDAR_SCHEDULE_IDEMPOTENCY_CONFLICT = "calendar_schedule_idempotency_conflict"
 
+_SCHEDULE_REASON_COPY: dict[str, tuple[str, str, str]] = {
+    CALENDAR_SCHEDULE_TIME_INVALID: (
+        "La nueva fecha no es válida o ya pasó.",
+        "Una publicación solo puede moverse a una fecha futura válida.",
+        "Elige otra fecha y hora futura.",
+    ),
+    CALENDAR_SCHEDULE_DUPLICATE_SLOT: (
+        "Ya hay otra publicación en ese día.",
+        "La agenda editorial mantiene como máximo una publicación de Blog por día UTC.",
+        "Elige otro día o mueve primero la publicación existente.",
+    ),
+    CALENDAR_SCHEDULE_SATURATION: (
+        "El día de destino está lleno.",
+        "La densidad máxima de la agenda impediría añadir otra publicación.",
+        "Elige un día con capacidad disponible.",
+    ),
+    CALENDAR_SCHEDULE_LOCAL_DAY_DENSITY: (
+        "El día local de destino está lleno.",
+        "La agenda limita la densidad diaria según la zona horaria del operador.",
+        "Elige otro día o reduce la densidad existente.",
+    ),
+    CALENDAR_SCHEDULE_UNSUPPORTED_STATE: (
+        "Este elemento no admite cambios de agenda.",
+        "Los elementos publicados, fallidos, omitidos o fuera del flujo editable son de solo lectura.",
+        "Abre la acción específica del estado actual del elemento.",
+    ),
+    CALENDAR_SCHEDULE_IDEMPOTENCY_CONFLICT: (
+        "La solicitud repetida no coincide con la original.",
+        "La clave de idempotencia ya está asociada a otro movimiento.",
+        "Genera una nueva solicitud y revisa la fecha propuesta.",
+    ),
+}
+
 RELATED_LINKEDIN_UNCHANGED = "unchanged_separate_overrides"
 
 # Interim US-040C / BL-021 cadence rules until BL-021 closes.
@@ -63,6 +96,27 @@ class EditorialCalendarScheduleUpdateResult:
     audit: dict[str, Any] | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    reason_code: str | None = None
+    what_happened: str | None = None
+    why_it_matters: str | None = None
+    what_to_do_now: str | None = None
+
+    def __post_init__(self) -> None:
+        code = self.reason_code or (self.errors[0] if self.errors else None)
+        if code is None and self.status == "completed":
+            code = "calendar_schedule_preview" if self.dry_run else "calendar_schedule_updated"
+        self.reason_code = code
+        copy = _SCHEDULE_REASON_COPY.get(code or "")
+        if copy:
+            self.what_happened, self.why_it_matters, self.what_to_do_now = copy
+        elif code == "calendar_schedule_preview":
+            self.what_happened = "La propuesta de movimiento es válida; aún no se ha guardado."
+            self.why_it_matters = "La vista previa mantiene intactos la agenda y sus artefactos."
+            self.what_to_do_now = "Confirma el movimiento para guardarlo o cancélalo."
+        elif code == "calendar_schedule_updated":
+            self.what_happened = "La fecha de la publicación se actualizó."
+            self.why_it_matters = "La agenda refleja ahora la nueva fecha sin modificar otros canales."
+            self.what_to_do_now = "Continúa revisando la agenda o abre el detalle del artículo."
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

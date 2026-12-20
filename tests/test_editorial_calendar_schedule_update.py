@@ -32,8 +32,8 @@ from tests.test_editorial_calendar_flow_a_execute import (
 )
 
 NOW = datetime(2026, 7, 10, 12, 0, 0, tzinfo=timezone.utc)
-FUTURE_DUE = "2026-08-15T14:00:00Z"
-OTHER_DAY = "2026-08-20T14:00:00Z"
+FUTURE_DUE = "2027-08-15T14:00:00Z"
+OTHER_DAY = "2027-08-20T14:00:00Z"
 ITEM_ID = "sched-flow-a"
 
 
@@ -89,6 +89,10 @@ def test_update_schedule_dry_run_default_does_not_mutate(calendar_base: Path):
     assert result.calendar_written is False
     assert result.previous_due_at_utc == "2026-08-01T14:00:00Z"
     assert result.new_due_at_utc == FUTURE_DUE
+    assert result.reason_code == "calendar_schedule_preview"
+    assert result.what_happened
+    assert result.why_it_matters
+    assert result.what_to_do_now
     assert (
         calendar_base / "editorial-calendar" / "calendar.json"
     ).read_bytes() == before
@@ -176,6 +180,8 @@ def test_update_schedule_past_time_rejected(calendar_base: Path):
     )
     assert result.status == "failed"
     assert CALENDAR_SCHEDULE_TIME_INVALID in result.errors
+    assert result.reason_code == CALENDAR_SCHEDULE_TIME_INVALID
+    assert result.what_to_do_now == "Elige otra fecha y hora futura."
 
 
 def test_update_schedule_duplicate_day_rejected(calendar_base: Path):
@@ -191,7 +197,7 @@ def test_update_schedule_duplicate_day_rejected(calendar_base: Path):
                 _flow_a_item(
                     item_id="other-item",
                     status="planned",
-                    due_at_utc="2026-08-15T10:00:00Z",
+                    due_at_utc="2027-08-15T10:00:00Z",
                 ),
             ]
         ),
