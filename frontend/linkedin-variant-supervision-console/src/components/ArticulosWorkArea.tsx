@@ -122,6 +122,8 @@ export function ArticulosWorkArea() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [contentModal, setContentModal] = useState<{ mode: "preview" | "edit"; campaignId: string } | null>(null);
   const [scheduleModal, setScheduleModal] = useState<ArticleRecord | null>(null);
+  const [immediateAction, setImmediateAction] = useState<{ article: ArticleRecord; channel: "blog" | "linkedin" } | null>(null);
+  const [immediateSubmitting, setImmediateSubmitting] = useState(false);
   const [operationalCampaigns, setOperationalCampaigns] = useState<Array<{
     campaign_id: string;
     state: string;
@@ -200,8 +202,57 @@ export function ArticulosWorkArea() {
           sourceRelativePath: campaign.source_relative_path ?? null,
         };
       });
-    return [...scheduleRecords, ...campaignRecords];
+    const campaignById = new Map(operationalCampaigns.map((campaign) => [campaign.campaign_id, campaign]));
+    return [...scheduleRecords, ...campaignRecords].map((article) => {
+      const campaign = campaignById.get(article.campaignId);
+      if (!campaign) return article;
+      return {
+        ...article,
+        createdAtUtc: article.createdAtUtc ?? campaign.created_at ?? campaign.updated_at ?? null,
+        channelStatus: article.channelStatus ?? {
+          blog: campaign.channel_status?.blog ?? "pending",
+          linkedin: campaign.channel_status?.linkedin ?? "pending",
+          x: campaign.channel_status?.x ?? "not_operational",
+        },
+        sourceRelativePath: article.sourceRelativePath ?? campaign.source_relative_path ?? null,
+      };
+    });
   }, [scheduleSnapshot, snapshot, operationalCampaigns]);
+
+  async function sendImmediately() {
+    if (!immediateAction) return;
+    const { article, channel } = immediateAction;
+    setImmediateSubmitting(true);
+    try {
+      if (channel === "blog") {
+        if (!article.sourceRelativePath) throw new Error("No hay ruta editorial disponible para publicar el Blog.");
+        const result = await client.publishBlogPost({
+          source_relative_path: article.sourceRelativePath,
+          git_publication: true,
+          live_site_confirmation: true,
+        });
+        if (result.status !== "completed" && result.ok !== true) throw new Error("El worker no confirmó la publicación del Blog.");
+      } else {
+        const publication = article.publications.find((item) => item.publicationState === "pending" && item.variantId);
+        if (!publication?.variantId) throw new Error("No hay una variante LinkedIn elegible para envío inmediato.");
+        const result = await client.publishDueVariant({
+          campaign_id: article.campaignId,
+          variant: publication.variantId,
+          publish_now: true,
+          auto_queue_pending: true,
+        });
+        const published = result.results?.some((row) => row.status === "completed" && row.publish_state === "published" && !row.skipped);
+        if (result.status !== "completed" && !published) throw new Error("El worker no confirmó la publicación de LinkedIn.");
+      }
+      setImmediateAction(null);
+      setStatusBanner({ kind: "info", text: `${channel === "blog" ? "Blog" : "LinkedIn"} enviado; se actualizó la evidencia del artículo.` });
+      await refreshAll({ preserveActionBanner: true });
+    } catch (error) {
+      setStatusBanner({ kind: "error", text: error instanceof Error ? error.message : "No se pudo enviar ahora." });
+    } finally {
+      setImmediateSubmitting(false);
+    }
+  }
 
   const filtered = useMemo(
     () =>
@@ -238,7 +289,7 @@ export function ArticulosWorkArea() {
             columnDefs={[
               { headerName: "Creado", valueGetter: ({ data }) => data ? (data.createdAtUtc ?? articleDate(data)) : "", width: 125, sort: "desc", sortable: true, filter: "agDateColumnFilter", valueFormatter: ({ value }) => value ? new Date(value).toLocaleDateString() : "—" },
               { field: "title", headerName: "Artículo", flex: 2, minWidth: 220, sortable: true, filter: true },
-              { headerName: "Estado", width: 150, sortable: false, filter: false, cellRenderer: ChannelStatusCell, cellRendererParams: { context: { onChannelAction: (_article: ArticleRecord, channel: "blog" | "linkedin" | "x") => { if (channel === "x") { setStatusBanner({ kind: "warn", text: "X no está operativo todavía." }); return; } setStatusBanner({ kind: "info", text: `Puedes enviar ${channel === "linkedin" ? "LinkedIn" : "Blog"} inmediatamente desde la acción de publicación.` }); } } } },
+              { headerName: "Estado", width: 150, sortable: false, filter: false, cellRenderer: ChannelStatusCell, cellRendererParams: { context: { onChannelAction: (article: ArticleRecord, channel: "blog" | "linkedin" | "x") => { if (channel === "x") { setStatusBanner({ kind: "warn", text: "X no está operativo todavía." }); return; } setImmediateAction({ article, channel }); } } } },
               { headerName: "Flujo", valueGetter: ({ data }) => data?.originLabel ?? "Desconocido", width: 110, sortable: true, filter: "agSetColumnFilter" },
               { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => setScheduleModal(article), onPreview: (article: ArticleRecord) => setContentModal({ mode: "preview", campaignId: article.campaignId }), onEdit: (article: ArticleRecord) => setContentModal({ mode: "edit", campaignId: article.campaignId }), onDelete: async (article: ArticleRecord) => { if (!window.confirm(`¿Eliminar ${article.title}?`)) return; try { await client.deleteArticle(article.campaignId, { confirmation: true, idempotency_key: crypto.randomUUID() }); setStatusBanner({ kind: "info", text: "Artículo eliminado." }); void refreshAll(); } catch { setStatusBanner({ kind: "error", text: "No se pudo eliminar el artículo." }); } } } } },
             ] as ColDef<ArticleRecord>[]}
@@ -252,6 +303,19 @@ export function ArticulosWorkArea() {
           />
         </div>
       </Panel>
+
+      {immediateAction ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="presentation">
+          <div className="w-full max-w-md rounded-panel border border-line bg-panel p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="immediate-send-title">
+            <h3 id="immediate-send-title" className="text-lg font-black text-ink">Enviar ahora</h3>
+            <p className="mt-2 text-sm text-muted">Se enviará <strong>{immediateAction.article.title}</strong> a {immediateAction.channel === "blog" ? "Blog" : "LinkedIn"}. Solo se marcará como realizado cuando el worker devuelva evidencia.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setImmediateAction(null)} disabled={immediateSubmitting}>Cancelar</Button>
+              <Button type="button" onClick={() => void sendImmediately()} disabled={immediateSubmitting}>{immediateSubmitting ? "Enviando…" : "Confirmar envío"}</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
     </section>
   );

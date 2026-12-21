@@ -11,6 +11,7 @@ export const REPAIR_CAMPAIGN_SCHEDULE_PATH =
 export const CANCEL_PATH = "/cancel-linkedin-publication";
 export const REOPEN_PATH = "/reopen-linkedin-variant";
 export const PUBLISH_DUE_PATH = "/publish-linkedin-due-variants";
+export const PUBLISH_BLOG_POST_PATH = "/publish-blog-post";
 export const QUEUE_LINKEDIN_PUBLICATION_PATH = "/queue-linkedin-publication";
 export const UPDATE_CALENDAR_SCHEDULE_PATH =
   "/editorial-calendar/update-item-schedule";
@@ -647,6 +648,14 @@ export interface PublishDueVariantRequest {
   dry_run?: boolean;
   publish_now: true;
   auto_queue_pending?: boolean;
+}
+
+export interface PublishBlogPostRequest {
+  source_relative_path: string;
+  site_url?: string | null;
+  public_slug?: string | null;
+  git_publication: true;
+  live_site_confirmation: true;
 }
 
 export interface PublishDueVariantResultItem {

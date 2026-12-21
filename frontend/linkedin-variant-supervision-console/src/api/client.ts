@@ -31,6 +31,7 @@ import {
   PENDING_APPROVAL_DRAFTS_PATH,
   PENDING_SUPERVISION_PATH,
   PUBLISH_DUE_PATH,
+  PUBLISH_BLOG_POST_PATH,
   PUBLISH_X_DUE_POSTS_PATH,
   QUEUE_LINKEDIN_PUBLICATION_PATH,
   REPAIR_CAMPAIGN_SCHEDULE_PATH,
@@ -80,6 +81,7 @@ import {
   type PendingSupervisionResponse,
   type PublishDueVariantRequest,
   type PublishDueVariantResult,
+  type PublishBlogPostRequest,
   type PublishXDuePostsRequest,
   type PublishXDuePostsResult,
   type QueueLinkedInPublicationRequest,
@@ -511,6 +513,15 @@ export class SupervisionApiClient {
       );
     }
     return result;
+  }
+
+  async publishBlogPost(body: PublishBlogPostRequest): Promise<Record<string, unknown>> {
+    const headers = await this.prepareHeaders("mutate");
+    return this.requestJson<Record<string, unknown>>(PUBLISH_BLOG_POST_PATH, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
   }
 
   async generateXDistribution(

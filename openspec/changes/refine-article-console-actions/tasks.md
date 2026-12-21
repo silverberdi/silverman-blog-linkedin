@@ -9,13 +9,13 @@
 ## 2. Channel actions and scheduling
 
 - [x] 2.1 Add recognizable Blog/LinkedIn/X icons with accessible state labels and semantic colors; verify pending, failed, completed, and X-disabled states.
-- [ ] 2.2 Make eligible white Blog/LinkedIn indicators offer `Enviar ahora` with confirmation and worker-evidence refresh; verify disabled/failed/non-operational states do not claim publication.
+- [x] 2.2 Make eligible white Blog/LinkedIn indicators offer `Enviar ahora` with confirmation and worker-evidence refresh; verify disabled/failed/non-operational states do not claim publication.
 - [x] 2.3 Update the schedule modal so published Blog is read-only, LinkedIn remains editable, and X is shown disabled until X enablement is true; verify Blog-before-LinkedIn remains enforced.
 
 ## 3. Create new component
 
 - [x] 3.1 Extract a dedicated `Crear nuevo` component for one-file selection, validation preview, commit confirmation, and refresh; verify it uses the existing multipart upload endpoints.
-- [ ] 3.2 Verify valid Markdown adds a row after commit and invalid Markdown leaves intake/list unchanged, including duplicate and malformed-frontmatter errors.
+- [x] 3.2 Verify valid Markdown adds a row after commit and invalid Markdown leaves intake/list unchanged, including duplicate and malformed-frontmatter errors.
 
 ## 4. Validation and delivery
 
