@@ -62,6 +62,20 @@ def test_projection_uses_blog_publication_evidence_without_promoting_linkedin_on
     assert by_id["linkedin-only"]["channel_status"]["linkedin"] == "completed"
 
 
+def test_projection_exposes_persisted_linkedin_package_readiness(tmp_path):
+    (tmp_path / "metadata" / "campaigns").mkdir(parents=True)
+    (tmp_path / "metadata" / "campaigns" / "packaged.json").write_text(json.dumps({
+        "campaign_id": "packaged",
+        "state": "derivatives_generated",
+        "linkedin_package": {"variant_ids": ["technical-architect", "short-provocative"]},
+        "variants": [],
+    }))
+
+    row = get_article_projection(tmp_path)["articles"][0]
+    assert row["linkedin_package_ready"] is True
+    assert row["linkedin_variant_count"] == 2
+
+
 def test_schedule_linkedin_requires_package_and_preserves_metadata(tmp_path):
     _fixture(tmp_path)
     campaign_path = tmp_path / "metadata" / "campaigns" / "camp.json"

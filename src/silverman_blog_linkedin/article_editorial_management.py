@@ -160,6 +160,9 @@ def get_article_projection(base_path: Path) -> dict[str, Any]:
             blog_publish = campaign.get("blog_publish") if isinstance(campaign.get("blog_publish"), dict) else {}
             blog_publish_status = str(blog_publish.get("status") or "").lower()
             variants = campaign.get("variants") if isinstance(campaign.get("variants"), list) else []
+            linkedin_package = campaign.get("linkedin_package") if isinstance(campaign.get("linkedin_package"), dict) else {}
+            package_variant_ids = linkedin_package.get("variant_ids") if isinstance(linkedin_package.get("variant_ids"), list) else []
+            linkedin_package_ready = len(package_variant_ids) > 0
             linkedin_failed = any(isinstance(v, dict) and v.get("publish_state") in {"failed", "blocked"} for v in variants)
             linkedin_done = any(isinstance(v, dict) and v.get("publish_state") in {"published", "completed"} for v in variants)
             blog_done = blog_publish_status in {"published", "completed", "already_published", "reconciled"}
@@ -170,6 +173,8 @@ def get_article_projection(base_path: Path) -> dict[str, Any]:
                 "flow_type": flow,
                 "state": state,
                 "channel_status": {"blog": _status(state, failed=state in {"error", "validation_failed"}, completed=blog_done or state in {"blog_published", "flow_a_complete", "distribution_complete"}), "linkedin": _status(state, failed=linkedin_failed, completed=linkedin_done), "x": "not_operational"},
+                "linkedin_package_ready": linkedin_package_ready,
+                "linkedin_variant_count": len(package_variant_ids),
                 "source_relative_path": _source_path(base_path, campaign),
             })
         except (OSError, ValueError, json.JSONDecodeError):
