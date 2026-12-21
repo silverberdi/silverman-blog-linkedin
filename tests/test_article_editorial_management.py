@@ -42,6 +42,26 @@ def test_projection_and_schedule_order(tmp_path):
     assert schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2026-12-22T10:00:00Z", expected_version="stale")["errors"] == ["article_schedule_concurrent_update"]
 
 
+def test_projection_uses_blog_publication_evidence_without_promoting_linkedin_only(tmp_path):
+    (tmp_path / "metadata" / "campaigns").mkdir(parents=True)
+    (tmp_path / "metadata" / "campaigns" / "published-blog.json").write_text(json.dumps({
+        "campaign_id": "published-blog",
+        "state": "derivatives_pending",
+        "blog_publish": {"status": "published", "source_public_url": "https://silverman.pro/post/"},
+        "variants": [{"variant": "engineering", "publish_state": "pending"}],
+    }))
+    (tmp_path / "metadata" / "campaigns" / "linkedin-only.json").write_text(json.dumps({
+        "campaign_id": "linkedin-only",
+        "state": "derivatives_pending",
+        "variants": [{"variant": "engineering", "publish_state": "published"}],
+    }))
+
+    by_id = {row["campaign_id"]: row for row in get_article_projection(tmp_path)["articles"]}
+    assert by_id["published-blog"]["channel_status"]["blog"] == "completed"
+    assert by_id["linkedin-only"]["channel_status"]["blog"] == "pending"
+    assert by_id["linkedin-only"]["channel_status"]["linkedin"] == "completed"
+
+
 def test_delete_is_confirmed_and_idempotent(tmp_path):
     _fixture(tmp_path)
     assert delete_article(tmp_path, campaign_id="camp", confirmation=False)["errors"] == ["article_delete_confirmation_required"]
