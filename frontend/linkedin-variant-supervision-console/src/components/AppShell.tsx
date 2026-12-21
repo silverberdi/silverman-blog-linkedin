@@ -102,6 +102,55 @@ export function AppShell({
   }
 
   const showingLegacyMenu = topLevelArea === "menu-antiguo";
+  const showingInicioCalendar = topLevelArea === "inicio";
+
+  const calendarToolbar = (
+    <div
+      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-panel border border-border bg-surface p-2 max-md:grid-cols-2"
+      data-testid="calendar-local-toolbar"
+      aria-label="Controles de calendario"
+    >
+      <ViewSwitcher activeView={activeView} onChange={requestViewChange} />
+      <h2
+        className="truncate text-center text-base font-black text-ink max-md:col-span-2 max-md:row-start-2 max-md:text-left"
+        data-testid="calendar-toolbar-title"
+      >
+        {calendarPeriodLabel}
+      </h2>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        data-testid="load-btn"
+        disabled={loading || quietRefreshInFlight}
+        onClick={() => void refreshAll({ quiet: true, preserveActionBanner: true })}
+      >
+        Actualizar
+      </Button>
+      <Button
+        type="button"
+        variant={filtersActive ? "primary" : "secondary"}
+        size="sm"
+        className="relative"
+        aria-label={filtersActive ? `Filtros, ${activeFilterCount} activos` : "Filtros"}
+        aria-haspopup="dialog"
+        aria-expanded={filtersOpen}
+        data-testid="header-filters-btn"
+        onClick={() => setFiltersOpen(true)}
+      >
+        Filtros
+        {filtersActive && (
+          <span
+            className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-warning text-xs font-black text-warning-ink"
+            data-testid="filters-active-badge"
+            aria-hidden="true"
+          >
+            {activeFilterCount}
+          </span>
+        )}
+      </Button>
+    </div>
+  );
 
   return (
     <main
@@ -215,59 +264,19 @@ export function AppShell({
             </p>
           )}
 
-          {showingLegacyMenu && showCalendarChrome ? (
-            <div
-              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-panel border border-border bg-surface p-2 max-md:grid-cols-2"
-              data-testid="calendar-local-toolbar"
-              aria-label="Controles de calendario"
+          {showingLegacyMenu && showCalendarChrome ? calendarToolbar : null}
+
+          {showingInicioCalendar ? (
+            <section
+              className="grid min-w-0 gap-3 rounded-panel border border-border bg-surface p-2"
+              data-testid="inicio-calendar-card"
+              aria-label="Calendario de Inicio"
             >
-              <ViewSwitcher
-                activeView={activeView}
-                onChange={requestViewChange}
-              />
-              <h2
-                className="truncate text-center text-base font-black text-ink max-md:col-span-2 max-md:row-start-2 max-md:text-left"
-                data-testid="calendar-toolbar-title"
-              >
-                {calendarPeriodLabel}
-              </h2>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                data-testid="load-btn"
-                disabled={loading || quietRefreshInFlight}
-                onClick={() => void refreshAll({ quiet: true, preserveActionBanner: true })}
-              >
-                Actualizar
-              </Button>
-              <Button
-                type="button"
-                variant={filtersActive ? "primary" : "secondary"}
-                size="sm"
-                className="relative"
-                aria-label={
-                  filtersActive
-                    ? `Filtros, ${activeFilterCount} activos`
-                    : "Filtros"
-                }
-                aria-haspopup="dialog"
-                aria-expanded={filtersOpen}
-                data-testid="header-filters-btn"
-                onClick={() => setFiltersOpen(true)}
-              >
-                Filtros
-                {filtersActive && (
-                  <span
-                    className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-warning text-xs font-black text-warning-ink"
-                    data-testid="filters-active-badge"
-                    aria-hidden="true"
-                  >
-                    {activeFilterCount}
-                  </span>
-                )}
-              </Button>
-            </div>
+              {calendarToolbar}
+              <div className="calendario-planning-layout min-w-0">
+                {children}
+              </div>
+            </section>
           ) : null}
 
           {showingLegacyMenu && showCalendarChrome ? (
@@ -284,7 +293,7 @@ export function AppShell({
             </section>
           ) : null}
 
-          {showingLegacyMenu ? (
+          {!showingInicioCalendar && showingLegacyMenu ? (
             <>
               <section
                 className="rounded-panel border border-border bg-surface px-3 py-2"
@@ -301,13 +310,13 @@ export function AppShell({
               {activeWorkArea === "drafts-ia" ? <DraftsIaWorkArea /> : null}
               {activeWorkArea === "backlog" ? <BacklogWorkArea /> : null}
             </>
-          ) : (
+          ) : !showingInicioCalendar ? (
             <section
               className="min-h-[calc(100vh-12rem)] rounded-panel border border-border bg-surface"
               data-testid={`blank-work-area-${topLevelArea}`}
               aria-label={topLevelArea}
             />
-          )}
+          ) : null}
 
         </div>
       </div>
