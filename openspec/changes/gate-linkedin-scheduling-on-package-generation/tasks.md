@@ -5,4 +5,4 @@
 - [x] Add typed client support for package generation and wire the article/calendar modal to generate before scheduling.
 - [x] Add frontend tests for the action transition and refresh behavior.
 - [x] Run focused and full test suites.
-- [ ] Deploy with GitHub Actions and verify the production flow end to end.
+- [x] Deploy with GitHub Actions and verify the production flow end to end.
