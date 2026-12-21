@@ -82,6 +82,22 @@
   box-shadow: none;
 }
 
+.inicio-calendar-card .silverman-fullcalendar {
+  display: block;
+  width: 100%;
+}
+
+.inicio-calendar-card .silverman-fullcalendar-shell {
+  background: transparent;
+}
+
+.inicio-calendar-card .calendar-empty-cue {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Article administration grid — AG Grid adapted to the console surface. */
 .silverman-articles-grid {
   width: 100%;
@@ -97,6 +113,63 @@
   --ag-font-family: inherit;
   --ag-font-size: 0.84rem;
   --ag-wrapper-border-radius: 10px;
+}
+
+.silverman-articles-grid .ag-root-wrapper,
+.silverman-articles-grid .ag-root,
+.silverman-articles-grid .ag-body-viewport,
+.silverman-articles-grid .ag-center-cols-viewport,
+.silverman-articles-grid .ag-center-cols-container,
+.silverman-articles-grid .ag-row,
+.silverman-articles-grid .ag-cell,
+.silverman-articles-grid .ag-paging-panel {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+
+.silverman-articles-grid .ag-header,
+.silverman-articles-grid .ag-header-viewport,
+.silverman-articles-grid .ag-header-container,
+.silverman-articles-grid .ag-header-row,
+.silverman-articles-grid .ag-header-cell {
+  background: var(--surface-raised) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+.silverman-articles-grid .ag-row {
+  border-color: var(--line) !important;
+}
+
+.silverman-articles-grid .ag-row-hover,
+.silverman-articles-grid .ag-row-selected {
+  background: rgba(102, 217, 199, 0.1) !important;
+}
+
+.silverman-articles-grid .ag-paging-panel {
+  border-top: 1px solid var(--line) !important;
+}
+
+.silverman-articles-grid .ag-paging-button,
+.silverman-articles-grid .ag-paging-number,
+.silverman-articles-grid .ag-icon,
+.silverman-articles-grid .ag-paging-description,
+.silverman-articles-grid .ag-label {
+  color: var(--muted) !important;
+}
+
+.silverman-articles-grid .ag-cell:last-child {
+  background: var(--surface) !important;
+}
+
+.silverman-articles-grid .ag-cell:last-child button {
+  color: var(--accent) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.silverman-articles-grid .ag-cell:last-child button:hover {
+  background: rgba(102, 217, 199, 0.12) !important;
 }
 
 .silverman-articles-grid .ag-root-wrapper {

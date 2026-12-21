@@ -107,7 +107,7 @@ export function AppShell({
 
   const calendarToolbar = (
     <div
-      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-panel border border-border bg-surface p-2 max-md:grid-cols-2"
+      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 p-0 max-md:grid-cols-2"
       data-testid="calendar-local-toolbar"
       aria-label="Controles de calendario"
     >

@@ -136,7 +136,7 @@ export function WeekView() {
 
       {false && filteredScheduleItems.length === 0 && (
         <div
-          className="calendar-empty-state calendar-empty-cue rounded-panel border border-border bg-surface p-5"
+          className="calendar-empty-state calendar-empty-cue p-2"
           data-testid="week-empty-state"
           role="status"
         >

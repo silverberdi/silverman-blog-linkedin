@@ -178,7 +178,7 @@ export function MonthCalendarView() {
         </div>
       )}
       {filteredScheduleItems.length === 0 && (
-        <div className="calendar-empty-state calendar-empty-cue rounded-panel border border-border bg-surface p-5" data-testid="month-empty-state" role="status">
+        <div className="calendar-empty-state calendar-empty-cue p-2" data-testid="month-empty-state" role="status">
           <p className="empty-state-title">Sin publicaciones este mes</p>
           <p className="meta">{filtersActive ? "Los filtros activos ocultaron todos los ítems de este mes." : "No hay nada programado para este mes en la lectura actual."}</p>
           {filtersActive ? <button type="button" className="secondary mt-3 inline-flex min-h-touch items-center justify-center rounded-control border border-border-strong bg-surface-raised px-4 py-2 font-bold text-ink hover:border-accent/60 hover:text-accent" data-testid="month-clear-filters" onClick={resetFilters}>Limpiar filtros</button> : null}
