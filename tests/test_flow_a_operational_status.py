@@ -32,6 +32,7 @@ from silverman_blog_linkedin.flow_a_operational_status import (
     RUN_DOCUMENT_INVALID,
     RUN_STATUS_INVALID,
     FlowAOperationalStatusResult,
+    get_flow_a_campaign_index,
     get_flow_a_operational_status,
 )
 from silverman_blog_linkedin.main import create_app
@@ -173,6 +174,26 @@ def _campaign(result: FlowAOperationalStatusResult, campaign_id: str) -> dict:
         for item in result.campaigns
         if item.campaign_id == campaign_id
     )
+
+
+def test_campaign_index_exposes_linkedin_package_readiness(operational_base: Path) -> None:
+    _write_campaign(
+        operational_base,
+        campaign_id="flow-a-2026-07-17-packaged",
+        state="derivatives_generated",
+        linkedin_package={"variant_ids": ["technical-architect", "short-provocative"]},
+    )
+    _write_campaign(
+        operational_base,
+        campaign_id="flow-a-2026-07-17-unpackaged",
+        state="derivatives_pending",
+    )
+
+    campaigns = get_flow_a_campaign_index(operational_base)["campaigns"]
+    by_id = {item["campaign_id"]: item for item in campaigns}
+    assert by_id["flow-a-2026-07-17-packaged"]["linkedin_package_ready"] is True
+    assert by_id["flow-a-2026-07-17-packaged"]["linkedin_variant_count"] == 2
+    assert by_id["flow-a-2026-07-17-unpackaged"]["linkedin_package_ready"] is False
 
 
 def test_run_classification_safe_fields_ordering_and_no_synthetic_history(

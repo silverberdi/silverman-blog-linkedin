@@ -81,6 +81,7 @@ export interface ArticleRecord {
   activityAtUtc: string | null;
   createdAtUtc?: string | null;
   channelStatus?: { blog: string; linkedin: string; x: string };
+  linkedinPackageReady?: boolean;
   sourceRelativePath?: string | null;
 }
 

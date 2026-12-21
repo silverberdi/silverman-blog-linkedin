@@ -56,6 +56,8 @@ export interface FlowACampaignIndexResponse {
       linkedin?: "pending" | "failed" | "completed" | string;
       x?: "not_operational" | string;
     };
+    linkedin_package_ready?: boolean;
+    linkedin_variant_count?: number;
     source_relative_path?: string | null;
   }>;
 }
