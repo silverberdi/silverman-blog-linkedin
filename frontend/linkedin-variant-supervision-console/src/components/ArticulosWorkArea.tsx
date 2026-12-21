@@ -27,6 +27,7 @@ import type { SupervisionApiClient } from "../api/client";
 import type {
   DerivativeQueueActionResponse,
   DerivativeQueueItemDto,
+  GenerateLinkedInPackageResponse,
 } from "../api/types";
 import { CreateArticleModal } from "./CreateArticleModal";
 import { ArticleContentModal } from "./ArticleContentModal";
@@ -76,6 +77,43 @@ type ArticleActionsContext = {
   onChannelAction?: (article: ArticleRecord, channel: "blog" | "linkedin" | "x") => void;
 };
 
+export function ImmediateSendModal({
+  action,
+  packageReady,
+  busy,
+  onCancel,
+  onGeneratePackage,
+  onSend,
+}: {
+  action: { article: ArticleRecord; channel: "blog" | "linkedin" };
+  packageReady: boolean;
+  busy: boolean;
+  onCancel: () => void;
+  onGeneratePackage: () => void;
+  onSend: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="presentation">
+      <div className="w-full max-w-md rounded-panel border border-line bg-panel p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="immediate-send-title">
+        <h3 id="immediate-send-title" className="text-lg font-black text-ink">Enviar ahora</h3>
+        <p className="mt-2 text-sm text-muted">Se enviará <strong>{action.article.title}</strong> a {action.channel === "blog" ? "Blog" : "LinkedIn"}. Solo se marcará como realizado cuando el worker devuelva evidencia.</p>
+        {action.channel === "linkedin" && !packageReady ? (
+          <div className="mt-4 rounded-control border border-border bg-surface-raised p-3 text-sm text-muted">
+            <p>Este artículo todavía no tiene paquete LinkedIn.</p>
+            <Button type="button" className="mt-3" onClick={onGeneratePackage} disabled={busy}>
+              {busy ? "Generando…" : "Generar paquete LinkedIn"}
+            </Button>
+          </div>
+        ) : null}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>Cancelar</Button>
+          <Button type="button" onClick={onSend} disabled={busy || (action.channel === "linkedin" && !packageReady)}>{busy ? "Enviando…" : "Confirmar envío"}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ArticleActionsCell({
   data,
   context,
@@ -123,6 +161,8 @@ export function ArticulosWorkArea() {
   const [contentModal, setContentModal] = useState<{ mode: "preview" | "edit"; campaignId: string } | null>(null);
   const [scheduleModal, setScheduleModal] = useState<ArticleRecord | null>(null);
   const [immediateAction, setImmediateAction] = useState<{ article: ArticleRecord; channel: "blog" | "linkedin" } | null>(null);
+  const [immediatePackageReady, setImmediatePackageReady] = useState(false);
+  const [immediateVariantId, setImmediateVariantId] = useState<string | null>(null);
   const [immediateSubmitting, setImmediateSubmitting] = useState(false);
   const [operationalCampaigns, setOperationalCampaigns] = useState<Array<{
     campaign_id: string;
@@ -234,10 +274,11 @@ export function ArticulosWorkArea() {
         if (result.status !== "completed" && result.ok !== true) throw new Error("El worker no confirmó la publicación del Blog.");
       } else {
         const publication = article.publications.find((item) => item.publicationState === "pending" && item.variantId);
-        if (!publication?.variantId) throw new Error("No hay una variante LinkedIn elegible para envío inmediato.");
+        const variantId = immediateVariantId ?? publication?.variantId;
+        if (!variantId) throw new Error("Genera primero el paquete LinkedIn.");
         const result = await client.publishDueVariant({
           campaign_id: article.campaignId,
-          variant: publication.variantId,
+          variant: variantId,
           publish_now: true,
           auto_queue_pending: true,
         });
@@ -252,6 +293,36 @@ export function ArticulosWorkArea() {
     } finally {
       setImmediateSubmitting(false);
     }
+  }
+
+  async function generatePackageForImmediateSend() {
+    if (!immediateAction || immediateAction.channel !== "linkedin") return;
+    setImmediateSubmitting(true);
+    try {
+      const result: GenerateLinkedInPackageResponse = await client.generateLinkedInPackage(immediateAction.article.campaignId);
+      if (result.status === "failed" || result.status === "error") {
+        throw new Error(result.errors?.join(", ") || "No se pudo generar el paquete LinkedIn.");
+      }
+      const generatedVariant = result.variants?.find((variant) => variant.variant || variant.variant_id);
+      setImmediateVariantId(generatedVariant?.variant ?? generatedVariant?.variant_id ?? null);
+      setImmediatePackageReady(true);
+      setStatusBanner({ kind: "info", text: "Paquete LinkedIn generado. Ya puedes confirmar el envío." });
+      await refreshAll({ preserveActionBanner: true });
+    } catch (error) {
+      setStatusBanner({ kind: "error", text: error instanceof Error ? error.message : "No se pudo generar el paquete LinkedIn." });
+    } finally {
+      setImmediateSubmitting(false);
+    }
+  }
+
+  function openImmediateAction(article: ArticleRecord, channel: "blog" | "linkedin" | "x") {
+    if (channel === "x") {
+      setStatusBanner({ kind: "warn", text: "X no está operativo todavía." });
+      return;
+    }
+    setImmediateVariantId(null);
+    setImmediatePackageReady(channel === "linkedin" && article.publications.some((item) => item.variantId));
+    setImmediateAction({ article, channel });
   }
 
   const filtered = useMemo(
@@ -289,7 +360,7 @@ export function ArticulosWorkArea() {
             columnDefs={[
               { headerName: "Creado", valueGetter: ({ data }) => data ? (data.createdAtUtc ?? articleDate(data)) : "", width: 125, sort: "desc", sortable: true, filter: "agDateColumnFilter", valueFormatter: ({ value }) => value ? new Date(value).toLocaleDateString() : "—" },
               { field: "title", headerName: "Artículo", flex: 2, minWidth: 220, sortable: true, filter: true },
-              { headerName: "Estado", width: 150, sortable: false, filter: false, cellRenderer: ChannelStatusCell, cellRendererParams: { context: { onChannelAction: (article: ArticleRecord, channel: "blog" | "linkedin" | "x") => { if (channel === "x") { setStatusBanner({ kind: "warn", text: "X no está operativo todavía." }); return; } setImmediateAction({ article, channel }); } } } },
+              { headerName: "Estado", width: 150, sortable: false, filter: false, cellRenderer: ChannelStatusCell, cellRendererParams: { context: { onChannelAction: openImmediateAction } } },
               { headerName: "Flujo", valueGetter: ({ data }) => data?.originLabel ?? "Desconocido", width: 110, sortable: true, filter: "agSetColumnFilter" },
               { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => setScheduleModal(article), onPreview: (article: ArticleRecord) => setContentModal({ mode: "preview", campaignId: article.campaignId }), onEdit: (article: ArticleRecord) => setContentModal({ mode: "edit", campaignId: article.campaignId }), onDelete: async (article: ArticleRecord) => { if (!window.confirm(`¿Eliminar ${article.title}?`)) return; try { await client.deleteArticle(article.campaignId, { confirmation: true, idempotency_key: crypto.randomUUID() }); setStatusBanner({ kind: "info", text: "Artículo eliminado." }); void refreshAll(); } catch { setStatusBanner({ kind: "error", text: "No se pudo eliminar el artículo." }); } } } } },
             ] as ColDef<ArticleRecord>[]}
@@ -305,16 +376,14 @@ export function ArticulosWorkArea() {
       </Panel>
 
       {immediateAction ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="presentation">
-          <div className="w-full max-w-md rounded-panel border border-line bg-panel p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="immediate-send-title">
-            <h3 id="immediate-send-title" className="text-lg font-black text-ink">Enviar ahora</h3>
-            <p className="mt-2 text-sm text-muted">Se enviará <strong>{immediateAction.article.title}</strong> a {immediateAction.channel === "blog" ? "Blog" : "LinkedIn"}. Solo se marcará como realizado cuando el worker devuelva evidencia.</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={() => setImmediateAction(null)} disabled={immediateSubmitting}>Cancelar</Button>
-              <Button type="button" onClick={() => void sendImmediately()} disabled={immediateSubmitting}>{immediateSubmitting ? "Enviando…" : "Confirmar envío"}</Button>
-            </div>
-          </div>
-        </div>
+        <ImmediateSendModal
+          action={immediateAction}
+          packageReady={immediatePackageReady}
+          busy={immediateSubmitting}
+          onCancel={() => setImmediateAction(null)}
+          onGeneratePackage={() => void generatePackageForImmediateSend()}
+          onSend={() => void sendImmediately()}
+        />
       ) : null}
 
     </section>
