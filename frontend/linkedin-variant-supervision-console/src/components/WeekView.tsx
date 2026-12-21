@@ -182,7 +182,7 @@ export function WeekView() {
         </div>
       )}
       {filteredScheduleItems.length === 0 && (
-        <div className="calendar-empty-state calendar-empty-cue rounded-panel border border-border bg-surface p-5" data-testid="week-empty-state" role="status">
+        <div className="inicio-calendar-status" data-testid="week-empty-state" role="status">
           <p className="empty-state-title">Sin publicaciones esta semana</p>
           <p className="meta">
             {filtersActive ? "Los filtros activos ocultaron todos los ítems de esta semana." : "No hay nada programado para esta semana en la lectura actual."}
