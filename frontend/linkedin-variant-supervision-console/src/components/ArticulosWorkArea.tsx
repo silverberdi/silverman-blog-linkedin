@@ -173,6 +173,7 @@ export function ArticulosWorkArea() {
     recovery_classification?: string;
     created_at?: string | null;
     channel_status?: { blog?: string; linkedin?: string; x?: string };
+    linkedin_package_ready?: boolean;
     source_relative_path?: string | null;
   }>>([]);
 
@@ -239,6 +240,7 @@ export function ArticulosWorkArea() {
             linkedin: campaign.channel_status?.linkedin ?? "pending",
             x: campaign.channel_status?.x ?? "not_operational",
           },
+          linkedinPackageReady: campaign.linkedin_package_ready === true,
           sourceRelativePath: campaign.source_relative_path ?? null,
         };
       });
@@ -255,6 +257,7 @@ export function ArticulosWorkArea() {
           x: campaign.channel_status?.x ?? "not_operational",
         },
         sourceRelativePath: article.sourceRelativePath ?? campaign.source_relative_path ?? null,
+        linkedinPackageReady: article.linkedinPackageReady ?? campaign.linkedin_package_ready === true,
       };
     });
   }, [scheduleSnapshot, snapshot, operationalCampaigns]);
@@ -340,7 +343,7 @@ export function ArticulosWorkArea() {
     >
       <CreateArticleModal open={uploadOpen} onClose={() => { setUploadOpen(false); void refreshAll(); }} />
       <ArticleContentModal open={contentModal !== null} mode={contentModal?.mode ?? "preview"} campaignId={contentModal?.campaignId ?? null} client={client} onClose={() => setContentModal(null)} onSaved={() => { setContentModal(null); void refreshAll(); }} />
-      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal?.campaignId ?? null} blogPublished={scheduleModal?.channelStatus?.blog === "completed"} linkedinPackageReady={Boolean(scheduleModal?.publications?.length)} xEnabled={false} client={client} onClose={() => setScheduleModal(null)} onGenerated={() => { void refreshAll(); }} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
+      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal?.campaignId ?? null} blogPublished={scheduleModal?.channelStatus?.blog === "completed"} linkedinPackageReady={scheduleModal?.linkedinPackageReady ?? Boolean(scheduleModal?.publications?.length)} xEnabled={false} client={client} onClose={() => setScheduleModal(null)} onGenerated={() => { void refreshAll(); }} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
       <Panel className="articulos-grid-card grid min-w-0 gap-3" data-testid="articulos-grid-card">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-black text-ink">Artículos</h2>

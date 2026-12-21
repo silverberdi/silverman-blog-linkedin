@@ -35,3 +35,8 @@ The console and worker MUST require a persisted LinkedIn package with at least o
 
 - **WHEN** the console posts to `/generate-linkedin-package` through the same-origin UI
 - **THEN** the Vite development proxy and production private hop forward that mutation to the worker API
+
+#### Scenario: Existing package is recognized by scheduling
+
+- **WHEN** a campaign already has persisted LinkedIn package variant IDs but no LinkedIn schedule item
+- **THEN** the scheduling modal shows the LinkedIn date/time control instead of asking to generate the package again

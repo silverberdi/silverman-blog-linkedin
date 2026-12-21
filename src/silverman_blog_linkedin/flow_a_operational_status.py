@@ -1554,6 +1554,13 @@ def get_flow_a_campaign_index(base_path: Path) -> dict[str, Any]:
         campaign_id = document.get("campaign_id")
         if not isinstance(campaign_id, str) or not campaign_id.strip():
             continue
+        linkedin_package = document.get("linkedin_package")
+        variant_ids = (
+            linkedin_package.get("variant_ids")
+            if isinstance(linkedin_package, dict)
+            else None
+        )
+        package_ready = isinstance(variant_ids, list) and len(variant_ids) > 0
         campaigns.append(
             {
                 "campaign_id": campaign_id,
@@ -1562,6 +1569,8 @@ def get_flow_a_campaign_index(base_path: Path) -> dict[str, Any]:
                 "location": document.get("source_file_status", {}).get("location", "unknown")
                 if isinstance(document.get("source_file_status"), dict)
                 else "unknown",
+                "linkedin_package_ready": package_ready,
+                "linkedin_variant_count": len(variant_ids) if package_ready else 0,
             }
         )
     return {"status": "ok", "campaigns": campaigns}
