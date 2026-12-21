@@ -35,6 +35,53 @@
   --touch-min: 38px;
 }
 
+/* Inicio calendar: one continuous surface, with the status cue below the grid. */
+.inicio-calendar-card .calendario-planning-layout {
+  display: block;
+  width: 100%;
+}
+
+.inicio-calendar-card [data-testid="calendar-local-toolbar"] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.25rem 0.35rem 0.7rem;
+}
+
+.inicio-calendar-card .week-view,
+.inicio-calendar-card .month-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+.inicio-calendar-card .week-view > .silverman-fullcalendar,
+.inicio-calendar-card .month-calendar > .silverman-fullcalendar {
+  order: 1;
+  width: 100%;
+}
+
+.inicio-calendar-card .week-view > .calendar-empty-cue,
+.inicio-calendar-card .month-calendar > .calendar-empty-cue {
+  order: 2;
+  margin: 0;
+  padding: 0.7rem 0.35rem 0.15rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.inicio-calendar-card .silverman-fullcalendar-shell {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* 2026-08-13 control-center correction: top navigation, lean calendar chrome,
    and dashboard-first Inicio. These overrides intentionally supersede the
    previous compact rail experiment. */
