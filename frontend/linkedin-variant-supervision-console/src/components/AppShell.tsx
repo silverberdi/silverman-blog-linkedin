@@ -103,6 +103,7 @@ export function AppShell({
 
   const showingLegacyMenu = topLevelArea === "menu-antiguo";
   const showingInicioCalendar = topLevelArea === "inicio";
+  const showingNewArticles = topLevelArea === "articulos";
 
   const calendarToolbar = (
     <div
@@ -293,7 +294,9 @@ export function AppShell({
             </section>
           ) : null}
 
-          {!showingInicioCalendar && showingLegacyMenu ? (
+          {showingNewArticles ? (
+            <ArticulosWorkArea />
+          ) : !showingInicioCalendar && showingLegacyMenu ? (
             <>
               <section
                 className="rounded-panel border border-border bg-surface px-3 py-2"

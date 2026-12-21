@@ -3,6 +3,16 @@
  * US-113 — Markdown upload primary action.
  */
 import { useEffect, useMemo, useState } from "react";
+import { AgGridReact } from "ag-grid-react";
+import {
+  AllCommunityModule,
+  ModuleRegistry,
+  type ColDef,
+  type ICellRendererParams,
+} from "ag-grid-community";
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-quartz.css";
+import { CalendarDays, Eye, Pencil, Trash2 } from "lucide-react";
 import {
   buildArticleRecords,
   DEFAULT_ARTICLE_FILTERS,
@@ -26,6 +36,8 @@ import { ArticleUploadModal } from "./ArticleUploadModal";
 import { OperationalMessage, StatusBadge, type OperationalTone } from "./OperationalMessage";
 import { Button, Panel, cn } from "./ui";
 
+ModuleRegistry.registerModules([AllCommunityModule]);
+
 function toneForArticle(article: ArticleRecord): OperationalTone {
   if (article.requiresAttention) {
     return article.attentionLabel?.includes("Fallida") ? "danger" : "warning";
@@ -37,6 +49,65 @@ function toneForArticle(article: ArticleRecord): OperationalTone {
     return "info";
   }
   return "neutral";
+}
+
+function articleChannel(article: ArticleRecord): string {
+  const channels = [
+    article.linkedInPublicationCount > 0 ? "LinkedIn" : null,
+    article.xPublicationCount > 0 ? "X" : null,
+    article.blogStatusLabel !== "Sin evidencia de blog en el rango cargado" ? "Blog" : null,
+  ].filter(Boolean);
+  return channels.length > 0 ? channels.join(" + ") : "—";
+}
+
+function articleDate(article: ArticleRecord): string {
+  return article.activityAtUtc ?? article.nextScheduledAtUtc ?? "";
+}
+
+type ArticleActionsContext = {
+  onSchedule: (article: ArticleRecord) => void;
+  onPreview: (article: ArticleRecord) => void;
+  onEdit: (article: ArticleRecord) => void;
+  onDelete: (article: ArticleRecord) => void;
+};
+
+function ArticleActionsCell({
+  data,
+  context,
+}: ICellRendererParams<ArticleRecord> & { context: ArticleActionsContext }) {
+  if (!data) {
+    return null;
+  }
+  const iconButton = (
+    label: string,
+    Icon: typeof CalendarDays,
+    onClick: () => void,
+    danger = false,
+  ) => (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex size-8 items-center justify-center rounded-control border border-transparent text-muted transition hover:border-accent/60 hover:text-accent",
+        danger && "hover:border-danger/60 hover:text-danger",
+      )}
+      aria-label={label}
+      title={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      <Icon className="size-4" aria-hidden="true" />
+    </button>
+  );
+  return (
+    <div className="flex h-full items-center justify-end gap-0.5" data-testid={`articulos-actions-${data.campaignId}`}>
+      {iconButton("Editar programación", CalendarDays, () => context.onSchedule(data))}
+      {iconButton("Ver preview", Eye, () => context.onPreview(data))}
+      {iconButton("Editar artículo", Pencil, () => context.onEdit(data))}
+      {iconButton("Eliminar artículo", Trash2, () => context.onDelete(data), true)}
+    </div>
+  );
 }
 
 export function ArticulosWorkArea() {
@@ -56,12 +127,14 @@ export function ArticulosWorkArea() {
     setSistemaRecoveryFocus,
     setSelectedRecoveryCampaignId,
     refreshAll,
+    setStatusBanner,
     sessionState,
     loading,
     canMutate,
   } = useSupervisionStore();
 
   const [filters, setFilters] = useState<ArticleFilterState>(DEFAULT_ARTICLE_FILTERS);
+  const [channelFilter, setChannelFilter] = useState<"all" | "blog" | "linkedin" | "x">("all");
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -103,8 +176,16 @@ export function ArticulosWorkArea() {
   }, [scheduleSnapshot, snapshot]);
 
   const filtered = useMemo(
-    () => filterArticleRecords(articles, filters),
-    [articles, filters],
+    () =>
+      filterArticleRecords(articles, filters)
+        .filter((article) => {
+          if (channelFilter === "all") return true;
+          if (channelFilter === "linkedin") return article.linkedInPublicationCount > 0;
+          if (channelFilter === "x") return article.xPublicationCount > 0;
+          return article.blogStatusLabel !== "Sin evidencia de blog en el rango cargado";
+        })
+        .sort((a, b) => Date.parse(articleDate(b)) - Date.parse(articleDate(a))),
+    [articles, filters, channelFilter],
   );
 
   const selected: ArticleRecord | null = useMemo(() => {
@@ -113,20 +194,6 @@ export function ArticulosWorkArea() {
     }
     return articles.find((a) => a.campaignId === selectedArticleId) ?? null;
   }, [articles, selectedArticleId]);
-
-  const articleSummary = useMemo(
-    () => ({
-      total: articles.length,
-      attention: articles.filter((a) => a.requiresAttention).length,
-      scheduled: articles.filter((a) =>
-        /Programada|En espera/.test(a.linkedInPackageScheduleLabel),
-      ).length,
-      live: articles.filter(
-        (a) => a.linkedInPackageScheduleLabel === "Publicada en LinkedIn",
-      ).length,
-    }),
-    [articles],
-  );
 
   useEffect(() => {
     if (!selectedArticleId) {
@@ -205,276 +272,75 @@ export function ArticulosWorkArea() {
       data-testid="work-area-articulos"
       aria-label="Artículos"
     >
-      <Panel className="articulos-header operational-hero">
-        <div className="articulos-header-row flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="eyebrow">Artículos</p>
-            <h2 className="text-2xl font-black text-ink">Artículos</h2>
-            <p className="meta max-w-3xl">
-              Cada {OPERATOR_ENTITY.article.toLowerCase()} agrupa el post del blog y
-              sus {OPERATOR_ENTITY.linkedInPublication.toLowerCase()}s — sin jerga de
-              campaña.
-            </p>
-          </div>
+      <ArticleUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
+      <Panel className="articulos-grid-card grid min-w-0 gap-3" data-testid="articulos-grid-card">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-black text-ink">Artículos</h2>
           <Button
             type="button"
             className="articulos-upload-primary"
-            data-testid="articulos-upload-markdown"
+            data-testid="articulos-create-new"
             onClick={() => setUploadOpen(true)}
           >
-            Subir Markdown
+            Crear nuevo
           </Button>
         </div>
-      </Panel>
 
-      <div className="articulos-summary operational-metric-grid grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="articulos-operational-summary">
-        <div className="rounded-control border border-border bg-surface px-3 py-2">
-          <span className="block text-[0.68rem] font-black uppercase text-muted">Total</span>
-          <strong className="text-xl font-black">{articleSummary.total}</strong>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(12rem,1.5fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_auto] md:items-end" data-testid="articulos-filters">
+          <label className="grid gap-1">
+            <span className="meta">Buscar</span>
+            <input type="search" data-testid="articulos-filter-title" placeholder="Título o ID técnico" value={filters.titleQuery} onChange={(e) => setFilters((f) => ({ ...f, titleQuery: e.target.value }))} />
+          </label>
+          <label className="grid gap-1">
+            <span className="meta">Estado</span>
+            <select data-testid="articulos-filter-status" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as ArticleFilterState["status"] }))}>
+              <option value="all">Todos</option><option value="blog_live">Publicada en blog</option><option value="linkedin_live">Publicada en LinkedIn</option><option value="scheduled">Programada</option><option value="waiting">En espera de envío</option><option value="failed">Fallida</option><option value="blocked">Bloqueada</option><option value="attention">Requiere atención</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="meta">Canal</span>
+            <select data-testid="articulos-filter-channel" value={channelFilter} onChange={(e) => setChannelFilter(e.target.value as typeof channelFilter)}>
+              <option value="all">Todos</option><option value="blog">Blog</option><option value="linkedin">LinkedIn</option><option value="x">X</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="meta">Fecha desde</span>
+            <input type="date" data-testid="articulos-filter-date-from" onChange={(e) => setFilters((f) => ({ ...f, dateFromUtc: e.target.value ? `${e.target.value}T00:00:00Z` : null }))} />
+          </label>
+          <label className="grid gap-1">
+            <span className="meta">Fecha hasta</span>
+            <input type="date" data-testid="articulos-filter-date-to" onChange={(e) => setFilters((f) => ({ ...f, dateToUtc: e.target.value ? `${e.target.value}T23:59:59Z` : null }))} />
+          </label>
+          <Button type="button" variant="secondary" size="sm" data-testid="articulos-refresh" onClick={() => void refreshAll()}>Actualizar</Button>
         </div>
-        <div className={cn("rounded-control border px-3 py-2", articleSummary.attention > 0 ? "metric-warning border-warning/50 bg-warning-soft" : "border-border bg-surface")}>
-          <span className="block text-[0.68rem] font-black uppercase text-muted">Requieren atención</span>
-          <strong className="text-xl font-black">{articleSummary.attention}</strong>
-        </div>
-        <div className="rounded-control border border-border bg-surface px-3 py-2">
-          <span className="block text-[0.68rem] font-black uppercase text-muted">Programadas / espera</span>
-          <strong className="text-xl font-black">{articleSummary.scheduled}</strong>
-        </div>
-        <div className="rounded-control border border-success/50 bg-success-soft px-3 py-2">
-          <span className="block text-[0.68rem] font-black uppercase text-muted">LinkedIn live</span>
-          <strong className="text-xl font-black">{articleSummary.live}</strong>
-        </div>
-      </div>
 
-      <ArticleUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
-
-      <Panel className="articulos-filters grid grid-cols-1 gap-2 md:grid-cols-[minmax(12rem,1.4fr)_minmax(9rem,0.8fr)_minmax(8rem,0.7fr)_auto_minmax(8rem,0.7fr)_minmax(8rem,0.7fr)_auto] md:items-end" data-testid="articulos-filters">
-        <label className="articulos-filter-field grid gap-1">
-          <span className="meta">Buscar</span>
-          <input
-            type="search"
-            data-testid="articulos-filter-title"
-            placeholder="Título o ID técnico"
-            value={filters.titleQuery}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, titleQuery: e.target.value }))
-            }
+        <div className="ag-theme-quartz silverman-articles-grid" data-testid="articulos-grid">
+          <AgGridReact<ArticleRecord>
+            rowData={filtered}
+            columnDefs={[
+              { field: "title", headerName: "Artículo", flex: 2, minWidth: 220, sortable: true, filter: true },
+              { field: "blogStatusLabel", headerName: "Estado", flex: 1.2, minWidth: 170, sortable: true, filter: true },
+              { headerName: "Canal", valueGetter: ({ data }) => data ? articleChannel(data) : "—", flex: 0.8, minWidth: 120, sortable: true, filter: true },
+              { headerName: "Fecha", valueGetter: ({ data }) => data ? articleDate(data) : "", flex: 1, minWidth: 150, sort: "desc", sortable: true, filter: "agDateColumnFilter", valueFormatter: ({ value }) => value ? new Date(value).toLocaleDateString() : "—" },
+              { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => openCalendarSlot(article.nextScheduledAtUtc), onPreview: (article: ArticleRecord) => selectArticle(article.campaignId), onEdit: (article: ArticleRecord) => selectArticle(article.campaignId), onDelete: (article: ArticleRecord) => setStatusBanner({ kind: "warn", text: `Eliminar ${article.title} requiere confirmación del API.` }) } } },
+            ] as ColDef<ArticleRecord>[]}
+            defaultColDef={{ resizable: true, suppressHeaderMenuButton: true }}
+            pagination
+            paginationPageSize={10}
+            paginationPageSizeSelector={false}
+            rowSelection="single"
+            onRowClicked={(event) => event.data && selectArticle(event.data.campaignId)}
+            domLayout="autoHeight"
+            overlayNoRowsTemplate={articles.length === 0 ? "No hay artículos en el rango cargado" : "Ningún artículo coincide con los filtros"}
           />
-        </label>
-        <label className="articulos-filter-field grid gap-1">
-          <span className="meta">Estado</span>
-          <select
-            data-testid="articulos-filter-status"
-            value={filters.status}
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                status: e.target.value as ArticleFilterState["status"],
-              }))
-            }
-          >
-            <option value="all">Todos</option>
-            <option value="blog_live">Publicada en blog</option>
-            <option value="linkedin_live">Publicada en LinkedIn</option>
-            <option value="scheduled">Programada</option>
-            <option value="waiting">En espera de envío</option>
-            <option value="failed">Fallida</option>
-            <option value="blocked">Bloqueada</option>
-            <option value="attention">Requiere atención</option>
-          </select>
-        </label>
-        <label className="articulos-filter-field grid gap-1">
-          <span className="meta">Origen</span>
-          <select
-            data-testid="articulos-filter-origin"
-            value={filters.origin}
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                origin: e.target.value as ArticleFilterState["origin"],
-              }))
-            }
-          >
-            <option value="all">Todos</option>
-            <option value="flow_a">Flow A</option>
-            <option value="flow_b_origin">Flow B-origin</option>
-            <option value="unknown">Desconocido</option>
-          </select>
-        </label>
-        <label className="articulos-filter-check flex min-h-touch items-center gap-2 text-sm font-bold text-muted">
-          <input
-            type="checkbox"
-            data-testid="articulos-filter-attention"
-            checked={filters.attentionRequiredOnly}
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                attentionRequiredOnly: e.target.checked,
-              }))
-            }
-          />
-          Solo atención requerida
-        </label>
-        <label className="articulos-filter-field grid gap-1">
-          <span className="meta">Desde (UTC)</span>
-          <input
-            type="date"
-            data-testid="articulos-filter-date-from"
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                dateFromUtc: e.target.value
-                  ? `${e.target.value}T00:00:00Z`
-                  : null,
-              }))
-            }
-          />
-        </label>
-        <label className="articulos-filter-field grid gap-1">
-          <span className="meta">Hasta (UTC)</span>
-          <input
-            type="date"
-            data-testid="articulos-filter-date-to"
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                dateToUtc: e.target.value
-                  ? `${e.target.value}T23:59:59Z`
-                  : null,
-              }))
-            }
-          />
-        </label>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          data-testid="articulos-refresh"
-          onClick={() => void refreshAll()}
-        >
-          Actualizar
-        </Button>
+        </div>
       </Panel>
 
       {articleNotFoundId ? (
-        <div
-          className="articulos-not-found rounded-panel border border-border bg-surface p-4 text-sm text-muted"
-          data-testid="articulos-not-found"
-          role="status"
-        >
-          No hay evidencia del {OPERATOR_ENTITY.article.toLowerCase()} con{" "}
-          {OPERATOR_ENTITY.technicalId} «{articleNotFoundId}» en el rango
-          cargado. No se inventa el registro.
+        <div className="articulos-not-found rounded-panel border border-border bg-surface p-4 text-sm text-muted" data-testid="articulos-not-found" role="status">
+          No hay evidencia del {OPERATOR_ENTITY.article.toLowerCase()} con {OPERATOR_ENTITY.technicalId} «{articleNotFoundId}» en el rango cargado.
         </div>
       ) : null}
-
-      <div className="articulos-layout grid min-w-0 gap-3 xl:grid-cols-[minmax(28rem,0.9fr)_minmax(0,1.6fr)]">
-        <div
-          className={
-            mobileShowDetail && selected
-              ? "articulos-list hidden xl:block"
-              : "articulos-list"
-          }
-          data-testid="articulos-list"
-        >
-          {filtered.length === 0 ? (
-            <div
-              className="articulos-empty rounded-panel border border-border bg-surface p-5"
-              data-testid="articulos-empty"
-            >
-              <p className="articulos-empty-title">
-                {articles.length === 0
-                  ? "No hay artículos en el rango cargado"
-                  : "Ningún artículo coincide con los filtros"}
-              </p>
-              <p className="meta">
-                {articles.length === 0
-                  ? "Revisa Inicio, Calendario o Actualizar. Esto no implica publicaciones en vivo."
-                  : "Ajusta búsqueda, estado, origen o ventana de fechas."}
-              </p>
-            </div>
-          ) : (
-            <ul className="articulos-card-list grid gap-1.5">
-              {filtered.map((rec) => (
-                <li key={rec.campaignId}>
-                  <button
-                    type="button"
-                    className={cn(
-                      "articulos-card grid w-full min-w-0 gap-2 rounded-control border bg-surface px-3 py-2 text-left transition hover:border-accent/60",
-                      selectedArticleId === rec.campaignId
-                        ? "selected border-accent/80 bg-accent/[0.08]"
-                        : "border-border",
-                    )}
-                    data-testid={`articulos-row-${rec.campaignId}`}
-                    data-attention={rec.attention}
-                    onClick={() => selectArticle(rec.campaignId)}
-                  >
-                    <div className="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-                      <strong className="articulos-card-title truncate text-base font-black text-ink">{rec.title}</strong>
-                      <span className="text-xs font-bold text-accent">Abrir</span>
-                    </div>
-                    <div className="articulos-card-badges flex flex-wrap gap-1.5">
-                      <StatusBadge tone={toneForArticle(rec)}>
-                        {rec.attentionLabel ?? rec.linkedInPackageScheduleLabel}
-                      </StatusBadge>
-                      <StatusBadge tone="neutral">{rec.originLabel}</StatusBadge>
-                    </div>
-                    <div className="articulos-card-statuses grid gap-1 text-sm sm:grid-cols-3">
-                      <span
-                        className="articulos-status-blog"
-                        data-testid={`articulos-blog-status-${rec.campaignId}`}
-                      >
-                        Blog: {rec.blogStatusLabel}
-                      </span>
-                      <span
-                        className="articulos-status-li"
-                        data-testid={`articulos-li-status-${rec.campaignId}`}
-                      >
-                        LinkedIn: {rec.linkedInPackageScheduleLabel}
-                      </span>
-                      <span
-                        className="articulos-status-li"
-                        data-testid={`articulos-x-status-${rec.campaignId}`}
-                      >
-                        X: {rec.xScheduleLabel}
-                      </span>
-                    </div>
-                    <div className="articulos-card-meta meta flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                      <span>
-                        {rec.linkedInPublicationCount}{" "}
-                        {OPERATOR_ENTITY.linkedInPublication.toLowerCase()}
-                        {rec.linkedInPublicationCount === 1 ? "" : "es"}
-                      </span>
-                      <span>
-                        {rec.xPublicationCount}{" "}
-                        {OPERATOR_ENTITY.xPublication.toLowerCase()}
-                        {rec.xPublicationCount === 1 ? "" : "es"}
-                      </span>
-                      {rec.nextScheduledAtUtc ? (
-                        <span>
-                          Próx.:{" "}
-                          {new Date(rec.nextScheduledAtUtc).toLocaleString()}
-                        </span>
-                      ) : null}
-                      {rec.attentionLabel ? (
-                        <span
-                          className="articulos-attention"
-                          data-testid={`articulos-attention-${rec.campaignId}`}
-                        >
-                          {rec.attentionLabel}
-                        </span>
-                      ) : null}
-                    </div>
-                    <details className="articulos-card-id meta text-xs">
-                      <summary className="cursor-pointer font-bold text-muted">ID técnico</summary>
-                      <span className="break-all">{rec.campaignId}</span>
-                    </details>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
 
         <Panel className={detailClass} data-testid="articulos-detail">
           {selected ? (
@@ -500,7 +366,6 @@ export function ArticulosWorkArea() {
             </div>
           )}
         </Panel>
-      </div>
     </section>
   );
 }

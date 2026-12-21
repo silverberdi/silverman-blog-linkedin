@@ -82,6 +82,39 @@
   box-shadow: none;
 }
 
+/* Article administration grid — AG Grid adapted to the console surface. */
+.silverman-articles-grid {
+  width: 100%;
+  min-height: 20rem;
+  --ag-background-color: var(--surface);
+  --ag-foreground-color: var(--ink);
+  --ag-border-color: var(--line);
+  --ag-header-background-color: var(--surface-raised);
+  --ag-header-foreground-color: var(--muted);
+  --ag-row-hover-color: rgba(102, 217, 199, 0.08);
+  --ag-selected-row-background-color: rgba(102, 217, 199, 0.12);
+  --ag-odd-row-background-color: rgba(255, 255, 255, 0.015);
+  --ag-font-family: inherit;
+  --ag-font-size: 0.84rem;
+  --ag-wrapper-border-radius: 10px;
+}
+
+.silverman-articles-grid .ag-root-wrapper {
+  border-color: var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.silverman-articles-grid .ag-header-cell-label {
+  font-weight: 850;
+  letter-spacing: 0.02em;
+}
+
+.silverman-articles-grid .ag-cell {
+  display: flex;
+  align-items: center;
+}
+
 /* 2026-08-13 control-center correction: top navigation, lean calendar chrome,
    and dashboard-first Inicio. These overrides intentionally supersede the
    previous compact rail experiment. */
