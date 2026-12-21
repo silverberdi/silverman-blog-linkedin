@@ -26,7 +26,7 @@
 
 - [x] 4.1 Run focused worker tests and frontend Vitest tests for this capability; verify all new tests pass.
 - [x] 4.2 Run the frontend production build and OpenSpec strict validation; verify both commands succeed.
-- [ ] 4.3 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` only for behavior demonstrated by tests and walkthrough; verify no unproven acceptance claim is marked complete.
+- [x] 4.3 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` only for behavior demonstrated by tests and walkthrough; verify no unproven acceptance claim is marked complete.
 - [x] 4.4 Push the implementation to `main` for GitHub Actions deployment and perform a production walkthrough of preview, edit, delete, scheduling, statuses, Flow column, and X gray state; verify the live asset and worker responses.
 
 ## Workflow follow-up
