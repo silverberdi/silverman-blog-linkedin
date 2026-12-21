@@ -11,7 +11,7 @@ import { ArticulosWorkArea } from "./ArticulosWorkArea";
 import { BacklogWorkArea } from "./BacklogWorkArea";
 import { DraftsIaWorkArea } from "./DraftsIaWorkArea";
 import { InicioActionInbox } from "./InicioActionInbox";
-import { PrimaryNav } from "./PrimaryNav";
+import { PrimaryNav, TopLevelNav, type TopLevelArea } from "./PrimaryNav";
 import { SistemaWorkArea } from "./SistemaWorkArea";
 import { ToastHost } from "./ToastHost";
 import { ViewSwitcher } from "./ViewSwitcher";
@@ -58,6 +58,7 @@ export function AppShell({
   } = useSupervisionStore();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [topLevelArea, setTopLevelArea] = useState<TopLevelArea>("inicio");
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
 
   const activeFilterCount = countActiveFilters(filters);
@@ -96,6 +97,12 @@ export function AppShell({
     setActiveWorkArea(area);
   }
 
+  function selectTopLevelArea(area: TopLevelArea) {
+    setTopLevelArea(area);
+  }
+
+  const showingLegacyMenu = topLevelArea === "menu-antiguo";
+
   return (
     <main
       className="min-h-screen bg-canvas px-2.5 pb-12 pt-2 text-ink sm:px-4 lg:px-5"
@@ -128,10 +135,7 @@ export function AppShell({
               </div>
             </div>
 
-            <PrimaryNav
-              activeWorkArea={activeWorkArea}
-              onSelect={selectWorkArea}
-            />
+            <TopLevelNav activeArea={topLevelArea} onSelect={selectTopLevelArea} />
 
             <section
               className="flex items-center justify-end"
@@ -211,7 +215,7 @@ export function AppShell({
             </p>
           )}
 
-          {showCalendarChrome ? (
+          {showingLegacyMenu && showCalendarChrome ? (
             <div
               className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-panel border border-border bg-surface p-2 max-md:grid-cols-2"
               data-testid="calendar-local-toolbar"
@@ -266,7 +270,7 @@ export function AppShell({
             </div>
           ) : null}
 
-          {showCalendarChrome ? (
+          {showingLegacyMenu && showCalendarChrome ? (
             <section
               className="affordance-group affordance-content"
               data-testid="affordance-content"
@@ -280,13 +284,30 @@ export function AppShell({
             </section>
           ) : null}
 
-          {activeWorkArea === "inicio" ? (
-            <InicioActionInbox onSelectWorkArea={selectWorkArea} />
-          ) : null}
-          {activeWorkArea === "articulos" ? <ArticulosWorkArea /> : null}
-          {activeWorkArea === "sistema" ? <SistemaWorkArea /> : null}
-          {activeWorkArea === "drafts-ia" ? <DraftsIaWorkArea /> : null}
-          {activeWorkArea === "backlog" ? <BacklogWorkArea /> : null}
+          {showingLegacyMenu ? (
+            <>
+              <section
+                className="rounded-panel border border-border bg-surface px-3 py-2"
+                data-testid="legacy-menu-panel"
+                aria-label="Menú antiguo"
+              >
+                <PrimaryNav activeWorkArea={activeWorkArea} onSelect={selectWorkArea} />
+              </section>
+              {activeWorkArea === "inicio" ? (
+                <InicioActionInbox onSelectWorkArea={selectWorkArea} />
+              ) : null}
+              {activeWorkArea === "articulos" ? <ArticulosWorkArea /> : null}
+              {activeWorkArea === "sistema" ? <SistemaWorkArea /> : null}
+              {activeWorkArea === "drafts-ia" ? <DraftsIaWorkArea /> : null}
+              {activeWorkArea === "backlog" ? <BacklogWorkArea /> : null}
+            </>
+          ) : (
+            <section
+              className="min-h-[calc(100vh-12rem)] rounded-panel border border-border bg-surface"
+              data-testid={`blank-work-area-${topLevelArea}`}
+              aria-label={topLevelArea}
+            />
+          )}
 
         </div>
       </div>
