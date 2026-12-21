@@ -189,6 +189,7 @@
   min-width: 2rem !important;
   height: 2rem !important;
   min-height: 2rem !important;
+  flex: 0 0 2rem !important;
   color: var(--accent) !important;
   background: transparent !important;
   border-color: transparent !important;
@@ -197,6 +198,8 @@
 .silverman-articles-grid .ag-cell:last-child svg {
   width: 1.1rem !important;
   height: 1.1rem !important;
+  flex: 0 0 1.1rem !important;
+  min-width: 1.1rem !important;
   stroke-width: 2.25 !important;
 }
 
