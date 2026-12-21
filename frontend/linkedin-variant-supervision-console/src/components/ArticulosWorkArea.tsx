@@ -328,6 +328,21 @@ export function ArticulosWorkArea() {
     setImmediateAction({ article, channel });
   }
 
+  async function openSchedule(article: ArticleRecord) {
+    try {
+      const response = await client.getFlowACampaignIndex();
+      setOperationalCampaigns(response.campaigns ?? []);
+      const campaign = response.campaigns?.find((item) => item.campaign_id === article.campaignId);
+      setScheduleModal({
+        ...article,
+        linkedinPackageReady:
+          campaign?.linkedin_package_ready ?? article.linkedinPackageReady,
+      });
+    } catch {
+      setScheduleModal(article);
+    }
+  }
+
   const filtered = useMemo(
     () =>
       filterArticleRecords(articles, filters)
@@ -365,7 +380,7 @@ export function ArticulosWorkArea() {
               { field: "title", headerName: "Artículo", flex: 2, minWidth: 220, sortable: true, filter: true },
               { headerName: "Estado", width: 150, sortable: false, filter: false, cellRenderer: ChannelStatusCell, cellRendererParams: { context: { onChannelAction: openImmediateAction } } },
               { headerName: "Flujo", valueGetter: ({ data }) => data?.originLabel ?? "Desconocido", width: 110, sortable: true, filter: "agSetColumnFilter" },
-              { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => setScheduleModal(article), onPreview: (article: ArticleRecord) => setContentModal({ mode: "preview", campaignId: article.campaignId }), onEdit: (article: ArticleRecord) => setContentModal({ mode: "edit", campaignId: article.campaignId }), onDelete: async (article: ArticleRecord) => { if (!window.confirm(`¿Eliminar ${article.title}?`)) return; try { await client.deleteArticle(article.campaignId, { confirmation: true, idempotency_key: crypto.randomUUID() }); setStatusBanner({ kind: "info", text: "Artículo eliminado." }); void refreshAll(); } catch { setStatusBanner({ kind: "error", text: "No se pudo eliminar el artículo." }); } } } } },
+              { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => { void openSchedule(article); }, onPreview: (article: ArticleRecord) => setContentModal({ mode: "preview", campaignId: article.campaignId }), onEdit: (article: ArticleRecord) => setContentModal({ mode: "edit", campaignId: article.campaignId }), onDelete: async (article: ArticleRecord) => { if (!window.confirm(`¿Eliminar ${article.title}?`)) return; try { await client.deleteArticle(article.campaignId, { confirmation: true, idempotency_key: crypto.randomUUID() }); setStatusBanner({ kind: "info", text: "Artículo eliminado." }); void refreshAll(); } catch { setStatusBanner({ kind: "error", text: "No se pudo eliminar el artículo." }); } } } } },
             ] as ColDef<ArticleRecord>[]}
             defaultColDef={{ resizable: true, suppressHeaderMenuButton: false, menuTabs: ["filterMenuTab"] }}
             pagination

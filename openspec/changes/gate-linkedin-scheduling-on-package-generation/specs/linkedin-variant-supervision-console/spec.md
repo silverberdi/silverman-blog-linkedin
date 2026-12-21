@@ -40,3 +40,8 @@ The console and worker MUST require a persisted LinkedIn package with at least o
 
 - **WHEN** a campaign already has persisted LinkedIn package variant IDs but no LinkedIn schedule item
 - **THEN** the scheduling modal shows the LinkedIn date/time control instead of asking to generate the package again
+
+#### Scenario: Scheduling refreshes package evidence
+
+- **WHEN** the operator opens the calendar from an already-open article list
+- **THEN** the console refreshes campaign package evidence before deciding which LinkedIn controls to show
