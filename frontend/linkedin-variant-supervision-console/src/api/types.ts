@@ -12,6 +12,7 @@ export const CANCEL_PATH = "/cancel-linkedin-publication";
 export const REOPEN_PATH = "/reopen-linkedin-variant";
 export const PUBLISH_DUE_PATH = "/publish-linkedin-due-variants";
 export const PUBLISH_BLOG_POST_PATH = "/publish-blog-post";
+export const GENERATE_LINKEDIN_PACKAGE_PATH = "/generate-linkedin-package";
 export const QUEUE_LINKEDIN_PUBLICATION_PATH = "/queue-linkedin-publication";
 export const UPDATE_CALENDAR_SCHEDULE_PATH =
   "/editorial-calendar/update-item-schedule";
@@ -93,6 +94,15 @@ export interface ArticleScheduleResponse {
   campaign_id: string;
   blog_at_utc: string;
   linkedin_at_utc: string | null;
+}
+
+export interface GenerateLinkedInPackageResponse {
+  status: string;
+  campaign_id?: string | null;
+  state?: string | null;
+  variants?: unknown[];
+  errors?: string[];
+  warnings?: string[];
 }
 export const DEEPSEEK_SUGGESTION_PREVIEW_PATH = "/authority-manager/ai/suggestion-preview";
 

@@ -269,7 +269,7 @@ export function ArticulosWorkArea() {
     >
       <CreateArticleModal open={uploadOpen} onClose={() => { setUploadOpen(false); void refreshAll(); }} />
       <ArticleContentModal open={contentModal !== null} mode={contentModal?.mode ?? "preview"} campaignId={contentModal?.campaignId ?? null} client={client} onClose={() => setContentModal(null)} onSaved={() => { setContentModal(null); void refreshAll(); }} />
-      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal?.campaignId ?? null} blogPublished={scheduleModal?.channelStatus?.blog === "completed"} xEnabled={false} client={client} onClose={() => setScheduleModal(null)} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
+      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal?.campaignId ?? null} blogPublished={scheduleModal?.channelStatus?.blog === "completed"} linkedinPackageReady={Boolean(scheduleModal?.publications?.length)} xEnabled={false} client={client} onClose={() => setScheduleModal(null)} onGenerated={() => { void refreshAll(); }} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
       <Panel className="articulos-grid-card grid min-w-0 gap-3" data-testid="articulos-grid-card">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-black text-ink">Artículos</h2>

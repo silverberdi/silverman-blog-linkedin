@@ -34,6 +34,8 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
     "Variant is not in En espera de envío (queued). For Scheduled items use publish now (auto-queue path), or queue first — not Publicada en LinkedIn.",
   linkedin_publish_variant_not_due:
     "Variant is not due yet (safety delay / publish_after). Use publish now only when you intend to bypass timing gates — not Publicada en LinkedIn.",
+  linkedin_package_required:
+    "Genera primero el paquete de LinkedIn antes de programar su publicación.",
   linkedin_publish_auto_queue_skipped_supervision:
     "Skipped: deferred or supervision exclusion still applies. Publish now does not bypass a deferred future schedule — wait until due or change the schedule.",
   linkedin_publish_auto_queue_skipped_sequence:
