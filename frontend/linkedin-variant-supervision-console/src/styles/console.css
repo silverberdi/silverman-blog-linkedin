@@ -85,6 +85,8 @@
 .inicio-calendar-card .silverman-fullcalendar {
   display: block;
   width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
 }
 
 .inicio-calendar-card .silverman-fullcalendar-shell {
@@ -96,6 +98,26 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.inicio-calendar-card .inicio-calendar-status {
+  margin: 0;
+  padding: 0.55rem 0.35rem 0.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.inicio-calendar-card .inicio-calendar-status .empty-state-title {
+  display: inline;
+  margin: 0 0.8rem 0 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.inicio-calendar-card .inicio-calendar-status .meta {
+  display: inline;
+  margin: 0;
 }
 
 /* Article administration grid — AG Grid adapted to the console surface. */
@@ -163,9 +185,19 @@
 }
 
 .silverman-articles-grid .ag-cell:last-child button {
+  width: 2rem !important;
+  min-width: 2rem !important;
+  height: 2rem !important;
+  min-height: 2rem !important;
   color: var(--accent) !important;
   background: transparent !important;
   border-color: transparent !important;
+}
+
+.silverman-articles-grid .ag-cell:last-child svg {
+  width: 1.1rem !important;
+  height: 1.1rem !important;
+  stroke-width: 2.25 !important;
 }
 
 .silverman-articles-grid .ag-cell:last-child button:hover {

@@ -44,6 +44,7 @@ import {
   X_PUBLICATION_CONTROL_PATH,
   DERIVATIVE_QUEUE_PATH,
   FLOW_A_OPERATIONAL_STATUS_PATH,
+  FLOW_A_CAMPAIGN_INDEX_PATH,
   DEEPSEEK_SUGGESTION_PREVIEW_PATH,
   type CalendarGapsResponse,
   type CancelXPostRequest,
@@ -102,6 +103,7 @@ import {
   type DerivativeQueueDetailResponse,
   type DerivativeQueueActionResponse,
   type FlowAOperationalStatusResponse,
+  type FlowACampaignIndexResponse,
   type DeepSeekSuggestionPreviewRequest,
   type DeepSeekSuggestionPreviewResponse,
 } from "./types";
@@ -205,6 +207,14 @@ export class SupervisionApiClient {
     const headers = await this.prepareHeaders("load");
     return this.requestJson<FlowAOperationalStatusResponse>(
       FLOW_A_OPERATIONAL_STATUS_PATH,
+      { method: "GET", headers: { Accept: "application/json", ...headers } },
+    );
+  }
+
+  async getFlowACampaignIndex(): Promise<FlowACampaignIndexResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<FlowACampaignIndexResponse>(
+      FLOW_A_CAMPAIGN_INDEX_PATH,
       { method: "GET", headers: { Accept: "application/json", ...headers } },
     );
   }

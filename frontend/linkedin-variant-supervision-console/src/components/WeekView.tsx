@@ -136,7 +136,7 @@ export function WeekView() {
 
       {false && filteredScheduleItems.length === 0 && (
         <div
-          className="calendar-empty-state calendar-empty-cue p-2"
+          className="inicio-calendar-status"
           data-testid="week-empty-state"
           role="status"
         >

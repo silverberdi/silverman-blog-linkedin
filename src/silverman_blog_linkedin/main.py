@@ -180,6 +180,7 @@ from silverman_blog_linkedin.flow_a_operational_alerts import (
     report_orchestration_failure,
 )
 from silverman_blog_linkedin.flow_a_operational_status import (
+    get_flow_a_campaign_index,
     get_flow_a_operational_status,
 )
 from silverman_blog_linkedin.flow_a_schedule_visibility import (
@@ -3648,6 +3649,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             len(result.data_issues),
         )
         return result.to_dict()
+
+    @app.get("/flow-a/campaign-index")
+    def flow_a_campaign_index(_auth: None = Depends(require_api_key)) -> dict:
+        return get_flow_a_campaign_index(settings.base_path)
 
     @app.get("/flow-a/linkedin-variants/pending-supervision")
     def flow_a_linkedin_variants_pending_supervision(

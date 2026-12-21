@@ -134,12 +134,11 @@ export function ArticulosWorkArea() {
     canMutate,
   } = useSupervisionStore();
 
-  const [filters, setFilters] = useState<ArticleFilterState>(DEFAULT_ARTICLE_FILTERS);
-  const [channelFilter, setChannelFilter] = useState<"all" | "blog" | "linkedin" | "x">("all");
+  const [filters] = useState<ArticleFilterState>(DEFAULT_ARTICLE_FILTERS);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [derivativeQueue, setDerivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
+  const [derivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
   const [operationalCampaigns, setOperationalCampaigns] = useState<Array<{
     campaign_id: string;
     state: string;
@@ -149,37 +148,14 @@ export function ArticulosWorkArea() {
     recovery_classification?: string;
   }>>([]);
 
-  useEffect(() => {
-    if (sessionState !== "authenticated") {
-      return;
-    }
-    void refreshAll({ quiet: true, preserveActionBanner: true });
-  }, [sessionState, refreshAll]);
-
   const { client } = useSupervisionStore();
-  useEffect(() => {
-    if (sessionState !== "authenticated") {
-      setDerivativeQueue([]);
-      return;
-    }
-    let cancelled = false;
-    void client.getDerivativeQueue().then((response) => {
-      if (!cancelled) setDerivativeQueue(response.items ?? []);
-    }).catch(() => {
-      if (!cancelled) setDerivativeQueue([]);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [client, sessionState]);
-
   useEffect(() => {
     if (sessionState !== "authenticated") {
       setOperationalCampaigns([]);
       return;
     }
     let cancelled = false;
-    void client.getFlowAOperationalStatus().then((response) => {
+    void client.getFlowACampaignIndex().then((response) => {
       if (!cancelled) setOperationalCampaigns(response.campaigns ?? []);
     }).catch(() => {
       if (!cancelled) setOperationalCampaigns([]);
@@ -237,14 +213,8 @@ export function ArticulosWorkArea() {
   const filtered = useMemo(
     () =>
       filterArticleRecords(articles, filters)
-        .filter((article) => {
-          if (channelFilter === "all") return true;
-          if (channelFilter === "linkedin") return article.linkedInPublicationCount > 0;
-          if (channelFilter === "x") return article.xPublicationCount > 0;
-          return article.blogStatusLabel !== "Sin evidencia de blog en el rango cargado";
-        })
         .sort((a, b) => Date.parse(articleDate(b)) - Date.parse(articleDate(a))),
-    [articles, filters, channelFilter],
+    [articles, filters],
   );
 
   const selected: ArticleRecord | null = useMemo(() => {
@@ -345,36 +315,17 @@ export function ArticulosWorkArea() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)] md:items-end" data-testid="articulos-filters">
-          <label className="grid gap-1">
-            <span className="meta">Estado</span>
-            <select data-testid="articulos-filter-status" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as ArticleFilterState["status"] }))}>
-              <option value="all">Todos</option><option value="blog_live">Publicada en blog</option><option value="linkedin_live">Publicada en LinkedIn</option><option value="scheduled">Programada</option><option value="waiting">En espera de envío</option><option value="failed">Fallida</option><option value="blocked">Bloqueada</option><option value="attention">Requiere atención</option>
-            </select>
-          </label>
-          <label className="grid gap-1">
-            <span className="meta">Canal</span>
-            <select data-testid="articulos-filter-channel" value={channelFilter} onChange={(e) => setChannelFilter(e.target.value as typeof channelFilter)}>
-              <option value="all">Todos</option><option value="blog">Blog</option><option value="linkedin">LinkedIn</option><option value="x">X</option>
-            </select>
-          </label>
-          <label className="grid gap-1">
-            <span className="meta">Fecha</span>
-            <input type="date" data-testid="articulos-filter-date-from" onChange={(e) => setFilters((f) => ({ ...f, dateFromUtc: e.target.value ? `${e.target.value}T00:00:00Z` : null }))} />
-          </label>
-        </div>
-
         <div className="ag-theme-quartz silverman-articles-grid" data-testid="articulos-grid">
           <AgGridReact<ArticleRecord>
             rowData={filtered}
             columnDefs={[
               { field: "title", headerName: "Artículo", flex: 2, minWidth: 220, sortable: true, filter: true },
-              { field: "blogStatusLabel", headerName: "Estado", flex: 1.2, minWidth: 170, sortable: true, filter: true },
-              { headerName: "Canal", valueGetter: ({ data }) => data ? articleChannel(data) : "—", flex: 0.8, minWidth: 120, sortable: true, filter: true },
+              { field: "blogStatusLabel", headerName: "Estado", flex: 1.2, minWidth: 170, sortable: true, filter: "agSetColumnFilter" },
+              { headerName: "Canal", valueGetter: ({ data }) => data ? articleChannel(data) : "—", flex: 0.8, minWidth: 120, sortable: true, filter: "agSetColumnFilter" },
               { headerName: "Fecha", valueGetter: ({ data }) => data ? articleDate(data) : "", flex: 1, minWidth: 150, sort: "desc", sortable: true, filter: "agDateColumnFilter", valueFormatter: ({ value }) => value ? new Date(value).toLocaleDateString() : "—" },
               { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => openCalendarSlot(article.nextScheduledAtUtc), onPreview: (article: ArticleRecord) => selectArticle(article.campaignId), onEdit: (article: ArticleRecord) => selectArticle(article.campaignId), onDelete: (article: ArticleRecord) => setStatusBanner({ kind: "warn", text: `Eliminar ${article.title} requiere confirmación del API.` }) } } },
             ] as ColDef<ArticleRecord>[]}
-            defaultColDef={{ resizable: true, suppressHeaderMenuButton: true }}
+            defaultColDef={{ resizable: true, suppressHeaderMenuButton: false, menuTabs: ["filterMenuTab"] }}
             pagination
             paginationPageSize={10}
             paginationPageSizeSelector={false}

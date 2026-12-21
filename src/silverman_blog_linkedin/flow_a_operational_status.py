@@ -1531,3 +1531,37 @@ def get_flow_a_operational_status(
         data_issues=issues,
         read_only=True,
     )
+
+
+def get_flow_a_campaign_index(base_path: Path) -> dict[str, Any]:
+    """Return the lightweight campaign index used by article administration.
+
+    This intentionally avoids scanning executions, calendar files, and dependency
+    evidence. The article table needs campaign identity and recency, not the full
+    operational dashboard projection.
+    """
+    directory = base_path / "metadata" / "campaigns"
+    campaigns: list[dict[str, Any]] = []
+    if not directory.is_dir():
+        return {"status": "ok", "campaigns": campaigns}
+    for path in sorted(directory.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(document, dict):
+            continue
+        campaign_id = document.get("campaign_id")
+        if not isinstance(campaign_id, str) or not campaign_id.strip():
+            continue
+        campaigns.append(
+            {
+                "campaign_id": campaign_id,
+                "state": document.get("state", "unknown"),
+                "updated_at": document.get("updated_at") or document.get("created_at"),
+                "location": document.get("source_file_status", {}).get("location", "unknown")
+                if isinstance(document.get("source_file_status"), dict)
+                else "unknown",
+            }
+        )
+    return {"status": "ok", "campaigns": campaigns}

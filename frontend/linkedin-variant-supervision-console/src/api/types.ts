@@ -20,6 +20,7 @@ export const PENDING_APPROVAL_DRAFTS_PATH = "/flow-b/pending-approval-drafts";
 export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
 export const DERIVATIVE_QUEUE_PATH = "/flow-a/derivative-queue";
 export const FLOW_A_OPERATIONAL_STATUS_PATH = "/flow-a/operational-status";
+export const FLOW_A_CAMPAIGN_INDEX_PATH = "/flow-a/campaign-index";
 
 export interface FlowAOperationalStatusResponse {
   campaigns: Array<{
@@ -35,6 +36,15 @@ export interface FlowAOperationalStatusResponse {
       latest_published_at?: string | null;
       earliest_pending_scheduled_at_utc?: string | null;
     };
+  }>;
+}
+
+export interface FlowACampaignIndexResponse {
+  campaigns: Array<{
+    campaign_id: string;
+    state: string;
+    updated_at?: string | null;
+    location?: string;
   }>;
 }
 export const DEEPSEEK_SUGGESTION_PREVIEW_PATH = "/authority-manager/ai/suggestion-preview";
