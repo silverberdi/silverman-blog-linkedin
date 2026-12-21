@@ -59,8 +59,8 @@ function statusClass(status: string | undefined): string {
 function ChannelStatusCell({ data, context }: ICellRendererParams<ArticleRecord> & { context?: { onChannelAction?: (article: ArticleRecord, channel: "blog" | "linkedin" | "x") => void } }) {
   if (!data) return null;
   const statuses = data.channelStatus ?? { blog: "pending", linkedin: "pending", x: "not_operational" };
-  return <div className="flex h-full items-center gap-1.5" aria-label="Estado de canales">
-    {([['Blog', statuses.blog, BookOpen, 'blog'], ['LinkedIn', statuses.linkedin, Linkedin, 'linkedin'], ['X', statuses.x, X, 'x']] as const).map(([label, value, Icon, channel]) => <button key={label} type="button" className={cn("inline-flex size-7 items-center justify-center rounded-full text-[0.65rem] font-black", statusClass(value))} title={`${label}: ${value === "completed" ? "realizado" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente"}`} aria-label={`${label}: ${value}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><Icon className="size-3.5" aria-hidden="true" /></button>)}
+  return <div className="flex h-full items-center gap-2" aria-label="Estado de canales">
+    {([['Blog', statuses.blog, BookOpen, 'blog'], ['LinkedIn', statuses.linkedin, Linkedin, 'linkedin'], ['X', statuses.x, X, 'x']] as const).map(([label, value, Icon, channel]) => <button key={label} type="button" className={cn("inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${value === "completed" ? "realizado" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente"}`} aria-label={`${label}: ${value}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><Icon className="size-5" aria-hidden="true" /></button>)}
   </div>;
 }
 
@@ -172,7 +172,7 @@ export function ArticulosWorkArea() {
           campaignId: campaign.campaign_id,
           title: slugDerivedTitle(campaign.campaign_id),
           origin: "flow_a",
-          originLabel: "Flow A",
+          originLabel: "Human",
           blogStatusLabel: campaign.state === "blog_published" ? "Publicada en blog" : stateLabel,
           linkedInPackageScheduleLabel: "Sin paquete/calendario LinkedIn evidenciado",
           linkedInPublicationCount: 0,

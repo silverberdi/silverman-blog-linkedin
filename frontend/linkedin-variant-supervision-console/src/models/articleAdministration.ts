@@ -111,8 +111,8 @@ export const DEFAULT_ARTICLE_FILTERS: ArticleFilterState = {
 };
 
 export const ARTICLE_ORIGIN_LABEL: Record<ArticleOrigin, string> = {
-  flow_a: "Flow A",
-  flow_b_origin: "Flow B-origin",
+  flow_a: "Human",
+  flow_b_origin: "IA",
   unknown: "Origen desconocido",
 };
 

@@ -39,6 +39,8 @@
 .inicio-calendar-card .calendario-planning-layout {
   display: block;
   width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
 }
 
 .inicio-calendar-card [data-testid="calendar-local-toolbar"] {
@@ -61,6 +63,7 @@
 .inicio-calendar-card .month-calendar > .silverman-fullcalendar {
   order: 1;
   width: 100%;
+  margin-inline: auto;
 }
 
 .inicio-calendar-card .week-view > .calendar-empty-cue,

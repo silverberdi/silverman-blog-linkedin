@@ -330,7 +330,7 @@ export function SupervisionStoreProvider({
   const [selectedRecoveryCampaignId, setSelectedRecoveryCampaignId] = useState<
     string | null
   >(null);
-  const [activeView, setActiveViewState] = useState<ConsoleView>("week");
+  const [activeView, setActiveViewState] = useState<ConsoleView>("month");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [monthCursor, setMonthCursor] = useState<MonthCursor>(currentLocalMonth);
   const [weekCursor, setWeekCursor] = useState<WeekCursor>(currentLocalWeek);
