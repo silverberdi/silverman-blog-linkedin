@@ -17,6 +17,7 @@ import {
   buildArticleRecords,
   DEFAULT_ARTICLE_FILTERS,
   filterArticleRecords,
+  slugDerivedTitle,
   type ArticleFilterState,
   type ArticleRecord,
 } from "../models/articleAdministration";
@@ -139,6 +140,14 @@ export function ArticulosWorkArea() {
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [derivativeQueue, setDerivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
+  const [operationalCampaigns, setOperationalCampaigns] = useState<Array<{
+    campaign_id: string;
+    state: string;
+    updated_at?: string | null;
+    failed?: boolean;
+    blocked?: boolean;
+    recovery_classification?: string;
+  }>>([]);
 
   useEffect(() => {
     if (sessionState !== "authenticated") {
@@ -164,16 +173,66 @@ export function ArticulosWorkArea() {
     };
   }, [client, sessionState]);
 
+  useEffect(() => {
+    if (sessionState !== "authenticated") {
+      setOperationalCampaigns([]);
+      return;
+    }
+    let cancelled = false;
+    void client.getFlowAOperationalStatus().then((response) => {
+      if (!cancelled) setOperationalCampaigns(response.campaigns ?? []);
+    }).catch(() => {
+      if (!cancelled) setOperationalCampaigns([]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, sessionState]);
+
   const articles = useMemo(() => {
     const issues = [
       ...(scheduleSnapshot?.issues ?? []),
       ...(snapshot?.issues ?? []),
     ];
-    return buildArticleRecords({
+    const scheduleRecords = buildArticleRecords({
       scheduleItems: scheduleSnapshot?.items ?? [],
       issues,
     });
-  }, [scheduleSnapshot, snapshot]);
+    const known = new Set(scheduleRecords.map((article) => article.campaignId));
+    const campaignRecords: ArticleRecord[] = operationalCampaigns
+      .filter((campaign) => !known.has(campaign.campaign_id))
+      .map((campaign) => {
+        const needsAttention = Boolean(campaign.failed || campaign.blocked || campaign.recovery_classification);
+        const stateLabel = campaign.state.replaceAll("_", " ");
+        return {
+          campaignId: campaign.campaign_id,
+          title: slugDerivedTitle(campaign.campaign_id),
+          origin: "flow_a",
+          originLabel: "Flow A",
+          blogStatusLabel: campaign.state === "blog_published" ? "Publicada en blog" : stateLabel,
+          linkedInPackageScheduleLabel: "Sin paquete/calendario LinkedIn evidenciado",
+          linkedInPublicationCount: 0,
+          xScheduleLabel: "Sin publicaciones X evidenciadas",
+          xPublicationCount: 0,
+          nextScheduledAtUtc: null,
+          attention: needsAttention ? "needs_attention" : "none",
+          attentionLabel: needsAttention ? "Requiere atención" : null,
+          requiresAttention: needsAttention,
+          pipeline: [],
+          publications: [],
+          xPublications: [],
+          diagnostics: {
+            technicalId: campaign.campaign_id,
+            flowState: campaign.state,
+            sourcePaths: [],
+            technicalEvidence: [`campaign:${campaign.campaign_id}:${campaign.state}`],
+            rawReasonCodes: campaign.recovery_classification ? [campaign.recovery_classification] : [],
+          },
+          activityAtUtc: campaign.updated_at ?? null,
+        };
+      });
+    return [...scheduleRecords, ...campaignRecords];
+  }, [scheduleSnapshot, snapshot, operationalCampaigns]);
 
   const filtered = useMemo(
     () =>
@@ -286,11 +345,7 @@ export function ArticulosWorkArea() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(12rem,1.5fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_auto] md:items-end" data-testid="articulos-filters">
-          <label className="grid gap-1">
-            <span className="meta">Buscar</span>
-            <input type="search" data-testid="articulos-filter-title" placeholder="Título o ID técnico" value={filters.titleQuery} onChange={(e) => setFilters((f) => ({ ...f, titleQuery: e.target.value }))} />
-          </label>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)] md:items-end" data-testid="articulos-filters">
           <label className="grid gap-1">
             <span className="meta">Estado</span>
             <select data-testid="articulos-filter-status" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as ArticleFilterState["status"] }))}>
@@ -304,14 +359,9 @@ export function ArticulosWorkArea() {
             </select>
           </label>
           <label className="grid gap-1">
-            <span className="meta">Fecha desde</span>
+            <span className="meta">Fecha</span>
             <input type="date" data-testid="articulos-filter-date-from" onChange={(e) => setFilters((f) => ({ ...f, dateFromUtc: e.target.value ? `${e.target.value}T00:00:00Z` : null }))} />
           </label>
-          <label className="grid gap-1">
-            <span className="meta">Fecha hasta</span>
-            <input type="date" data-testid="articulos-filter-date-to" onChange={(e) => setFilters((f) => ({ ...f, dateToUtc: e.target.value ? `${e.target.value}T23:59:59Z` : null }))} />
-          </label>
-          <Button type="button" variant="secondary" size="sm" data-testid="articulos-refresh" onClick={() => void refreshAll()}>Actualizar</Button>
         </div>
 
         <div className="ag-theme-quartz silverman-articles-grid" data-testid="articulos-grid">

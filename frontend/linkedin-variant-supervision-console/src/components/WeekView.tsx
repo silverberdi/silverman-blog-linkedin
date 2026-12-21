@@ -123,19 +123,18 @@ export function WeekView() {
 
   return (
     <section data-testid="week-view" className="week-view grid min-w-0 gap-4">
-      {scheduleSnapshot?.issues && scheduleSnapshot.issues.length > 0 && (
+      {/* Status is intentionally rendered after the calendar grid. */}
+      {false && (scheduleSnapshot?.issues?.length ?? 0) > 0 && (
         <div
           className="banner warn rounded-panel border border-warning/50 bg-warning-soft p-3 text-sm font-bold text-warning"
           data-testid="week-issues"
         >
           Datos parciales de calendario:{" "}
-          {scheduleSnapshot.issues
-            .map((issue) => `${issue.source}:${issue.reason}`)
-            .join("; ")}
+          {scheduleSnapshot?.issues?.map((issue) => `${issue.source}:${issue.reason}`).join("; ") ?? ""}
         </div>
       )}
 
-      {filteredScheduleItems.length === 0 && (
+      {false && filteredScheduleItems.length === 0 && (
         <div
           className="calendar-empty-state calendar-empty-cue rounded-panel border border-border bg-surface p-5"
           data-testid="week-empty-state"
@@ -173,6 +172,24 @@ export function WeekView() {
         onOpenEvent={(itemId) => openEventModal(itemId, "week")}
         onMoveEvent={openMoveEditor}
       />
+      {scheduleSnapshot && scheduleSnapshot.issues.length > 0 && (
+        <div
+          className="banner warn rounded-panel border border-warning/50 bg-warning-soft p-3 text-sm font-bold text-warning"
+          data-testid="week-issues"
+        >
+          Datos parciales de calendario: {" "}
+          {scheduleSnapshot.issues.map((issue) => `${issue.source}:${issue.reason}`).join("; ")}
+        </div>
+      )}
+      {filteredScheduleItems.length === 0 && (
+        <div className="calendar-empty-state calendar-empty-cue rounded-panel border border-border bg-surface p-5" data-testid="week-empty-state" role="status">
+          <p className="empty-state-title">Sin publicaciones esta semana</p>
+          <p className="meta">
+            {filtersActive ? "Los filtros activos ocultaron todos los ítems de esta semana." : "No hay nada programado para esta semana en la lectura actual."}
+          </p>
+          {filtersActive ? <button type="button" className="secondary mt-3 inline-flex min-h-touch items-center justify-center rounded-control border border-border-strong bg-surface-raised px-4 py-2 font-bold text-ink hover:border-accent/60 hover:text-accent" data-testid="week-clear-filters" onClick={resetFilters}>Limpiar filtros</button> : null}
+        </div>
+      )}
     </section>
   );
 }

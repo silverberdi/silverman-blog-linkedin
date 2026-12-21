@@ -43,6 +43,7 @@ import {
   X_HEALTH_PATH,
   X_PUBLICATION_CONTROL_PATH,
   DERIVATIVE_QUEUE_PATH,
+  FLOW_A_OPERATIONAL_STATUS_PATH,
   DEEPSEEK_SUGGESTION_PREVIEW_PATH,
   type CalendarGapsResponse,
   type CancelXPostRequest,
@@ -100,6 +101,7 @@ import {
   type DerivativeQueueListResponse,
   type DerivativeQueueDetailResponse,
   type DerivativeQueueActionResponse,
+  type FlowAOperationalStatusResponse,
   type DeepSeekSuggestionPreviewRequest,
   type DeepSeekSuggestionPreviewResponse,
 } from "./types";
@@ -195,6 +197,14 @@ export class SupervisionApiClient {
     const query = state ? `?state=${encodeURIComponent(state)}` : "";
     return this.requestJson<DerivativeQueueListResponse>(
       `${DERIVATIVE_QUEUE_PATH}${query}`,
+      { method: "GET", headers: { Accept: "application/json", ...headers } },
+    );
+  }
+
+  async getFlowAOperationalStatus(): Promise<FlowAOperationalStatusResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<FlowAOperationalStatusResponse>(
+      FLOW_A_OPERATIONAL_STATUS_PATH,
       { method: "GET", headers: { Accept: "application/json", ...headers } },
     );
   }
