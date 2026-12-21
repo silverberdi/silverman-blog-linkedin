@@ -38,6 +38,8 @@ def test_projection_and_schedule_order(tmp_path):
     assert projection["campaigns"][0]["channel_status"]["x"] == "not_operational"
     result = schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2026-12-22T10:00:00Z", linkedin_at_utc="2026-12-22T09:00:00Z")
     assert result["errors"] == ["linkedin_before_blog"]
+    assert schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2020-12-22T10:00:00Z")["errors"] == ["article_schedule_time_invalid"]
+    assert schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2026-12-22T10:00:00Z", expected_version="stale")["errors"] == ["article_schedule_concurrent_update"]
 
 
 def test_delete_is_confirmed_and_idempotent(tmp_path):

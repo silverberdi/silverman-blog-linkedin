@@ -11,7 +11,7 @@
 ## 2. Editorial scheduling
 
 - [x] 2.1 Implement the combined Blog/LinkedIn schedule command using existing calendar and LinkedIn schedule authorities; verify UTC persistence, local-time round trip, and no partial write on validation failure.
-- [ ] 2.2 Enforce future-time, Blog-before-LinkedIn, cadence, sequence, and optimistic-concurrency rules; verify LinkedIn-before-Blog and concurrent-writer scenarios.
+- [x] 2.2 Enforce future-time, Blog-before-LinkedIn, cadence, sequence, and optimistic-concurrency rules; verify LinkedIn-before-Blog and concurrent-writer scenarios.
 - [x] 2.3 Add worker integration tests proving that X is not scheduled or required by this change and that existing LinkedIn publication guards remain authoritative.
 
 ## 3. Console article experience

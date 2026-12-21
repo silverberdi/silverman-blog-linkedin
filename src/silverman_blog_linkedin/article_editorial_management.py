@@ -179,7 +179,7 @@ def schedule_article(
     *,
     campaign_id: str,
     blog_at_utc: str,
-    linkedin_at_utc: str | None,
+    linkedin_at_utc: str | None = None,
     dry_run: bool = False,
     expected_version: str | None = None,
 ) -> dict[str, Any]:
