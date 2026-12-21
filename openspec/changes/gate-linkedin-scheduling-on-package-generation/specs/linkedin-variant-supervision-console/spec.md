@@ -1,0 +1,27 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: LinkedIn scheduling requires generated variants
+
+The console and worker MUST require a persisted LinkedIn package with at least one schedulable variant before accepting a LinkedIn date or time.
+
+#### Scenario: Package is missing
+
+- **WHEN** Blog is published but the campaign has no LinkedIn variants
+- **THEN** the calendar action offers `Generar paquete LinkedIn` and does not present an enabled LinkedIn date/time submission
+
+#### Scenario: Package generation succeeds
+
+- **WHEN** the operator requests package generation and the worker persists valid LinkedIn variants
+- **THEN** the console refreshes the article and calendar data and enables LinkedIn date/time scheduling
+
+#### Scenario: Package generation fails
+
+- **WHEN** package generation returns a failure
+- **THEN** the console shows the worker error, keeps LinkedIn scheduling disabled, and does not write a schedule date
+
+#### Scenario: Direct scheduling without variants
+
+- **WHEN** a scheduling request reaches the worker for a campaign with no schedulable LinkedIn variants
+- **THEN** the worker rejects it with an actionable `linkedin_package_required` error and leaves schedule metadata unchanged

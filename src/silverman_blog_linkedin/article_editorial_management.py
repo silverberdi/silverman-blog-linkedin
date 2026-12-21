@@ -201,6 +201,15 @@ def schedule_article(
     if expected_version and expected_version != current_version:
         return {"status": "failed", "errors": ["article_schedule_concurrent_update"], "version": current_version}
     variants = campaign.get("variants") if isinstance(campaign.get("variants"), list) else []
+    if linkedin:
+        schedulable_variants = [
+            variant
+            for variant in variants
+            if isinstance(variant, dict)
+            and variant.get("publish_state") in {"pending", "queued", "scheduled"}
+        ]
+        if not schedulable_variants:
+            return {"status": "failed", "errors": ["linkedin_package_required"]}
     if not dry_run:
         campaign.setdefault("blog_publish", {})["scheduled_at_utc"] = blog
         if linkedin:

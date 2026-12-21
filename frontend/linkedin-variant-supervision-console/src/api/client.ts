@@ -46,6 +46,7 @@ import {
   DERIVATIVE_QUEUE_PATH,
   FLOW_A_OPERATIONAL_STATUS_PATH,
   FLOW_A_CAMPAIGN_INDEX_PATH,
+  GENERATE_LINKEDIN_PACKAGE_PATH,
   ARTICLE_DETAIL_PATH,
   DEEPSEEK_SUGGESTION_PREVIEW_PATH,
   type CalendarGapsResponse,
@@ -112,6 +113,7 @@ import {
   type ArticleDeleteRequest,
   type ArticleScheduleRequest,
   type ArticleScheduleResponse,
+  type GenerateLinkedInPackageResponse,
   type DeepSeekSuggestionPreviewRequest,
   type DeepSeekSuggestionPreviewResponse,
 } from "./types";
@@ -270,6 +272,18 @@ export class SupervisionApiClient {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
         body: JSON.stringify(body),
+      },
+    );
+  }
+
+  async generateLinkedInPackage(campaignId: string): Promise<GenerateLinkedInPackageResponse> {
+    const headers = await this.prepareHeaders("mutate");
+    return this.requestJson<GenerateLinkedInPackageResponse>(
+      GENERATE_LINKEDIN_PACKAGE_PATH,
+      {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({ campaign_id: campaignId }),
       },
     );
   }

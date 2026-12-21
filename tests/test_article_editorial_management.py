@@ -62,6 +62,35 @@ def test_projection_uses_blog_publication_evidence_without_promoting_linkedin_on
     assert by_id["linkedin-only"]["channel_status"]["linkedin"] == "completed"
 
 
+def test_schedule_linkedin_requires_package_and_preserves_metadata(tmp_path):
+    _fixture(tmp_path)
+    campaign_path = tmp_path / "metadata" / "campaigns" / "camp.json"
+    before = campaign_path.read_text()
+    result = schedule_article(
+        tmp_path,
+        campaign_id="camp",
+        blog_at_utc="2026-12-22T10:00:00Z",
+        linkedin_at_utc="2026-12-22T11:00:00Z",
+    )
+    assert result["status"] == "scheduled"
+
+    payload = json.loads(campaign_path.read_text())
+    assert payload["blog_publish"]["scheduled_at_utc"] == "2026-12-22T10:00:00Z"
+    assert payload["variants"][0]["scheduled_at_utc"] == "2026-12-22T11:00:00Z"
+
+    payload["variants"] = []
+    campaign_path.write_text(json.dumps(payload))
+    before_missing_package = campaign_path.read_text()
+    result = schedule_article(
+        tmp_path,
+        campaign_id="camp",
+        blog_at_utc="2026-12-23T10:00:00Z",
+        linkedin_at_utc="2026-12-23T11:00:00Z",
+    )
+    assert result["errors"] == ["linkedin_package_required"]
+    assert campaign_path.read_text() == before_missing_package
+
+
 def test_delete_is_confirmed_and_idempotent(tmp_path):
     _fixture(tmp_path)
     assert delete_article(tmp_path, campaign_id="camp", confirmation=False)["errors"] == ["article_delete_confirmation_required"]

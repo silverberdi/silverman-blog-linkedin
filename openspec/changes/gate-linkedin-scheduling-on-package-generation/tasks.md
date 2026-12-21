@@ -1,0 +1,8 @@
+# Tasks
+
+- [x] Add a worker guard and actionable error when LinkedIn scheduling is requested without schedulable variants.
+- [x] Add backend regression tests for missing, successful, and unchanged-on-failure scheduling paths.
+- [x] Add typed client support for package generation and wire the article/calendar modal to generate before scheduling.
+- [x] Add frontend tests for the action transition and refresh behavior.
+- [x] Run focused and full test suites.
+- [ ] Deploy with GitHub Actions and verify the production flow end to end.
