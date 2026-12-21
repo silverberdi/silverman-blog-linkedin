@@ -21,6 +21,7 @@ export const EDITORIAL_CONTENT_BACKLOG_PATH = "/editorial/content-backlog";
 export const DERIVATIVE_QUEUE_PATH = "/flow-a/derivative-queue";
 export const FLOW_A_OPERATIONAL_STATUS_PATH = "/flow-a/operational-status";
 export const FLOW_A_CAMPAIGN_INDEX_PATH = "/flow-a/campaign-index";
+export const ARTICLE_DETAIL_PATH = "/authority-manager/articles";
 
 export interface FlowAOperationalStatusResponse {
   campaigns: Array<{
@@ -45,7 +46,52 @@ export interface FlowACampaignIndexResponse {
     state: string;
     updated_at?: string | null;
     location?: string;
+    title?: string | null;
+    created_at?: string | null;
+    flow_type?: "flow_a" | "flow_b" | "unknown" | string;
+    channel_status?: {
+      blog?: "pending" | "failed" | "completed" | string;
+      linkedin?: "pending" | "failed" | "completed" | string;
+      x?: "not_operational" | string;
+    };
+    source_relative_path?: string | null;
   }>;
+}
+
+export interface ArticleDetailResponse {
+  status: string;
+  campaign_id: string;
+  title: string;
+  markdown_content: string;
+  source_relative_path: string | null;
+  content_sha256: string;
+  version: string;
+  created_at: string | null;
+  flow_type: string;
+}
+
+export interface ArticleContentUpdateRequest {
+  markdown_content: string;
+  expected_version: string;
+  actor?: string;
+}
+
+export interface ArticleDeleteRequest {
+  confirmation: boolean;
+  idempotency_key?: string;
+}
+
+export interface ArticleScheduleRequest {
+  blog_at_utc: string;
+  linkedin_at_utc?: string | null;
+  dry_run?: boolean;
+}
+
+export interface ArticleScheduleResponse {
+  status: string;
+  campaign_id: string;
+  blog_at_utc: string;
+  linkedin_at_utc: string | null;
 }
 export const DEEPSEEK_SUGGESTION_PREVIEW_PATH = "/authority-manager/ai/suggestion-preview";
 

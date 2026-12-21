@@ -1,0 +1,47 @@
+import json
+
+from silverman_blog_linkedin.article_editorial_management import (
+    delete_article,
+    get_article_detail,
+    get_article_projection,
+    schedule_article,
+    update_article_content,
+)
+
+
+def _fixture(tmp_path):
+    (tmp_path / "blog-posts" / "ready").mkdir(parents=True)
+    (tmp_path / "metadata" / "campaigns").mkdir(parents=True)
+    content = "# First article\n\nBody.\n"
+    (tmp_path / "blog-posts" / "ready" / "first.md").write_text(content)
+    (tmp_path / "metadata" / "campaigns" / "camp.json").write_text(json.dumps({
+        "campaign_id": "camp", "flow": "flow_a", "state": "ready",
+        "created_at": "2026-12-21T10:00:00Z", "source_relative_path": "blog-posts/ready/first.md",
+        "variants": [{"variant": "v1", "publish_state": "pending"}],
+    }))
+    return content
+
+
+def test_detail_and_versioned_update(tmp_path):
+    original = _fixture(tmp_path)
+    detail = get_article_detail(tmp_path, "camp")
+    assert detail["title"] == "First article"
+    updated = update_article_content(tmp_path, campaign_id="camp", markdown_content="# Changed\n", expected_version=detail["version"])
+    assert updated["status"] == "updated"
+    assert get_article_detail(tmp_path, "camp")["title"] == "Changed"
+    assert update_article_content(tmp_path, campaign_id="camp", markdown_content=original, expected_version=detail["version"])["errors"] == ["article_concurrent_update"]
+
+
+def test_projection_and_schedule_order(tmp_path):
+    _fixture(tmp_path)
+    projection = get_article_projection(tmp_path)
+    assert projection["campaigns"][0]["channel_status"]["x"] == "not_operational"
+    result = schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2026-12-22T10:00:00Z", linkedin_at_utc="2026-12-22T09:00:00Z")
+    assert result["errors"] == ["linkedin_before_blog"]
+
+
+def test_delete_is_confirmed_and_idempotent(tmp_path):
+    _fixture(tmp_path)
+    assert delete_article(tmp_path, campaign_id="camp", confirmation=False)["errors"] == ["article_delete_confirmation_required"]
+    assert delete_article(tmp_path, campaign_id="camp", confirmation=True)["status"] == "deleted"
+    assert delete_article(tmp_path, campaign_id="camp", confirmation=True)["status"] == "idempotent"

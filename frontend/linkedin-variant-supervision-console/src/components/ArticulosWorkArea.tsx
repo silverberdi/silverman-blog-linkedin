@@ -34,6 +34,8 @@ import type {
   DerivativeQueueItemDto,
 } from "../api/types";
 import { ArticleUploadModal } from "./ArticleUploadModal";
+import { ArticleContentModal } from "./ArticleContentModal";
+import { ArticleScheduleModal } from "./ArticleScheduleModal";
 import { OperationalMessage, StatusBadge, type OperationalTone } from "./OperationalMessage";
 import { Button, Panel, cn } from "./ui";
 
@@ -52,13 +54,19 @@ function toneForArticle(article: ArticleRecord): OperationalTone {
   return "neutral";
 }
 
-function articleChannel(article: ArticleRecord): string {
-  const channels = [
-    article.linkedInPublicationCount > 0 ? "LinkedIn" : null,
-    article.xPublicationCount > 0 ? "X" : null,
-    article.blogStatusLabel !== "Sin evidencia de blog en el rango cargado" ? "Blog" : null,
-  ].filter(Boolean);
-  return channels.length > 0 ? channels.join(" + ") : "—";
+function statusClass(status: string | undefined): string {
+  if (status === "completed") return "bg-accent text-accent-ink";
+  if (status === "failed") return "bg-danger text-white";
+  if (status === "not_operational") return "bg-muted text-surface";
+  return "border border-white/70 bg-transparent text-white";
+}
+
+function ChannelStatusCell({ data }: ICellRendererParams<ArticleRecord>) {
+  if (!data) return null;
+  const statuses = data.channelStatus ?? { blog: "pending", linkedin: "pending", x: "not_operational" };
+  return <div className="flex h-full items-center gap-1.5" aria-label="Estado de canales">
+    {([['Blog', statuses.blog], ['LinkedIn', statuses.linkedin], ['X', statuses.x]] as const).map(([label, value]) => <span key={label} className={cn("inline-flex size-6 items-center justify-center rounded-full text-[0.6rem] font-black", statusClass(value))} title={`${label}: ${value === "completed" ? "realizado" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente"}`} aria-label={`${label}: ${value}`}>{label[0]}</span>)}
+  </div>;
 }
 
 function articleDate(article: ArticleRecord): string {
@@ -138,6 +146,8 @@ export function ArticulosWorkArea() {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [contentModal, setContentModal] = useState<{ mode: "preview" | "edit"; campaignId: string } | null>(null);
+  const [scheduleModal, setScheduleModal] = useState<string | null>(null);
   const [derivativeQueue] = useState<DerivativeQueueItemDto[]>([]);
   const [operationalCampaigns, setOperationalCampaigns] = useState<Array<{
     campaign_id: string;
@@ -146,6 +156,9 @@ export function ArticulosWorkArea() {
     failed?: boolean;
     blocked?: boolean;
     recovery_classification?: string;
+    created_at?: string | null;
+    channel_status?: { blog?: string; linkedin?: string; x?: string };
+    source_relative_path?: string | null;
   }>>([]);
 
   const { client } = useSupervisionStore();
@@ -205,6 +218,13 @@ export function ArticulosWorkArea() {
             rawReasonCodes: campaign.recovery_classification ? [campaign.recovery_classification] : [],
           },
           activityAtUtc: campaign.updated_at ?? null,
+          createdAtUtc: campaign.created_at ?? campaign.updated_at ?? null,
+          channelStatus: {
+            blog: campaign.channel_status?.blog ?? "pending",
+            linkedin: campaign.channel_status?.linkedin ?? "pending",
+            x: campaign.channel_status?.x ?? "not_operational",
+          },
+          sourceRelativePath: campaign.source_relative_path ?? null,
         };
       });
     return [...scheduleRecords, ...campaignRecords];
@@ -302,6 +322,8 @@ export function ArticulosWorkArea() {
       aria-label="Artículos"
     >
       <ArticleUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
+      <ArticleContentModal open={contentModal !== null} mode={contentModal?.mode ?? "preview"} campaignId={contentModal?.campaignId ?? null} client={client} onClose={() => setContentModal(null)} onSaved={() => { setContentModal(null); void refreshAll(); }} />
+      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal} client={client} onClose={() => setScheduleModal(null)} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
       <Panel className="articulos-grid-card grid min-w-0 gap-3" data-testid="articulos-grid-card">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-black text-ink">Artículos</h2>
@@ -320,10 +342,10 @@ export function ArticulosWorkArea() {
             rowData={filtered}
             columnDefs={[
               { field: "title", headerName: "Artículo", flex: 2, minWidth: 220, sortable: true, filter: true },
-              { field: "blogStatusLabel", headerName: "Estado", flex: 1.2, minWidth: 170, sortable: true, filter: "agSetColumnFilter" },
-              { headerName: "Canal", valueGetter: ({ data }) => data ? articleChannel(data) : "—", flex: 0.8, minWidth: 120, sortable: true, filter: "agSetColumnFilter" },
-              { headerName: "Fecha", valueGetter: ({ data }) => data ? articleDate(data) : "", flex: 1, minWidth: 150, sort: "desc", sortable: true, filter: "agDateColumnFilter", valueFormatter: ({ value }) => value ? new Date(value).toLocaleDateString() : "—" },
-              { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => openCalendarSlot(article.nextScheduledAtUtc), onPreview: (article: ArticleRecord) => selectArticle(article.campaignId), onEdit: (article: ArticleRecord) => selectArticle(article.campaignId), onDelete: (article: ArticleRecord) => setStatusBanner({ kind: "warn", text: `Eliminar ${article.title} requiere confirmación del API.` }) } } },
+              { headerName: "Estado", width: 150, sortable: false, filter: false, cellRenderer: ChannelStatusCell },
+              { headerName: "Fecha", valueGetter: ({ data }) => data ? (data.createdAtUtc ?? articleDate(data)) : "", flex: 1, minWidth: 150, sort: "desc", sortable: true, filter: "agDateColumnFilter", valueFormatter: ({ value }) => value ? new Date(value).toLocaleDateString() : "—" },
+              { headerName: "Flujo", valueGetter: ({ data }) => data?.originLabel ?? "Desconocido", width: 110, sortable: true, filter: "agSetColumnFilter" },
+              { headerName: "Acciones", pinned: "right", width: 170, minWidth: 170, maxWidth: 190, sortable: false, filter: false, cellRenderer: ArticleActionsCell, cellRendererParams: { context: { onSchedule: (article: ArticleRecord) => setScheduleModal(article.campaignId), onPreview: (article: ArticleRecord) => setContentModal({ mode: "preview", campaignId: article.campaignId }), onEdit: (article: ArticleRecord) => setContentModal({ mode: "edit", campaignId: article.campaignId }), onDelete: async (article: ArticleRecord) => { if (!window.confirm(`¿Eliminar ${article.title}?`)) return; try { await client.deleteArticle(article.campaignId, { confirmation: true, idempotency_key: crypto.randomUUID() }); setStatusBanner({ kind: "info", text: "Artículo eliminado." }); void refreshAll(); } catch { setStatusBanner({ kind: "error", text: "No se pudo eliminar el artículo." }); } } } } },
             ] as ColDef<ArticleRecord>[]}
             defaultColDef={{ resizable: true, suppressHeaderMenuButton: false, menuTabs: ["filterMenuTab"] }}
             pagination

@@ -45,6 +45,7 @@ import {
   DERIVATIVE_QUEUE_PATH,
   FLOW_A_OPERATIONAL_STATUS_PATH,
   FLOW_A_CAMPAIGN_INDEX_PATH,
+  ARTICLE_DETAIL_PATH,
   DEEPSEEK_SUGGESTION_PREVIEW_PATH,
   type CalendarGapsResponse,
   type CancelXPostRequest,
@@ -104,6 +105,11 @@ import {
   type DerivativeQueueActionResponse,
   type FlowAOperationalStatusResponse,
   type FlowACampaignIndexResponse,
+  type ArticleDetailResponse,
+  type ArticleContentUpdateRequest,
+  type ArticleDeleteRequest,
+  type ArticleScheduleRequest,
+  type ArticleScheduleResponse,
   type DeepSeekSuggestionPreviewRequest,
   type DeepSeekSuggestionPreviewResponse,
 } from "./types";
@@ -216,6 +222,53 @@ export class SupervisionApiClient {
     return this.requestJson<FlowACampaignIndexResponse>(
       FLOW_A_CAMPAIGN_INDEX_PATH,
       { method: "GET", headers: { Accept: "application/json", ...headers } },
+    );
+  }
+
+  async getArticleDetail(campaignId: string): Promise<ArticleDetailResponse> {
+    const headers = await this.prepareHeaders("load");
+    return this.requestJson<ArticleDetailResponse>(
+      `${ARTICLE_DETAIL_PATH}/${encodeURIComponent(campaignId)}`,
+      { method: "GET", headers: { Accept: "application/json", ...headers } },
+    );
+  }
+
+  async updateArticleContent(
+    campaignId: string,
+    body: ArticleContentUpdateRequest,
+  ): Promise<ArticleDetailResponse> {
+    const headers = await this.prepareHeaders("mutate");
+    return this.requestJson<ArticleDetailResponse>(
+      `${ARTICLE_DETAIL_PATH}/${encodeURIComponent(campaignId)}/content`,
+      {
+        method: "PUT",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      },
+    );
+  }
+
+  async deleteArticle(campaignId: string, body: ArticleDeleteRequest): Promise<{ status: string }> {
+    const headers = await this.prepareHeaders("mutate");
+    return this.requestJson<{ status: string }>(
+      `${ARTICLE_DETAIL_PATH}/${encodeURIComponent(campaignId)}`,
+      {
+        method: "DELETE",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      },
+    );
+  }
+
+  async scheduleArticle(campaignId: string, body: ArticleScheduleRequest): Promise<ArticleScheduleResponse> {
+    const headers = await this.prepareHeaders("mutate");
+    return this.requestJson<ArticleScheduleResponse>(
+      `${ARTICLE_DETAIL_PATH}/${encodeURIComponent(campaignId)}/schedule`,
+      {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      },
     );
   }
 

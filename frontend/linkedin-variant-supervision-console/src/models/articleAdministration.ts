@@ -79,6 +79,9 @@ export interface ArticleRecord {
   xPublications: ArticleLinkedInPublication[];
   diagnostics: ArticleDiagnostics;
   activityAtUtc: string | null;
+  createdAtUtc?: string | null;
+  channelStatus?: { blog: string; linkedin: string; x: string };
+  sourceRelativePath?: string | null;
 }
 
 export interface ArticleFilterState {

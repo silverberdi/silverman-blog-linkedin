@@ -896,6 +896,13 @@ Use this checklist to track business progress. Mark items only when the stated b
   - [ ] Backlog item business outcome validated
   - [ ] Backlog item closed
 
+- [ ] **Article editorial management follow-up — `improve-article-editorial-management`**
+  - [x] OpenSpec proposal, design, specs, and tasks created
+  - [x] Worker content/detail/edit/delete/schedule slice implemented with focused tests
+  - [x] Console preview/edit/delete/schedule/status-column slice implemented and production build passes
+  - [ ] Cadence/sequence/concurrency integration fully validated
+  - [ ] Production deployed and operator-accepted
+
 - [x] **BL-030 — Maintain Current Project and Runtime Context**
   - Business outcome: Project context remains accurate, current, and trustworthy.
   - Status: **Closed 2026-07-21** — US-071 + US-072 + US-073 Story accepted (depth-C audit + live RUNTIME-STATE). **BL-029 remains open.**

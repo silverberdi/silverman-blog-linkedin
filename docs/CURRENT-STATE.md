@@ -177,6 +177,8 @@ Evidence from real post `04-a-bounded-context-is-not-a-folder.md` (2026-07-10):
 
 ## Incomplete / deferred / open
 
+- **Article editorial management (OpenSpec `improve-article-editorial-management`):** worker/API and console implementation is in progress. Preview, Markdown editing, confirmed deletion, channel-state projection, and Blog→LinkedIn scheduling modal exist in the working tree with focused worker tests passing; production deployment and operator acceptance are still pending. Do not mark US-108/US-111 or BL-038 complete from code alone.
+
 - **US-057** key rotation remains **deferred** (waived under BL-024; not performed).
 - Flow B gap trigger remains **operator-gated** (US-082 Story accepted): `gap_trigger_enabled` default **false**; n8n gap-trigger export remains `active: false` until operator enables unattended weekly runs.
 - OAuth LinkedIn **refresh token not present** in production token store — reauth required when access expires (see [linkedin-token-management.md](operations/linkedin-token-management.md)).

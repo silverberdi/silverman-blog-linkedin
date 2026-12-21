@@ -26,6 +26,13 @@ from silverman_blog_linkedin.authority_manager_article_upload import (
     commit_upload,
     multiple_files_rejected_result,
 )
+from silverman_blog_linkedin.article_editorial_management import (
+    delete_article,
+    get_article_detail,
+    get_article_projection,
+    schedule_article,
+    update_article_content,
+)
 from silverman_blog_linkedin.blog_publish_flow import publish_blog_post
 from silverman_blog_linkedin.operator_google_auth import (
     OIDC_PENDING_COOKIE,
@@ -1279,14 +1286,39 @@ class UpdateEditorialCalendarItemScheduleRequest(BaseModel):
             return None
         stripped = value.strip().lower()
         if not stripped:
-            raise ValueError(
-                "expected_calendar_fingerprint must not be empty or whitespace-only"
-            )
+            raise ValueError("expected_calendar_fingerprint must not be empty or whitespace-only")
         if len(stripped) != 64 or any(c not in "0123456789abcdef" for c in stripped):
-            raise ValueError(
-                "expected_calendar_fingerprint must be a SHA-256 hex digest"
-            )
+            raise ValueError("expected_calendar_fingerprint must be a SHA-256 hex digest")
         return stripped
+
+
+class ArticleContentUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    markdown_content: str
+    expected_version: str = ""
+    actor: str = "operator"
+
+
+class ArticleDeleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation: bool = False
+    idempotency_key: str | None = None
+
+
+class ArticleScheduleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    blog_at_utc: str
+    linkedin_at_utc: str | None = None
+    dry_run: bool = False
+    expected_version: str | None = None
+
+    @field_validator("blog_at_utc", "linkedin_at_utc")
+    @classmethod
+    def validate_schedule_time(cls, value: str | None) -> str | None:
+        return validate_canonical_utc_timestamp(value) if value is not None else None
 
 
 class FlowBGapTriggerRequest(BaseModel):
@@ -3652,7 +3684,77 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/flow-a/campaign-index")
     def flow_a_campaign_index(_auth: None = Depends(require_api_key)) -> dict:
+        projection = get_article_projection(settings.base_path)
+        if projection.get("articles"):
+            return projection
         return get_flow_a_campaign_index(settings.base_path)
+
+    @app.get("/authority-manager/articles/{campaign_id}")
+    def article_detail(campaign_id: str, _auth: None = Depends(require_api_key)) -> dict:
+        try:
+            return get_article_detail(settings.base_path, campaign_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.put("/authority-manager/articles/{campaign_id}/content")
+    def article_content_update(
+        campaign_id: str,
+        body: ArticleContentUpdateRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        try:
+            result = update_article_content(
+                settings.base_path,
+                campaign_id=campaign_id,
+                markdown_content=body.markdown_content,
+                expected_version=body.expected_version,
+                actor=body.actor,
+            )
+        except (FileNotFoundError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        if result.get("status") == "failed":
+            code = (result.get("errors") or ["article_update_failed"])[0]
+            raise HTTPException(status_code=409 if code == "article_concurrent_update" else 422, detail=code)
+        return result
+
+    @app.delete("/authority-manager/articles/{campaign_id}")
+    def article_delete(
+        campaign_id: str,
+        body: ArticleDeleteRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        try:
+            result = delete_article(
+                settings.base_path,
+                campaign_id=campaign_id,
+                confirmation=body.confirmation,
+                idempotency_key=body.idempotency_key,
+            )
+        except (FileNotFoundError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=404 if str(exc) == "article_not_found" else 422, detail=str(exc)) from None
+        if result.get("status") == "failed":
+            raise HTTPException(status_code=422, detail=(result.get("errors") or ["article_delete_failed"])[0])
+        return result
+
+    @app.post("/authority-manager/articles/{campaign_id}/schedule")
+    def article_schedule(
+        campaign_id: str,
+        body: ArticleScheduleRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = schedule_article(
+            settings.base_path,
+            campaign_id=campaign_id,
+            blog_at_utc=body.blog_at_utc,
+            linkedin_at_utc=body.linkedin_at_utc,
+            dry_run=body.dry_run,
+            expected_version=body.expected_version,
+        )
+        if result.get("status") == "failed":
+            raise HTTPException(status_code=422, detail=(result.get("errors") or ["article_schedule_failed"])[0])
+        return result
 
     @app.get("/flow-a/linkedin-variants/pending-supervision")
     def flow_a_linkedin_variants_pending_supervision(
