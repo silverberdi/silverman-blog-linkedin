@@ -484,6 +484,7 @@ class ScheduleLinkedInDistributionRequest(BaseModel):
     strategy: str | None = None
     start_at_utc: str | None = None
     timezone: str | None = None
+    dry_run: bool = False
 
     @field_validator("source_relative_path")
     @classmethod
@@ -1310,10 +1311,11 @@ class ArticleDeleteRequest(BaseModel):
 class ArticleScheduleRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    blog_at_utc: str
+    blog_at_utc: str | None = None
     linkedin_at_utc: str | None = None
     dry_run: bool = False
     expected_version: str | None = None
+    strategy: str | None = None
 
     @field_validator("blog_at_utc", "linkedin_at_utc")
     @classmethod
@@ -3087,6 +3089,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             strategy=body.strategy,
             start_at_utc=body.start_at_utc,
             timezone=body.timezone,
+            dry_run=body.dry_run,
         )
         logger.info(
             "schedule-linkedin-distribution status=%s campaign_id=%s state=%s strategy=%s",
@@ -3751,6 +3754,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             linkedin_at_utc=body.linkedin_at_utc,
             dry_run=body.dry_run,
             expected_version=body.expected_version,
+            strategy=body.strategy,
         )
         if result.get("status") == "failed":
             raise HTTPException(status_code=422, detail=(result.get("errors") or ["article_schedule_failed"])[0])

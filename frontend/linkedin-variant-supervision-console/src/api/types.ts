@@ -86,9 +86,11 @@ export interface ArticleDeleteRequest {
 }
 
 export interface ArticleScheduleRequest {
-  blog_at_utc: string;
+  blog_at_utc?: string | null;
   linkedin_at_utc?: string | null;
   dry_run?: boolean;
+  expected_version?: string | null;
+  strategy?: string | null;
 }
 
 export interface ArticleScheduleResponse {
@@ -96,6 +98,8 @@ export interface ArticleScheduleResponse {
   campaign_id: string;
   blog_at_utc: string;
   linkedin_at_utc: string | null;
+  variant_schedules?: Array<{ variant?: string; scheduled_at_utc?: string; local_scheduled_at?: string }>;
+  distribution?: Record<string, unknown>;
 }
 
 export interface GenerateLinkedInPackageResponse {
