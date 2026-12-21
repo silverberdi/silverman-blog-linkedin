@@ -6,3 +6,4 @@
 - [x] Add frontend tests for the action transition and refresh behavior.
 - [x] Run focused and full test suites.
 - [x] Deploy with GitHub Actions and verify the production flow end to end.
+- [x] Gate immediate LinkedIn send from the article status icon on package generation and cover the transition with a frontend test.

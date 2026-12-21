@@ -100,7 +100,12 @@ export interface GenerateLinkedInPackageResponse {
   status: string;
   campaign_id?: string | null;
   state?: string | null;
-  variants?: unknown[];
+  variants?: Array<{
+    variant?: string;
+    variant_id?: string;
+    publish_state?: string;
+    [key: string]: unknown;
+  }>;
   errors?: string[];
   warnings?: string[];
 }

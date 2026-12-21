@@ -25,3 +25,8 @@ The console and worker MUST require a persisted LinkedIn package with at least o
 
 - **WHEN** a scheduling request reaches the worker for a campaign with no schedulable LinkedIn variants
 - **THEN** the worker rejects it with an actionable `linkedin_package_required` error and leaves schedule metadata unchanged
+
+#### Scenario: Immediate LinkedIn send without variants
+
+- **WHEN** the operator clicks the pending LinkedIn status icon for a campaign with no generated package
+- **THEN** the console offers `Generar paquete LinkedIn`, keeps `Confirmar envío` disabled, and only enables immediate send after package generation succeeds
