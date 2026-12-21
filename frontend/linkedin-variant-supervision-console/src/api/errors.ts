@@ -36,6 +36,16 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
     "Variant is not due yet (safety delay / publish_after). Use publish now only when you intend to bypass timing gates — not Publicada en LinkedIn.",
   linkedin_package_required:
     "Genera primero el paquete de LinkedIn antes de programar su publicación.",
+  article_schedule_time_invalid:
+    "La fecha de programación ya pasó. Elige una hora futura.",
+  linkedin_before_blog:
+    "LinkedIn no puede programarse antes que la publicación del blog.",
+  article_schedule_invalid_campaign_state:
+    "El artículo todavía no está listo para programar LinkedIn. Genera el paquete y vuelve a cargar la tabla.",
+  linkedin_schedule_invalid_campaign_state:
+    "El artículo todavía no está listo para programar LinkedIn. Genera el paquete y vuelve a cargar la tabla.",
+  linkedin_schedule_metadata_mismatch:
+    "El artículo ya tiene una programación distinta. Recarga la tabla antes de cambiarla.",
   linkedin_publish_auto_queue_skipped_supervision:
     "Skipped: deferred or supervision exclusion still applies. Publish now does not bypass a deferred future schedule — wait until due or change the schedule.",
   linkedin_publish_auto_queue_skipped_sequence:
