@@ -110,7 +110,7 @@ server {
     }
 
     # Root-level typed-client mutation paths (BL-032 / supervision console).
-    location ~ ^/(correct-linkedin-variant|defer-linkedin-variant|replan-linkedin-cadence-conflicts|repair-linkedin-campaign-schedule|cancel-linkedin-publication|reopen-linkedin-variant|queue-linkedin-publication|publish-linkedin-due-variants|generate-x-distribution|publish-x-due-posts|reschedule-x-post|update-x-post-text|cancel-x-post)$ {
+    location ~ ^/(correct-linkedin-variant|defer-linkedin-variant|replan-linkedin-cadence-conflicts|repair-linkedin-campaign-schedule|cancel-linkedin-publication|reopen-linkedin-variant|queue-linkedin-publication|publish-linkedin-due-variants|generate-linkedin-package|generate-x-distribution|publish-x-due-posts|reschedule-x-post|update-x-post-text|cancel-x-post)$ {
         proxy_pass http://${SILVERMAN_OPERATOR_UI_WORKER_UPSTREAM_HOSTPORT};
         proxy_http_version 1.1;
         proxy_set_header Host $host;

@@ -19,6 +19,7 @@ const sharedProxy = {
   "/defer-linkedin-variant": { target: proxyTarget, changeOrigin: true },
   "/cancel-linkedin-publication": { target: proxyTarget, changeOrigin: true },
   "/publish-linkedin-due-variants": { target: proxyTarget, changeOrigin: true },
+  "/generate-linkedin-package": { target: proxyTarget, changeOrigin: true },
   "/reopen-linkedin-variant": { target: proxyTarget, changeOrigin: true },
   "/editorial-calendar": { target: proxyTarget, changeOrigin: true },
   "/editorial": { target: proxyTarget, changeOrigin: true },
