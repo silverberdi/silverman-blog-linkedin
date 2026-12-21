@@ -177,7 +177,7 @@ Evidence from real post `04-a-bounded-context-is-not-a-folder.md` (2026-07-10):
 
 ## Incomplete / deferred / open
 
-- **Article editorial management:** OpenSpec `improve-article-editorial-management` is complete and deployed. The follow-up `refine-article-console-actions` is deployed at revision `e078070`; it removes the persistent technical panel from Artículos, renders formatted previews, uses `Creado`/`Flujo` columns and channel icons, adds confirmed immediate-send actions, and gates scheduling by Blog/X evidence. Production health and the GitHub Actions deployment passed. Operator acceptance of the visual/data walkthrough remains pending; do not close BL-038 from code alone.
+- **Article editorial management:** OpenSpec `improve-article-editorial-management` is complete and deployed. The follow-up `refine-article-console-actions` is deployed at revision `e078070`; it removes the persistent technical panel from Artículos, renders formatted previews, uses `Creado`/`Flujo` columns and channel icons, adds confirmed immediate-send actions, and gates scheduling by Blog/X evidence. OpenSpec `polish-article-console-intake-calendar` is deployed at `eaaed0d`; production walkthrough confirmed monthly Inicio default, centered calendar surface, `Human` origin labels, larger status controls, and the drag-and-drop Markdown intake surface. Actual article commit remains an operator action; do not claim the upload business outcome accepted from code alone.
 
 - **US-057** key rotation remains **deferred** (waived under BL-024; not performed).
 - Flow B gap trigger remains **operator-gated** (US-082 Story accepted): `gap_trigger_enabled` default **false**; n8n gap-trigger export remains `active: false` until operator enables unattended weekly runs.

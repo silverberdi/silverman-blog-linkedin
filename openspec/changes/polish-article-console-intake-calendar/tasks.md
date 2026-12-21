@@ -20,5 +20,5 @@
 
 - [x] 4.1 Add/run focused frontend and existing worker tests.
 - [x] 4.2 Run production build and strict OpenSpec validation.
-- [ ] 4.3 Update status/progress docs only for demonstrated behavior.
-- [ ] 4.4 Push to `main`, verify Actions deployment, and walk through drag-drop intake, status labels/icons, Inicio month view, and calendar alignment in production.
+- [x] 4.3 Update status/progress docs only for demonstrated behavior.
+- [x] 4.4 Push to `main`, verify Actions deployment, and walk through drag-drop intake, status labels/icons, Inicio month view, and calendar alignment in production.
