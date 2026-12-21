@@ -186,21 +186,28 @@ def schedule_article(
     base_path: Path,
     *,
     campaign_id: str,
-    blog_at_utc: str,
+    blog_at_utc: str | None,
     linkedin_at_utc: str | None = None,
     dry_run: bool = False,
     expected_version: str | None = None,
+    strategy: str | None = None,
 ) -> dict[str, Any]:
-    blog = validate_canonical_utc_timestamp(blog_at_utc)
-    linkedin = validate_canonical_utc_timestamp(linkedin_at_utc) if linkedin_at_utc else None
-    if linkedin and linkedin < blog:
-        return {"status": "failed", "errors": ["linkedin_before_blog"]}
     try:
         path, campaign = _load_campaign(base_path, campaign_id)
     except (FileNotFoundError, ValueError) as exc:
         return {"status": "failed", "errors": [str(exc)]}
+    fallback_blog = False
+    if blog_at_utc:
+        blog = validate_canonical_utc_timestamp(blog_at_utc)
+    else:
+        published = campaign.get("blog_publish") if isinstance(campaign.get("blog_publish"), dict) else {}
+        blog = validate_canonical_utc_timestamp(str(published.get("published_at_utc") or campaign.get("created_at") or ""))
+        fallback_blog = True
+    linkedin = validate_canonical_utc_timestamp(linkedin_at_utc) if linkedin_at_utc else None
+    if linkedin and not fallback_blog and linkedin < blog:
+        return {"status": "failed", "errors": ["linkedin_before_blog"]}
     now = datetime.now(timezone.utc)
-    if datetime.fromisoformat(blog.replace("Z", "+00:00")) <= now or (linkedin and datetime.fromisoformat(linkedin.replace("Z", "+00:00")) <= now):
+    if (not fallback_blog and datetime.fromisoformat(blog.replace("Z", "+00:00")) <= now) or (linkedin and datetime.fromisoformat(linkedin.replace("Z", "+00:00")) <= now):
         return {"status": "failed", "errors": ["article_schedule_time_invalid"]}
     current_version = str(campaign.get("updated_at") or campaign.get("created_at") or "")
     if expected_version and expected_version != current_version:
@@ -215,23 +222,56 @@ def schedule_article(
         ]
         if not schedulable_variants:
             return {"status": "failed", "errors": ["linkedin_package_required"]}
+    if dry_run and linkedin:
+        preview = schedule_linkedin_distribution(
+            base_path,
+            campaign_id=campaign_id,
+            start_at_utc=linkedin,
+            timezone="UTC",
+            strategy=strategy,
+            dry_run=True,
+        )
+        if preview.status == "failed":
+            return {"status": "failed", "errors": list(preview.errors)}
+        return {
+            "status": "preview",
+            "campaign_id": campaign_id,
+            "blog_at_utc": blog,
+            "linkedin_at_utc": linkedin,
+            "variant_schedules": preview.variant_schedules,
+            "distribution": preview.distribution,
+        }
     if not dry_run:
         campaign.setdefault("blog_publish", {})["scheduled_at_utc"] = blog
         if linkedin:
+            distribution_scheduled = False
             if campaign.get("state") in {"derivatives_generated", "distribution_scheduled"}:
                 linkedin_result = schedule_linkedin_distribution(
                     base_path,
                     campaign_id=campaign_id,
                     start_at_utc=linkedin,
                     timezone="UTC",
+                    strategy=strategy,
                 )
                 if getattr(linkedin_result, "status", None) == "failed":
                     return {"status": "failed", "errors": list(getattr(linkedin_result, "errors", []) or ["linkedin_schedule_failed"])}
                 _, campaign = _load_campaign(base_path, campaign_id)
-            for variant in variants:
-                if isinstance(variant, dict) and variant.get("publish_state") in {"pending", "queued", "scheduled"}:
-                    variant["scheduled_at_utc"] = linkedin
+                distribution_scheduled = True
+            if not distribution_scheduled:
+                for variant in variants:
+                    if isinstance(variant, dict) and variant.get("publish_state") in {"pending", "queued", "scheduled"}:
+                        variant["scheduled_at_utc"] = linkedin
             campaign.setdefault("linkedin_distribution", {})["operator_scheduled_at_utc"] = linkedin
         campaign["updated_at"] = utc_now_iso()
         path.write_text(json.dumps(campaign, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"status": "preview" if dry_run else "scheduled", "campaign_id": campaign_id, "blog_at_utc": blog, "linkedin_at_utc": linkedin}
+    distribution = campaign.get("linkedin_distribution") if isinstance(campaign.get("linkedin_distribution"), dict) else {}
+    schedules = [
+        {
+            "variant": item.get("variant"),
+            "scheduled_at_utc": item.get("scheduled_at_utc"),
+            "local_scheduled_at": item.get("local_scheduled_at"),
+        }
+        for item in (campaign.get("variants") if isinstance(campaign.get("variants"), list) else [])
+        if isinstance(item, dict) and item.get("scheduled_at_utc")
+    ]
+    return {"status": "preview" if dry_run else "scheduled", "campaign_id": campaign_id, "blog_at_utc": blog, "linkedin_at_utc": linkedin, "variant_schedules": schedules, "distribution": distribution}

@@ -1,6 +1,6 @@
 # Flow B simplified policy (US-074 / US-075)
 
-**Status:** Policy defined 2026-07-19 (documentation). **US-076–US-082** are **implemented, deployed, and Story accepted** (gap settings, detect, discovery, draft generation, approve/reject, promote + spill A, gap trigger); `gap_trigger_enabled` remains default false; n8n gap-trigger export remains inactive until operator activation — see [CURRENT-STATE.md](../CURRENT-STATE.md).
+**Status:** Policy defined 2026-07-19 (documentation). **US-076–US-082** remain the implemented approval/gap pipeline; this policy adds a Friday editorial slot and the common three-post LinkedIn sequence after approval. `gap_trigger_enabled` remains default false; n8n gap-trigger export remains inactive until operator activation — see [CURRENT-STATE.md](../CURRENT-STATE.md).
 **Story IDs:** renumbered 2026-07-19 to match apply order (settings=076 … trigger=082).
 **Product surface:** **Silverman Authority Manager**
 **Planning authority:** [planning-notes-flow-b-simplification.md](../product/planning-notes-flow-b-simplification.md)

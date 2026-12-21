@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from silverman_blog_linkedin.campaign_lifecycle import (
     ACTOR_WORKER,
@@ -29,9 +30,11 @@ from silverman_blog_linkedin.campaign_lifecycle import (
 )
 
 DEFAULT_STAGGER_STRATEGY = "flow_a_staggered"
+WEEKLY_EDITORIAL_POLICY_VERSION = "weekly-editorial-linkedin-v1"
+WEEKLY_EDITORIAL_STRATEGY = "weekly_editorial_v1"
 FLOW_B_SPILL_A_STRATEGY = "flow_b_spill_a"
 ALLOWED_SCHEDULE_STRATEGIES = frozenset(
-    {DEFAULT_STAGGER_STRATEGY, FLOW_B_SPILL_A_STRATEGY}
+    {DEFAULT_STAGGER_STRATEGY, FLOW_B_SPILL_A_STRATEGY, WEEKLY_EDITORIAL_STRATEGY}
 )
 DEFAULT_PUBLISH_HOUR_UTC = 14
 PREFERRED_WEEKDAYS = frozenset({1, 2, 3})  # Tuesday, Wednesday, Thursday
@@ -49,6 +52,12 @@ VARIANT_DAY_OFFSETS: dict[str, int] = {
     "technical-architect": 6,
     "short-provocative": 9,
 }
+
+EDITORIAL_SEQUENCE: tuple[str, ...] = (
+    "executive-recruiter",
+    "technical-architect",
+    "short-provocative",
+)
 
 LINKEDIN_SCHEDULE_CAMPAIGN_NOT_FOUND = "linkedin_schedule_campaign_not_found"
 LINKEDIN_SCHEDULE_FLOW_NOT_ALLOWED = "linkedin_schedule_flow_not_allowed"
@@ -108,12 +117,14 @@ def build_schedule_idempotency_key(
     strategy: str,
     anchor_utc: str,
     flow: str,
+    policy_version: str = WEEKLY_EDITORIAL_POLICY_VERSION,
+    timezone_name: str = "UTC",
 ) -> str:
     """Build schedule-level idempotency key with sorted variant list."""
     sorted_variants = ",".join(sorted(variant_ids))
     return (
         f"schedule:{campaign_id}:{source_content_sha256}:"
-        f"{package_idempotency_key}:{sorted_variants}:{strategy}:{anchor_utc}:{flow}"
+        f"{package_idempotency_key}:{sorted_variants}:{strategy}:{anchor_utc}:{flow}:{policy_version}:{timezone_name}"
     )
 
 
@@ -225,7 +236,7 @@ def _completed_result(
 
 
 def _variant_schedule_summary(entry: dict[str, Any]) -> dict[str, Any]:
-    return {
+    summary = {
         "variant": entry["variant"],
         "artifact_relative_path": entry["artifact_relative_path"],
         "derivative_content_sha256": entry["derivative_content_sha256"],
@@ -233,6 +244,10 @@ def _variant_schedule_summary(entry: dict[str, Any]) -> dict[str, Any]:
         "publish_state": entry["publish_state"],
         "schedule_idempotency_key": entry["schedule_idempotency_key"],
     }
+    for key in ("source_public_url", "public_image_url", "public_image_path", "local_scheduled_at"):
+        if entry.get(key) is not None:
+            summary[key] = entry[key]
+    return summary
 
 
 def _ordered_variant_ids(variant_ids: list[str]) -> list[str]:
@@ -278,6 +293,49 @@ def _compute_staggered_schedules(
         scheduled = anchor + timedelta(days=day_offset)
         schedules[variant_id] = scheduled.strftime("%Y-%m-%dT%H:%M:%SZ")
     return schedules
+
+
+def _valid_minutes() -> tuple[int, ...]:
+    return tuple(minute for minute in range(5, 60) if minute not in {30, 45})
+
+
+def _compute_editorial_schedules(
+    *, campaign_id: str, anchor_utc: str, timezone_name: str | None
+) -> tuple[dict[str, str] | None, dict[str, str], str | None]:
+    """Compute a stable three-day plan in the operator timezone.
+
+    The anchor hour is respected.  Generated minutes are selected from a
+    deterministic hash and never use the conspicuous 00/30/45 values.
+    """
+    try:
+        tz = ZoneInfo(timezone_name or "UTC")
+    except ZoneInfoNotFoundError:
+        return None, {}, LINKEDIN_SCHEDULE_INVALID_ANCHOR
+    try:
+        anchor = datetime.strptime(anchor_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None, {}, LINKEDIN_SCHEDULE_INVALID_ANCHOR
+    local_anchor = anchor.astimezone(tz)
+    minutes = _valid_minutes()
+    schedules: dict[str, str] = {}
+    locals_out: dict[str, str] = {}
+    for index, variant_id in enumerate(EDITORIAL_SEQUENCE):
+        local_day = local_anchor.date() + timedelta(days=index)
+        if index == 0 and local_anchor.minute in minutes:
+            minute = local_anchor.minute
+        else:
+            digest = hashlib.sha256(
+                f"{campaign_id}:{WEEKLY_EDITORIAL_POLICY_VERSION}:{index}:{local_day.isoformat()}:{timezone_name or 'UTC'}".encode()
+            ).digest()
+            minute = minutes[int.from_bytes(digest[:4], "big") % len(minutes)]
+        local_value = datetime(
+            local_day.year, local_day.month, local_day.day,
+            local_anchor.hour, minute, tzinfo=tz,
+        )
+        utc_value = local_value.astimezone(timezone.utc)
+        schedules[variant_id] = utc_value.strftime("%Y-%m-%dT%H:%M:%SZ")
+        locals_out[variant_id] = local_value.isoformat()
+    return schedules, locals_out, None
 
 
 def _compute_staggered_schedules_with_shift_forward(
@@ -394,9 +452,10 @@ def schedule_linkedin_distribution(
     strategy: str | None = None,
     start_at_utc: str | None = None,
     timezone: str | None = None,
+    dry_run: bool = False,
 ) -> LinkedInDistributionScheduleResult:
     """Schedule Flow A LinkedIn distribution for one campaign."""
-    del timezone  # reserved for documentation/future use
+    timezone_name = timezone or "UTC"
 
     campaign = _resolve_campaign(
         base_path,
@@ -478,7 +537,9 @@ def schedule_linkedin_distribution(
             strategy=resolved_strategy,
         )
 
-    variant_ids = sorted(package["variant_ids"])
+    available_variant_ids = _ordered_variant_ids(list(package["variant_ids"]))
+    use_editorial_policy = resolved_strategy == WEEKLY_EDITORIAL_STRATEGY
+    variant_ids = available_variant_ids[:3] if use_editorial_policy else available_variant_ids
     if not variant_ids:
         return _failed_result(
             campaign=campaign,
@@ -522,6 +583,8 @@ def schedule_linkedin_distribution(
         strategy=resolved_strategy,
         anchor_utc=anchor_utc,
         flow=FLOW_A,
+        policy_version=WEEKLY_EDITORIAL_POLICY_VERSION,
+        timezone_name=timezone_name,
     )
 
     if state == STATE_DISTRIBUTION_SCHEDULED:
@@ -561,6 +624,7 @@ def schedule_linkedin_distribution(
             anchor_utc=anchor_utc,
         )
 
+    local_schedule_times: dict[str, str] = {}
     if resolved_strategy == FLOW_B_SPILL_A_STRATEGY:
         from silverman_blog_linkedin.flow_b_spill_schedule import (
             compute_spill_a_schedules,
@@ -591,6 +655,19 @@ def schedule_linkedin_distribution(
                 strategy=resolved_strategy,
                 anchor_utc=anchor_utc,
             )
+    elif use_editorial_policy:
+        schedule_times, local_schedule_times, schedule_error = _compute_editorial_schedules(
+            campaign_id=campaign["campaign_id"],
+            anchor_utc=anchor_utc,
+            timezone_name=timezone_name,
+        )
+        if schedule_error or schedule_times is None:
+            return _failed_result(
+                campaign=campaign,
+                errors=[schedule_error or LINKEDIN_SCHEDULE_NO_FEASIBLE_SLOT],
+                strategy=resolved_strategy,
+                anchor_utc=anchor_utc,
+            )
     else:
         schedule_times, stagger_error = _compute_staggered_schedules_with_shift_forward(
             base_path,
@@ -605,6 +682,31 @@ def schedule_linkedin_distribution(
                 strategy=resolved_strategy,
                 anchor_utc=anchor_utc,
             )
+    if dry_run:
+        preview_entries = []
+        for variant_id in _ordered_variant_ids(variant_ids):
+            entry = dict(metadata_map[variant_id])
+            entry["scheduled_at_utc"] = schedule_times[variant_id]
+            if local_schedule_times.get(variant_id):
+                entry["local_scheduled_at"] = local_schedule_times[variant_id]
+            preview_entries.append(_variant_schedule_summary(entry))
+        return LinkedInDistributionScheduleResult(
+            status="preview",
+            campaign_id=campaign["campaign_id"],
+            state=campaign.get("state"),
+            strategy=resolved_strategy,
+            anchor_utc=anchor_utc,
+            variant_schedules=preview_entries,
+            distribution={
+                "distribution_id": _distribution_id(campaign["campaign_id"]),
+                "strategy": resolved_strategy,
+                "anchor_utc": anchor_utc,
+                "timezone": timezone_name,
+                "policy_version": WEEKLY_EDITORIAL_POLICY_VERSION,
+                "variant_ids": variant_ids,
+            },
+            metadata_written=False,
+        )
     campaign_id_resolved = campaign["campaign_id"]
 
     for _cas_attempt in range(SCHEDULE_CAS_MAX_ATTEMPTS):
@@ -678,6 +780,14 @@ def schedule_linkedin_distribution(
                 scheduled_at_utc=scheduled_at,
                 flow=FLOW_A,
             )
+            if use_editorial_policy:
+                entry["local_scheduled_at"] = local_schedule_times.get(variant_id)
+            article_preview = package.get("article_preview") if isinstance(package.get("article_preview"), dict) else {}
+            if campaign.get("source_public_url"):
+                entry["source_public_url"] = campaign["source_public_url"]
+            for image_key in ("public_image_url", "public_image_path"):
+                if article_preview.get(image_key):
+                    entry[image_key] = article_preview[image_key]
             working_metadata_map[variant_id] = entry
             updated_entries.append(entry)
 
@@ -687,6 +797,8 @@ def schedule_linkedin_distribution(
             "idempotency_key": schedule_idempotency_key,
             "strategy": resolved_strategy,
             "anchor_utc": anchor_utc,
+            "timezone": timezone_name,
+            "policy_version": WEEKLY_EDITORIAL_POLICY_VERSION,
             "variant_ids": variant_ids,
         }
         if resolved_strategy == FLOW_B_SPILL_A_STRATEGY:

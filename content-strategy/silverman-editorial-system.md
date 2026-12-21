@@ -625,7 +625,7 @@ Publication policy consistent with product backlog P4 (simplified Flow B) and Fl
 | **Blog publish** | MAY proceed automatically | MUST NOT until recorded blog approval + promote to `ready/`; then MAY via Flow A |
 | **LinkedIn package / schedule** | MAY generate automatically | MUST NOT until blog approval; then MAY via Flow A (spill algorithm A for surplus slots) |
 | **LinkedIn publish** | Expected per `#linkedin-distribution-strategy` when integration and enablement allow; optional supervision | Same as Flow A after blog approval |
-| **Calendar role** | Consumes scheduled variants | **Weekly gap sensor** (next local week; gap = 0 LinkedIn posts; typically Friday → following week; up to 2 drafts) may trigger Flow B (BL-019) |
+| **Calendar role** | Consumes scheduled variants | **Friday Flow B slot**; the weekly gap sensor may prepare an approved draft for that slot, but never bypasses blog approval |
 | **Implementation status** | Active (console / publish path per CURRENT-STATE) | Backlog BL-016–BL-019 (US-074–US-082); not yet implemented |
 
 ### Flow A automatic path (operational)
@@ -633,8 +633,8 @@ Publication policy consistent with product backlog P4 (simplified Flow B) and Fl
 1. User places `<source_slug>.md` + `.png` in `blog-posts/ready/` (including Flow B drafts promoted from `pending-approval/` after approval).
 2. `POST /validate-ready-post` (future) passes structural + editorial checks.
 3. Blog publishes to GitHub Pages; `source_public_url` confirmed.
-4. Derivative package generated (≥3 variants).
-5. Variants scheduled per `#linkedin-distribution-strategy` (`publish_state` `pending` = optional supervision window).
+4. Derivative package generated with exactly three variants.
+5. Variants scheduled on the selected day and the following two local calendar days (`publish_state` `pending` = optional supervision window).
 6. LinkedIn API queue/publish per strategy when integration, enablement, and automation (e.g. BL-007) allow — not blocked on mandatory per-variant human approval.
 
 ### Flow A LinkedIn supervision (optional)
@@ -648,7 +648,7 @@ While variants remain `pending` before API queue/send, the operator MAY edit, de
 3. AI generates blog draft + image into **`blog-posts/pending-approval/`**; **no** auto-publish.
 4. Operator **approves** or **rejects** the blog in **Silverman Authority Manager** (single hard gate; no revision CMS required in P4).
 5. On approve: recorded approval + promote/move from `pending-approval/` to `blog-posts/ready/`.
-6. From then on: identical to Flow A (including optional LinkedIn supervision and spill algorithm A for surplus LinkedIn slots).
+6. From then on: identical to Flow A (including exactly three consecutive LinkedIn dates and optional supervision).
 
 ### Flow B guardrail
 
@@ -764,15 +764,7 @@ Canon is documentation + CI presence test only. `linkedin_prompt.py` hardcoded f
 - **Structure:** Constraint → pattern → failure mode avoided → link CTA.
 - **CTA phrasing:** "I broke down the modeling steps here: {source_public_url}"
 
-#### Variant 3: engineering-leadership
-
-- **Hook:** "Your team isn't slow because they lack ORM skill—they're debating domain language that should have been settled in week one."
-- **Objective:** Help EMs recognize process smell and coach toward domain workshops before sprint velocity metrics.
-- **Angle:** Team dynamics, backlog churn, and when to pause feature work for modeling.
-- **Structure:** Team symptom → root cause → leadership action → link CTA.
-- **CTA phrasing:** "How we reset the sprint around domain clarity: {source_public_url}"
-
-#### Variant 4: short-provocative
+#### Variant 3: short-provocative
 
 - **Hook:** "Starting with the database is a confession that you let persistence design your product language."
 - **Objective:** Pattern interrupt for senior ICs and architecture enthusiasts.
@@ -780,9 +772,11 @@ Canon is documentation + CI presence test only. `linkedin_prompt.py` hardcoded f
 - **Structure:** Bold line → 3 short paragraphs → optional single-line link CTA.
 - **CTA phrasing:** "{source_public_url}" (minimal) OR no CTA if post stands alone.
 
-**Redundancy check:** Four distinct hooks, four objectives, four structures, four CTA phrasings—compliant with `#no-redundancy-rules`.
+The historical `engineering-leadership` lens remains documented for compatibility with legacy packages, but new weekly schedules publish exactly three positions: executive-recruiter, technical-architect, and short-provocative.
 
-**Distribution sketch:** Publish executive-recruiter Tuesday 09:00 → technical-architect Friday+3 09:00 → short-provocative Tuesday+6 17:00 → engineering-leadership Friday+9 09:00 (if 4-variant package). America/Bogota.
+**Redundancy check:** Three distinct hooks, objectives, structures, and CTA phrasings—compliant with `#no-redundancy-rules`.
+
+**Distribution sketch:** Publish the three variants on the selected local day and the following two local days at deterministic non-round minutes. America/Bogota.
 
 ### Style transformation examples
 

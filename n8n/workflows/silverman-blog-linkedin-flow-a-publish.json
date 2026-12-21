@@ -69,7 +69,7 @@
             {
               "id": "e0f5c4d3-6f70-8192-a3b4c5d6e7f9",
               "name": "schedule_strategy",
-              "value": "",
+              "value": "weekly_editorial_v1",
               "type": "string"
             },
             {
@@ -767,7 +767,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ (() => { const config = $('Set Configuration').first().json; const item = $json; const body = {}; if (item.campaign_id) body.campaign_id = item.campaign_id; else if (item.source_relative_path) body.source_relative_path = item.source_relative_path; const strategy = (config.schedule_strategy || '').trim(); const startAt = (config.start_at_utc || '').trim(); const tz = (config.timezone || '').trim(); if (strategy) body.strategy = strategy; if (startAt) body.start_at_utc = startAt; if (tz) body.timezone = tz; return JSON.stringify(body); })() }}",
+        "jsonBody": "={{ (() => { const config = $('Set Configuration').first().json; const item = $json; const body = { dry_run: false }; if (item.campaign_id) body.campaign_id = item.campaign_id; else if (item.source_relative_path) body.source_relative_path = item.source_relative_path; const strategy = (config.schedule_strategy || '').trim(); const startAt = (config.start_at_utc || '').trim(); const tz = (config.timezone || '').trim(); if (strategy) body.strategy = strategy; if (startAt) body.start_at_utc = startAt; if (tz) body.timezone = tz; return JSON.stringify(body); })() }}",
         "options": {}
       },
       "id": "92e9a697-9641-404b-8a71-bdc2ce893966",
