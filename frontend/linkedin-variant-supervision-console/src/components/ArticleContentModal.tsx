@@ -1,7 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SupervisionApiClient } from "../api/client";
 import type { ArticleDetailResponse } from "../api/types";
 import { Button, cn } from "./ui";
+
+function renderInline(text: string): ReactNode[] {
+  const parts = text.split(/(\[[^\]]+\]\(https?:\/\/[^)]+\)|\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+    if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer" className="text-accent underline">{link[1]}</a>;
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function FormattedMarkdown({ content }: { content: string }) {
+  const blocks = content.split(/\n{2,}/).filter(Boolean);
+  return <div className="grid gap-4 leading-7 text-ink">{blocks.map((block, index) => {
+    const lines = block.split("\n");
+    if (/^#{1,3} /.test(lines[0])) { const level = lines[0].match(/^#+/)?.[0].length ?? 1; const Tag = (`h${Math.min(level, 3)}`) as "h1" | "h2" | "h3"; return <Tag key={index} className="text-xl font-black">{renderInline(lines[0].replace(/^#{1,3} /, ""))}</Tag>; }
+    if (lines.every((line) => /^[-*] /.test(line))) return <ul key={index} className="list-disc pl-6">{lines.map((line) => <li key={line}>{renderInline(line.replace(/^[-*] /, ""))}</li>)}</ul>;
+    return <p key={index}>{renderInline(lines.join(" "))}</p>;
+  })}</div>;
+}
 
 export function ArticleContentModal({
   open,
@@ -44,7 +64,7 @@ export function ArticleContentModal({
         {busy && !detail ? <p className="text-muted">Cargando contenido…</p> : null}
         {detail ? <>
           <p className="mb-3 text-sm font-bold text-ink">{detail.title}</p>
-          {mode === "edit" ? <textarea className="min-h-[420px] w-full rounded-control border border-border bg-surface-raised p-3 font-mono text-sm text-ink" value={content} onChange={(event) => setContent(event.target.value)} aria-label="Contenido Markdown" /> : <pre className={cn("whitespace-pre-wrap rounded-control border border-border bg-surface-raised p-4 text-sm leading-6 text-ink")}>{content}</pre>}
+          {mode === "edit" ? <textarea className="min-h-[420px] w-full rounded-control border border-border bg-surface-raised p-3 font-mono text-sm text-ink" value={content} onChange={(event) => setContent(event.target.value)} aria-label="Contenido Markdown" /> : <div className={cn("rounded-control border border-border bg-surface-raised p-4 text-sm") }><FormattedMarkdown content={content} /></div>}
           {message ? <p className="mt-3 text-sm font-bold text-accent" role="status">{message}</p> : null}
           {mode === "edit" ? <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button disabled={busy} onClick={() => void save()}>Guardar cambios</Button></div> : null}
         </> : null}
