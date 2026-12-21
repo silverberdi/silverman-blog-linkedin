@@ -21,7 +21,7 @@
 
 - [ ] 4.1 Add focused frontend/worker tests for all new behavior and run them successfully.
 - [x] 4.2 Run frontend production build and `openspec validate refine-article-console-actions --strict` successfully.
-- [ ] 4.3 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` only for demonstrated behavior.
+- [x] 4.3 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` only for demonstrated behavior.
 - [ ] 4.4 Push to `main`, verify GitHub Actions deployment, and perform a production walkthrough of grid, preview, actions, schedule modal, and creation flow.
 
 ## Workflow follow-up
