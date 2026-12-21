@@ -30,3 +30,8 @@ The console and worker MUST require a persisted LinkedIn package with at least o
 
 - **WHEN** the operator clicks the pending LinkedIn status icon for a campaign with no generated package
 - **THEN** the console offers `Generar paquete LinkedIn`, keeps `Confirmar envío` disabled, and only enables immediate send after package generation succeeds
+
+#### Scenario: Package generation reaches the worker
+
+- **WHEN** the console posts to `/generate-linkedin-package` through the same-origin UI
+- **THEN** the Vite development proxy and production private hop forward that mutation to the worker API

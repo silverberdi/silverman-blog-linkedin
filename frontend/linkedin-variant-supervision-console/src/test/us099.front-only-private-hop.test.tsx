@@ -138,6 +138,7 @@ describe("US-099 same-origin private hop config", () => {
       /location ~ \^\/\([\s\S]*queue-linkedin-publication[\s\S]*publish-linkedin-due-variants[\s\S]*proxy_pass http:\/\/\$\{SILVERMAN_OPERATOR_UI_WORKER_UPSTREAM_HOSTPORT\}/,
     );
     expect(template).toContain("repair-linkedin-campaign-schedule");
+    expect(template).toContain("generate-linkedin-package");
   });
 });
 
