@@ -9,3 +9,4 @@
 - [x] Gate immediate LinkedIn send from the article status icon on package generation and cover the transition with a frontend test.
 - [x] Forward `/generate-linkedin-package` through the UI development proxy and production Nginx private hop, with a route regression test.
 - [x] Expose persisted package readiness in the campaign index and use it to enable scheduling for generated-but-unscheduled packages.
+- [x] Refresh package evidence when opening the scheduling modal so stale article-list state cannot hide the LinkedIn date/time control.
