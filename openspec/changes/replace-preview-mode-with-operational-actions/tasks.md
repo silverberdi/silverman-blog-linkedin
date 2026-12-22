@@ -28,7 +28,7 @@
 
 - [x] 4.1 Run focused worker and frontend tests plus `openspec validate --strict`; verify no n8n workflow or Execute Command path changes.
 - [x] 4.2 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` only for demonstrated behavior; verify the docs distinguish implemented, deployed, and operationally validated outcomes.
-- [ ] 4.3 Deploy worker and separated UI through GitHub Actions; verify the production health endpoint, environment pairing, authenticated capability projection, and absence of secret leakage.
+- [x] 4.3 Deploy worker and separated UI through GitHub Actions; verify the production health endpoint, environment pairing, authenticated capability projection, and absence of secret leakage.
 - [ ] 4.4 Perform business validation with one package generation and one schedule save in production without confirming a LinkedIn publication; verify persisted metadata, table, and calendar agree after refresh.
 - [ ] 4.5 Repeat production validation after the persistence fix; verify package readiness, campaign identity, anchor time, and calendar item agree after a fresh session read.
 
