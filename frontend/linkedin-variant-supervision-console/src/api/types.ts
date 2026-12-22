@@ -58,6 +58,8 @@ export interface FlowACampaignIndexResponse {
     };
     linkedin_package_ready?: boolean;
     linkedin_variant_count?: number;
+    linkedin_published_count?: number;
+    linkedin_total_count?: number;
     source_relative_path?: string | null;
   }>;
 }

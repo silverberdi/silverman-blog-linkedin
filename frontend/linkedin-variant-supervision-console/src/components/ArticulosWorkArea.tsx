@@ -52,6 +52,7 @@ function toneForArticle(article: ArticleRecord): OperationalTone {
 
 function statusClass(status: string | undefined): string {
   if (status === "completed") return "bg-accent text-accent-ink";
+  if (status === "in_progress") return "border border-warn bg-warn/20 text-warn";
   if (status === "failed") return "bg-danger text-white";
   if (status === "not_operational") return "bg-muted text-surface";
   return "border border-white/70 bg-transparent text-white";
@@ -61,7 +62,13 @@ function ChannelStatusCell({ data, context }: ICellRendererParams<ArticleRecord>
   if (!data) return null;
   const statuses = data.channelStatus ?? { blog: "pending", linkedin: "pending", x: "not_operational" };
   return <div className="flex h-full items-center gap-2" aria-label="Estado de canales">
-    {([['Blog', statuses.blog, BookOpen, 'blog'], ['LinkedIn', statuses.linkedin, Linkedin, 'linkedin'], ['X', statuses.x, X, 'x']] as const).map(([label, value, Icon, channel]) => <button key={label} type="button" className={cn("inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${value === "completed" ? "realizado" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente"}`} aria-label={`${label}: ${value}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><Icon className="size-5" aria-hidden="true" /></button>)}
+    {([['Blog', statuses.blog, BookOpen, 'blog'], ['LinkedIn', statuses.linkedin, Linkedin, 'linkedin'], ['X', statuses.x, X, 'x']] as const).map(([label, value, Icon, channel]) => {
+      const progress = channel === "linkedin" && data.linkedinTotalCount && data.linkedinPublishedCount
+        ? `${data.linkedinPublishedCount}/${data.linkedinTotalCount}`
+        : null;
+      const description = value === "completed" ? "realizado" : value === "in_progress" ? "en progreso" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente";
+      return <button key={label} type="button" className={cn("relative inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><Icon className="size-5" aria-hidden="true" />{progress ? <span className="absolute -right-2 -top-2 rounded-full border border-warn bg-surface px-1 text-[0.55rem] leading-4 text-warn">{progress}</span> : null}</button>;
+    })}
   </div>;
 }
 
@@ -174,6 +181,9 @@ export function ArticulosWorkArea() {
     created_at?: string | null;
     channel_status?: { blog?: string; linkedin?: string; x?: string };
     linkedin_package_ready?: boolean;
+    linkedin_variant_count?: number;
+    linkedin_published_count?: number;
+    linkedin_total_count?: number;
     source_relative_path?: string | null;
   }>>([]);
 
@@ -241,6 +251,8 @@ export function ArticulosWorkArea() {
             x: campaign.channel_status?.x ?? "not_operational",
           },
           linkedinPackageReady: campaign.linkedin_package_ready === true,
+          linkedinPublishedCount: campaign.linkedin_published_count ?? 0,
+          linkedinTotalCount: campaign.linkedin_total_count ?? campaign.linkedin_variant_count ?? 0,
           sourceRelativePath: campaign.source_relative_path ?? null,
         };
       });
@@ -258,6 +270,8 @@ export function ArticulosWorkArea() {
         },
         sourceRelativePath: article.sourceRelativePath ?? campaign.source_relative_path ?? null,
         linkedinPackageReady: article.linkedinPackageReady ?? campaign.linkedin_package_ready === true,
+        linkedinPublishedCount: article.linkedinPublishedCount ?? campaign.linkedin_published_count ?? 0,
+        linkedinTotalCount: article.linkedinTotalCount ?? campaign.linkedin_total_count ?? campaign.linkedin_variant_count ?? 0,
       };
     });
   }, [scheduleSnapshot, snapshot, operationalCampaigns]);

@@ -164,7 +164,19 @@ def get_article_projection(base_path: Path) -> dict[str, Any]:
             package_variant_ids = linkedin_package.get("variant_ids") if isinstance(linkedin_package.get("variant_ids"), list) else []
             linkedin_package_ready = len(package_variant_ids) > 0
             linkedin_failed = any(isinstance(v, dict) and v.get("publish_state") in {"failed", "blocked"} for v in variants)
-            linkedin_done = any(isinstance(v, dict) and v.get("publish_state") in {"published", "completed"} for v in variants)
+            linkedin_published_count = sum(
+                1 for v in variants
+                if isinstance(v, dict) and v.get("publish_state") in {"published", "completed"}
+            )
+            linkedin_total_count = len(package_variant_ids) or len(variants)
+            linkedin_done = linkedin_total_count > 0 and linkedin_published_count >= linkedin_total_count
+            linkedin_in_progress = 0 < linkedin_published_count < linkedin_total_count
+            linkedin_channel_status = (
+                "completed" if linkedin_done
+                else "in_progress" if linkedin_in_progress
+                else "failed" if linkedin_failed
+                else "pending"
+            )
             blog_done = blog_publish_status in {"published", "completed", "already_published", "reconciled"}
             index.append({
                 "campaign_id": cid,
@@ -172,9 +184,11 @@ def get_article_projection(base_path: Path) -> dict[str, Any]:
                 "created_at": campaign.get("created_at") or campaign.get("updated_at"),
                 "flow_type": flow,
                 "state": state,
-                "channel_status": {"blog": _status(state, failed=state in {"error", "validation_failed"}, completed=blog_done or state in {"blog_published", "flow_a_complete", "distribution_complete"}), "linkedin": _status(state, failed=linkedin_failed, completed=linkedin_done), "x": "not_operational"},
+                "channel_status": {"blog": _status(state, failed=state in {"error", "validation_failed"}, completed=blog_done or state in {"blog_published", "flow_a_complete", "distribution_complete"}), "linkedin": linkedin_channel_status, "x": "not_operational"},
                 "linkedin_package_ready": linkedin_package_ready,
                 "linkedin_variant_count": len(package_variant_ids),
+                "linkedin_published_count": linkedin_published_count,
+                "linkedin_total_count": linkedin_total_count,
                 "source_relative_path": _source_path(base_path, campaign),
             })
         except (OSError, ValueError, json.JSONDecodeError):

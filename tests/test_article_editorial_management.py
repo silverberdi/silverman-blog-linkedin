@@ -76,6 +76,25 @@ def test_projection_exposes_persisted_linkedin_package_readiness(tmp_path):
     assert row["linkedin_variant_count"] == 2
 
 
+def test_projection_marks_partial_linkedin_publication_in_progress(tmp_path):
+    (tmp_path / "metadata" / "campaigns").mkdir(parents=True)
+    (tmp_path / "metadata" / "campaigns" / "partial.json").write_text(json.dumps({
+        "campaign_id": "partial",
+        "state": "distribution_scheduled",
+        "linkedin_package": {"variant_ids": ["one", "two", "three"]},
+        "variants": [
+            {"variant": "one", "publish_state": "published"},
+            {"variant": "two", "publish_state": "pending"},
+            {"variant": "three", "publish_state": "pending"},
+        ],
+    }))
+
+    row = get_article_projection(tmp_path)["articles"][0]
+    assert row["channel_status"]["linkedin"] == "in_progress"
+    assert row["linkedin_published_count"] == 1
+    assert row["linkedin_total_count"] == 3
+
+
 def test_schedule_linkedin_requires_package_and_preserves_metadata(tmp_path):
     _fixture(tmp_path)
     campaign_path = tmp_path / "metadata" / "campaigns" / "camp.json"
