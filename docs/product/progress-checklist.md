@@ -1,5 +1,10 @@
 # Backlog and User Story Progress Checklist
 
+## 2026-12-22 operational-actions follow-up
+
+- `replace-preview-mode-with-operational-actions` remains in progress. Code is deployed, but production acceptance is intentionally not marked complete: package persistence and article/calendar identity diverged during the first smoke validation.
+- Do not mark package/schedule behavior accepted until a fresh production read proves the same campaign ID, package readiness, anchor time, and calendar item after refresh.
+
 Use this checklist to track business progress. Mark items only when the stated business outcome has been reviewed and accepted.
 
 ## Status Legend

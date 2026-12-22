@@ -2181,6 +2181,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if result.campaign_id:
             try:
                 payload["capabilities"] = get_campaign_action_capabilities(settings.base_path, result.campaign_id)
+                projection = get_article_projection(settings.base_path).get("campaigns", [])
+                persisted = next((item for item in projection if item.get("campaign_id") == result.campaign_id), None)
+                payload["linkedin_package_ready"] = bool(persisted and persisted.get("linkedin_package_ready"))
+                if result.status == "completed" and not payload["linkedin_package_ready"]:
+                    payload["status"] = "failed"
+                    payload["errors"] = ["linkedin_package_persistence_mismatch"]
             except (FileNotFoundError, ValueError):
                 pass
         return payload
@@ -3082,7 +3088,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             result.campaign_id,
             result.state,
         )
-        return result.to_dict()
+        payload = result.to_dict()
+        if result.campaign_id:
+            try:
+                payload["capabilities"] = get_campaign_action_capabilities(settings.base_path, result.campaign_id)
+                projection = get_article_projection(settings.base_path).get("campaigns", [])
+                persisted = next((item for item in projection if item.get("campaign_id") == result.campaign_id), None)
+                payload["linkedin_package_ready"] = bool(persisted and persisted.get("linkedin_package_ready"))
+                if result.status == "completed" and not payload["linkedin_package_ready"]:
+                    payload["status"] = "failed"
+                    payload["errors"] = ["linkedin_package_persistence_mismatch"]
+            except (FileNotFoundError, ValueError):
+                pass
+        return payload
 
     @app.post("/schedule-linkedin-distribution")
     def schedule_linkedin_distribution_endpoint(
@@ -3170,7 +3188,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             skipped,
             len(result.results),
         )
-        return result.to_dict()
+        payload = result.to_dict()
+        if body.campaign_id:
+            try:
+                payload["campaign_id"] = body.campaign_id
+                payload["capabilities"] = get_campaign_action_capabilities(settings.base_path, body.campaign_id)
+            except (FileNotFoundError, ValueError):
+                pass
+        return payload
 
     @app.post("/generate-x-distribution")
     def generate_x_distribution_endpoint(
@@ -3765,6 +3790,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if result.get("status") == "failed":
             raise HTTPException(status_code=422, detail=(result.get("errors") or ["article_schedule_failed"])[0])
+        if result.get("campaign_id") != campaign_id:
+            raise HTTPException(status_code=409, detail="campaign_identity_mismatch")
         return result
 
     @app.get("/flow-a/linkedin-variants/pending-supervision")

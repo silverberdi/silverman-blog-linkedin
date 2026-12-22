@@ -284,6 +284,25 @@ def test_linkedin_items_prefer_article_title_over_audience(schedule_base: Path):
     assert item.audience == "engineering managers"
 
 
+def test_linkedin_items_use_campaign_title_when_variant_title_is_stale(schedule_base: Path):
+    campaign = _write_campaign(
+        schedule_base,
+        variants=[_variant("engineering-leadership", article_title="Stale source title")],
+    )
+    payload = json.loads(campaign.read_text(encoding="utf-8"))
+    payload["title"] = "Authoritative campaign title"
+    campaign.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = get_flow_a_schedule_visibility(
+        schedule_base,
+        year=2026,
+        month=7,
+        environ={"SILVERMAN_LINKEDIN_PUBLICATION_ENABLED": "true"},
+    )
+
+    assert result.items[0].title == "Authoritative campaign title"
+
+
 def test_month_windowing_excludes_other_months(schedule_base: Path):
     _write_calendar(
         schedule_base,

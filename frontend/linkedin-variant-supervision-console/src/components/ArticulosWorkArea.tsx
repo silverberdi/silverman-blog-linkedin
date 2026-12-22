@@ -331,6 +331,10 @@ export function ArticulosWorkArea() {
       if (result.status === "failed" || result.status === "error") {
         throw new Error(result.errors?.join(", ") || "No se pudo generar el paquete LinkedIn.");
       }
+      if (result.campaign_id && result.campaign_id !== immediateAction.article.campaignId) throw new Error("campaign_identity_mismatch");
+      const projection = await client.getFlowACampaignIndex();
+      const persisted = projection.campaigns?.find((item) => item.campaign_id === immediateAction.article.campaignId);
+      if (!persisted?.linkedin_package_ready) throw new Error("linkedin_package_persistence_mismatch");
       const generatedVariant = result.variants?.find((variant) => variant.variant || variant.variant_id);
       setImmediateVariantId(generatedVariant?.variant ?? generatedVariant?.variant_id ?? null);
       setImmediatePackageReady(true);

@@ -1,5 +1,12 @@
 # Current State
 
+## Operational article actions (2026-12-22)
+
+- Implemented and deployed through GitHub Actions in commit `a1ec155`: package, schedule, and publish are separate actions; normal article flows no longer expose a preview/commit mode.
+- Backend and UI now include capability gating and campaign-scoped read-after-write checks for package and schedule operations.
+- Local evidence: focused worker tests, schedule-visibility tests, focused Vitest, TypeScript/Vite build, Python compilation, and strict OpenSpec validation pass.
+- Production smoke validation is **not accepted yet**: a package generation and schedule save returned transient success, but a fresh read did not consistently show the package and the calendar projection did not match the selected article/time. The follow-up persistence/identity fix is in progress and must be redeployed and revalidated before marking this behavior operationally validated.
+
 Canonical project status for `silverman-blog-linkedin`. Authority rules: [CONTEXT-AUTHORITY.md](CONTEXT-AUTHORITY.md). Terminology: [GLOSSARY.md](GLOSSARY.md). Live flags: [RUNTIME-STATE.md](RUNTIME-STATE.md).
 
 **`last_verified_at_utc`:** `2026-07-23T16:27:00Z`

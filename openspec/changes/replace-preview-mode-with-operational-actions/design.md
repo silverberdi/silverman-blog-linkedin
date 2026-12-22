@@ -50,6 +50,12 @@ Alternative considered: keep the switch but default it to real. Rejected because
 
 After a successful mutation, the UI applies the returned persisted result immediately and performs one authoritative refresh of article/calendar projections. On failure, it retains the prior displayed state and shows the stable reason. This avoids optimistic green badges and prevents the calendar from becoming a second, stale source of truth.
 
+The response and refreshed projection MUST be checked against the requested `campaign_id`. Package generation MUST prove `linkedin_package_ready` after refresh. Scheduling MUST prove the requested anchor and campaign identity through the article projection and calendar projection before showing success. If any read-after-write check diverges, the UI reports a persistence mismatch and does not close the action as successful.
+
+### 7. Campaign identity is explicit across virtualized rows
+
+Every mutation callback captures the campaign ID in a stable row action closure and validates the same ID in the returned payload. The UI MUST NOT derive the target from row position, current selection, or a later virtualized-grid render. A schedule response whose `campaign_id` differs from the requested ID is rejected as `campaign_identity_mismatch`.
+
 ### 6. Handle incomplete campaigns additively
 
 The scheduling service may reschedule only eligible pending/queued/scheduled variants in `flow_a_complete` or `distribution_scheduled` campaigns. Published variants and evidence remain untouched. Fully published campaigns remain blocked. No lifecycle transition beyond the existing valid state machine is introduced.
@@ -61,6 +67,7 @@ The scheduling service may reschedule only eligible pending/queued/scheduled var
 - [Risk] Capability projection can become stale during a session → [Mitigation] refresh after every mutation and on auth/capability changes; never enable actions from stale local status alone.
 - [Risk] A partial campaign may have published and pending variants mixed together → [Mitigation] schedule only eligible variants and preserve published evidence; add regression fixtures for 0/1/2/3 published variants.
 - [Risk] UI and worker deploys can be out of sync → [Mitigation] deploy both through the existing GitHub Actions workflow, verify health and API contracts, and roll back the commit if the capability contract fails smoke tests.
+- [Risk] A successful HTTP response can still be followed by stale or cross-campaign projections → [Mitigation] enforce campaign-scoped read-after-write checks and fail closed on identity or persisted-state divergence.
 
 ## Migration Plan
 

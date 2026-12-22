@@ -638,9 +638,14 @@ def _linkedin_rows_from_campaign(
             if isinstance(evidence, dict):
                 _ = _optional_http_status(evidence.get("http_status"))
 
+        # The campaign metadata is the identity-bearing source for the article
+        # title. Variant artifacts can be stale or copied from another source;
+        # letting them win makes the calendar appear to belong to a different
+        # row even when campaign_id is correct.
         title = (
-            _optional_str(entry.get("article_title"))
+            _optional_str(campaign.get("title"))
             or _optional_str(campaign.get("article_title"))
+            or _optional_str(entry.get("article_title"))
             or _optional_str(campaign.get("public_slug"))
             or _optional_str(entry.get("audience"))
             or variant_id

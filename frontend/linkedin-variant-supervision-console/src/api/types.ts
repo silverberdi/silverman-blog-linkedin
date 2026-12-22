@@ -117,6 +117,13 @@ export interface ArticleScheduleResponse {
   capabilities?: ArticleActionCapabilities;
 }
 
+export interface PublishLinkedInResponse {
+  status?: string;
+  campaign_id?: string | null;
+  capabilities?: ArticleActionCapabilities;
+  [key: string]: unknown;
+}
+
 export interface GenerateLinkedInPackageResponse {
   status: string;
   campaign_id?: string | null;
@@ -130,6 +137,7 @@ export interface GenerateLinkedInPackageResponse {
   errors?: string[];
   warnings?: string[];
   capabilities?: ArticleActionCapabilities;
+  linkedin_package_ready?: boolean;
 }
 export const DEEPSEEK_SUGGESTION_PREVIEW_PATH = "/authority-manager/ai/suggestion-preview";
 
@@ -733,6 +741,7 @@ export interface PublishDueVariantResult {
   warnings: string[];
   auto_queue_pending?: boolean;
   auto_queue_results?: PublishDueAutoQueueResultItem[];
+  capabilities?: ArticleActionCapabilities;
 }
 
 export interface QueueLinkedInPublicationRequest {

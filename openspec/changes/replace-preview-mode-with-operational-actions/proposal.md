@@ -18,6 +18,8 @@ This addresses the open operator-control intent in BL-032 / US-083–US-086 and 
 - Prevent disabled or unauthorized controls from opening mutation dialogs, including forced or stale client interactions.
 - Return explicit blocked reasons when authentication, capability, package, campaign state, or provider readiness prevents an action.
 - Refresh the Articles table, calendar, and status indicators from the authoritative backend response after every successful mutation.
+- Verify every package and schedule mutation with a campaign-scoped read-after-write before reporting success; a response for another campaign, a missing package, or a divergent schedule MUST be treated as failure.
+- Keep the selected campaign identity attached through the refresh so a virtualized table row cannot apply a mutation to a different article.
 - Preserve the existing HTTP-only n8n topology and LinkedIn publication guards.
 
 ## Capabilities

@@ -62,3 +62,22 @@ The normal article workflow MUST NOT require a user-facing global dry-run/commit
 - **WHEN** a test or diagnostic caller uses an internal dry-run parameter
 - **THEN** no production article state changes and the operator workflow remains unchanged
 
+### Requirement: Mutation success is campaign-scoped and read-after-write verified
+
+Package and schedule mutations MUST return the requested campaign identity and enough persisted state to verify a fresh projection. The worker or client MUST reject success when the response belongs to another campaign, the package is not visible after refresh, or the saved anchor/calendar projection diverges from the requested campaign and time.
+
+#### Scenario: Package disappears after generation
+
+- **WHEN** package generation returns but a fresh campaign projection still has no LinkedIn package for the requested campaign
+- **THEN** the operation is reported as a persistence failure and the UI does not present the package as ready
+
+#### Scenario: Schedule response targets another campaign
+
+- **WHEN** a schedule response or refreshed calendar item has a campaign identity different from the requested article
+- **THEN** the operation fails closed with `campaign_identity_mismatch` and the prior UI state remains unchanged
+
+#### Scenario: Schedule projection diverges
+
+- **WHEN** a schedule save reports success but the fresh article/calendar projection does not contain the requested anchor for that campaign
+- **THEN** the UI reports a persistence mismatch instead of closing the action as successfully scheduled
+
