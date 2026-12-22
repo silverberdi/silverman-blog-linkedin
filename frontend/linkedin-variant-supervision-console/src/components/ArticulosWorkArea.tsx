@@ -12,7 +12,7 @@ import {
 } from "ag-grid-community";
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-quartz.css";
-import { CalendarDays, Eye, Pencil, Trash2, BookOpen, Linkedin, X } from "lucide-react";
+import { CalendarDays, Eye, Pencil, Trash2, BookOpen, Linkedin, X, Check } from "lucide-react";
 import {
   buildArticleRecords,
   DEFAULT_ARTICLE_FILTERS,
@@ -67,7 +67,8 @@ function ChannelStatusCell({ data, context }: ICellRendererParams<ArticleRecord>
         ? `${data.linkedinPublishedCount}/${data.linkedinTotalCount}`
         : null;
       const description = value === "completed" ? "realizado" : value === "in_progress" ? "en progreso" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente";
-      return <button key={label} type="button" className={cn("relative inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><Icon className="size-5" aria-hidden="true" />{progress ? <span className="absolute -right-2 -top-2 rounded-full border border-warn bg-surface px-1 text-[0.55rem] leading-4 text-warn">{progress}</span> : null}</button>;
+      const DisplayIcon = value === "completed" ? Check : Icon;
+      return <button key={label} type="button" className={cn("relative inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><DisplayIcon className="size-5" aria-hidden="true" />{progress ? <span className="absolute -right-2 -top-2 rounded-full border border-warn bg-surface px-1 text-[0.55rem] leading-4 text-warn">{progress}</span> : null}</button>;
     })}
   </div>;
 }
