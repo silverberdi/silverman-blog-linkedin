@@ -537,6 +537,30 @@ def test_idempotent_rerun_does_not_regenerate_or_append_state_history(
     for variant_id, mtime in mtimes.items():
         assert (generated_dir / f"{variant_id}.md").stat().st_mtime == mtime
 
+    assert all(
+        variant.get("publish_state") == "pending"
+        for variant in campaign_after.get("variants", [])
+    )
+
+
+def test_idempotent_legacy_package_normalizes_missing_publish_states(
+    editorial_base: Path,
+):
+    _blog_published_campaign(editorial_base)
+    first = _generate(editorial_base)
+    assert first.status == "completed"
+    metadata_path = editorial_base / METADATA_CAMPAIGNS_RELATIVE / f"{CANONICAL_CAMPAIGN_ID}.json"
+    campaign = json.loads(metadata_path.read_text(encoding="utf-8"))
+    for variant in campaign["variants"]:
+        variant.pop("publish_state", None)
+    metadata_path.write_text(json.dumps(campaign, indent=2) + "\n", encoding="utf-8")
+
+    second = _generate(editorial_base)
+
+    assert second.status == "completed"
+    repaired = json.loads(metadata_path.read_text(encoding="utf-8"))
+    assert all(variant["publish_state"] == "pending" for variant in repaired["variants"])
+
 
 def test_target_exists_without_metadata_proof_fails(editorial_base: Path):
     _blog_published_campaign(editorial_base)
@@ -738,7 +762,7 @@ def test_no_scheduling_metadata_created(editorial_base: Path):
     assert campaign is not None
     raw = json.dumps(campaign)
     assert "schedule_at" not in raw
-    assert "publish_state" not in raw
+    assert all(variant["publish_state"] == "pending" for variant in campaign["variants"])
 
 
 def test_no_linkedin_api_publication_attempted(editorial_base: Path):

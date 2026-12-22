@@ -358,10 +358,45 @@ def _variant_metadata_entry(
         "generated_at": generated_at,
         "provider": provider,
         "model": model,
+        # A successfully generated derivative is ready for operator scheduling.
+        # Publication itself is still handled by the downstream publisher.
+        "publish_state": "pending",
     }
     if article_preview is not None:
         return _attach_article_preview_fields(entry, article_preview)
     return entry
+
+
+def _normalize_pending_variant_states(
+    base_path: Path,
+    campaign: dict[str, Any],
+    *,
+    variant_ids: list[str],
+) -> tuple[dict[str, Any], bool]:
+    """Repair legacy valid packages that predate persisted publish states."""
+    metadata_map = _get_variant_metadata_map(campaign)
+    changed = False
+    for variant_id in variant_ids:
+        entry = metadata_map.get(variant_id)
+        if not isinstance(entry, dict) or entry.get("publish_state") is not None:
+            continue
+        artifact_relative = entry.get("artifact_relative_path")
+        expected_hash = entry.get("derivative_content_sha256")
+        if not isinstance(artifact_relative, str) or not isinstance(expected_hash, str):
+            continue
+        artifact_path = base_path / artifact_relative
+        if not artifact_path.is_file():
+            continue
+        if hashlib.sha256(artifact_path.read_bytes()).hexdigest() != expected_hash:
+            continue
+        entry["publish_state"] = "pending"
+        changed = True
+    if not changed:
+        return campaign, False
+    normalized = deepcopy(campaign)
+    normalized["variants"] = list(metadata_map.values())
+    result = write_campaign_metadata(base_path, campaign["campaign_id"], normalized)
+    return (normalized, True) if result.written else (campaign, False)
 
 
 def _variant_summary(entry: dict[str, Any]) -> dict[str, Any]:
@@ -752,11 +787,15 @@ def generate_linkedin_package(
         base_path=base_path,
     ):
         metadata_map = _get_variant_metadata_map(campaign)
+        campaign, normalized_pending_states = _normalize_pending_variant_states(
+            base_path, campaign, variant_ids=variant_ids
+        )
+        metadata_map = _get_variant_metadata_map(campaign)
         variant_entries = [metadata_map[variant_id] for variant_id in variant_ids]
         return _completed_result(
             campaign,
             variant_entries=variant_entries,
-            metadata_written=False,
+            metadata_written=normalized_pending_states,
             article_preview=article_preview,
             preview_warnings=preview_warnings,
         )
