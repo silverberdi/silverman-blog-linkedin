@@ -497,8 +497,12 @@ def schedule_linkedin_distribution(
         )
 
     state = campaign.get("state")
+    can_reschedule_existing_campaign = allow_flow_a_complete_reschedule and state in {
+        STATE_FLOW_A_COMPLETE,
+        STATE_DISTRIBUTION_SCHEDULED,
+    }
     if state in SCHEDULE_INVALID_STATES and not (
-        allow_flow_a_complete_reschedule and state == STATE_FLOW_A_COMPLETE
+        can_reschedule_existing_campaign
     ):
         distribution = campaign.get("linkedin_distribution") or {}
         if distribution.get("idempotency_key") and distribution.get("anchor_utc"):
@@ -525,9 +529,7 @@ def schedule_linkedin_distribution(
             strategy=resolved_strategy,
         )
 
-    if state not in SCHEDULE_ELIGIBLE_STATES and not (
-        allow_flow_a_complete_reschedule and state == STATE_FLOW_A_COMPLETE
-    ):
+    if state not in SCHEDULE_ELIGIBLE_STATES and not can_reschedule_existing_campaign:
         return _failed_result(
             campaign=campaign,
             errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
@@ -724,7 +726,9 @@ def schedule_linkedin_distribution(
             )
 
         current_state = current.get("state")
-        if current_state == STATE_DISTRIBUTION_SCHEDULED:
+        if current_state == STATE_DISTRIBUTION_SCHEDULED and not (
+            allow_flow_a_complete_reschedule
+        ):
             if _check_idempotent_completed(
                 current,
                 expected_schedule_key=schedule_idempotency_key,
@@ -750,9 +754,11 @@ def schedule_linkedin_distribution(
                 anchor_utc=anchor_utc,
             )
 
-        if current_state != STATE_DERIVATIVES_GENERATED and not (
-            allow_flow_a_complete_reschedule and current_state == STATE_FLOW_A_COMPLETE
-        ):
+        can_reschedule_current_campaign = allow_flow_a_complete_reschedule and current_state in {
+            STATE_FLOW_A_COMPLETE,
+            STATE_DISTRIBUTION_SCHEDULED,
+        }
+        if current_state != STATE_DERIVATIVES_GENERATED and not can_reschedule_current_campaign:
             return _failed_result(
                 campaign=current,
                 errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
@@ -823,7 +829,7 @@ def schedule_linkedin_distribution(
                 }
 
         history_len_before = len(working_campaign.get("state_history") or [])
-        if not (allow_flow_a_complete_reschedule and current_state == STATE_FLOW_A_COMPLETE):
+        if not can_reschedule_current_campaign:
             try:
                 transition_state(
                     working_campaign,
@@ -844,7 +850,7 @@ def schedule_linkedin_distribution(
                 )
 
         if (
-            not (allow_flow_a_complete_reschedule and current_state == STATE_FLOW_A_COMPLETE)
+            not can_reschedule_current_campaign
             and len(working_campaign.get("state_history") or []) <= history_len_before
         ):
             return _failed_result(
