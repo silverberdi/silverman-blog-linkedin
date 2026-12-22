@@ -22,6 +22,7 @@ from silverman_blog_linkedin.campaign_lifecycle import (
     STATE_DERIVATIVES_GENERATED,
     STATE_DERIVATIVES_PENDING,
     STATE_DISTRIBUTION_SCHEDULED,
+    STATE_FLOW_A_COMPLETE,
     STATE_VALIDATED,
     build_derivative_idempotency_key,
     build_initial_campaign_metadata,
@@ -386,7 +387,7 @@ def test_successful_scheduling_writes_variant_schedule_fields(editorial_base: Pa
 
     result = _schedule(editorial_base)
 
-    assert result.status == "completed"
+    assert result.status == "completed", result.errors
     campaign = read_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID)
     assert campaign is not None
     for variant_schedule in result.variant_schedules:
@@ -440,6 +441,25 @@ def test_custom_start_at_utc_honored(editorial_base: Path):
         item for item in result.variant_schedules if item["variant"] == "executive-recruiter"
     )
     assert executive["scheduled_at_utc"] == custom_anchor
+
+
+def test_flow_a_complete_with_pending_tail_can_be_scheduled_when_opted_in(editorial_base: Path):
+    campaign = _derivatives_generated_campaign(editorial_base)
+    campaign["state"] = STATE_FLOW_A_COMPLETE
+    write_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID, campaign)
+
+    result = schedule_linkedin_distribution(
+        editorial_base,
+        campaign_id=CANONICAL_CAMPAIGN_ID,
+        start_at_utc="2026-12-23T14:17:00Z",
+        allow_flow_a_complete_reschedule=True,
+    )
+
+    assert result.status == "completed", result.errors
+    persisted = read_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID)
+    assert persisted is not None
+    assert persisted["linkedin_distribution"]["anchor_utc"] == "2026-12-23T14:17:00Z"
+    assert any(item.get("scheduled_at_utc") for item in persisted["variants"])
 
 
 def test_invalid_anchor_rejected(editorial_base: Path):
@@ -504,7 +524,7 @@ def test_metadata_and_response_exclude_generated_body_text(editorial_base: Path)
     _derivatives_generated_campaign(editorial_base)
 
     result = _schedule(editorial_base)
-    assert result.status == "completed"
+    assert result.status == "completed", result.errors
 
     response_json = json.dumps(result.to_dict())
     assert "generated_draft_content" not in response_json

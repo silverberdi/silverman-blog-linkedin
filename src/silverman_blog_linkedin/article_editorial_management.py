@@ -259,13 +259,14 @@ def schedule_article(
         campaign.setdefault("blog_publish", {})["scheduled_at_utc"] = blog
         if linkedin:
             distribution_scheduled = False
-            if campaign.get("state") in {"derivatives_generated", "distribution_scheduled"}:
+            if campaign.get("state") in {"derivatives_generated", "distribution_scheduled", "flow_a_complete"}:
                 linkedin_result = schedule_linkedin_distribution(
                     base_path,
                     campaign_id=campaign_id,
                     start_at_utc=linkedin,
                     timezone="UTC",
                     strategy=strategy,
+                    allow_flow_a_complete_reschedule=(campaign.get("state") == "flow_a_complete"),
                 )
                 if getattr(linkedin_result, "status", None) == "failed":
                     return {"status": "failed", "errors": list(getattr(linkedin_result, "errors", []) or ["linkedin_schedule_failed"])}

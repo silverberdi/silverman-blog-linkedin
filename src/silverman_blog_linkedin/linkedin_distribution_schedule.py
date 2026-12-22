@@ -453,6 +453,7 @@ def schedule_linkedin_distribution(
     start_at_utc: str | None = None,
     timezone: str | None = None,
     dry_run: bool = False,
+    allow_flow_a_complete_reschedule: bool = False,
 ) -> LinkedInDistributionScheduleResult:
     """Schedule Flow A LinkedIn distribution for one campaign."""
     timezone_name = timezone or "UTC"
@@ -496,7 +497,9 @@ def schedule_linkedin_distribution(
         )
 
     state = campaign.get("state")
-    if state in SCHEDULE_INVALID_STATES:
+    if state in SCHEDULE_INVALID_STATES and not (
+        allow_flow_a_complete_reschedule and state == STATE_FLOW_A_COMPLETE
+    ):
         distribution = campaign.get("linkedin_distribution") or {}
         if distribution.get("idempotency_key") and distribution.get("anchor_utc"):
             metadata_map = _get_variant_metadata_map(campaign)
@@ -522,7 +525,9 @@ def schedule_linkedin_distribution(
             strategy=resolved_strategy,
         )
 
-    if state not in SCHEDULE_ELIGIBLE_STATES:
+    if state not in SCHEDULE_ELIGIBLE_STATES and not (
+        allow_flow_a_complete_reschedule and state == STATE_FLOW_A_COMPLETE
+    ):
         return _failed_result(
             campaign=campaign,
             errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
@@ -745,7 +750,9 @@ def schedule_linkedin_distribution(
                 anchor_utc=anchor_utc,
             )
 
-        if current_state != STATE_DERIVATIVES_GENERATED:
+        if current_state != STATE_DERIVATIVES_GENERATED and not (
+            allow_flow_a_complete_reschedule and current_state == STATE_FLOW_A_COMPLETE
+        ):
             return _failed_result(
                 campaign=current,
                 errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
@@ -816,26 +823,30 @@ def schedule_linkedin_distribution(
                 }
 
         history_len_before = len(working_campaign.get("state_history") or [])
-        try:
-            transition_state(
-                working_campaign,
-                STATE_DISTRIBUTION_SCHEDULED,
-                reason="LinkedIn distribution scheduled",
-                actor=ACTOR_WORKER,
-            )
-        except Exception:
-            return _failed_result(
-                campaign=working_campaign,
-                errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
-                strategy=resolved_strategy,
-                anchor_utc=anchor_utc,
-                variant_schedules=[
-                    _variant_schedule_summary(entry) for entry in updated_entries
-                ],
-                distribution=working_campaign.get("linkedin_distribution"),
-            )
+        if not (allow_flow_a_complete_reschedule and current_state == STATE_FLOW_A_COMPLETE):
+            try:
+                transition_state(
+                    working_campaign,
+                    STATE_DISTRIBUTION_SCHEDULED,
+                    reason="LinkedIn distribution scheduled",
+                    actor=ACTOR_WORKER,
+                )
+            except Exception:
+                return _failed_result(
+                    campaign=working_campaign,
+                    errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
+                    strategy=resolved_strategy,
+                    anchor_utc=anchor_utc,
+                    variant_schedules=[
+                        _variant_schedule_summary(entry) for entry in updated_entries
+                    ],
+                    distribution=working_campaign.get("linkedin_distribution"),
+                )
 
-        if len(working_campaign.get("state_history") or []) <= history_len_before:
+        if (
+            not (allow_flow_a_complete_reschedule and current_state == STATE_FLOW_A_COMPLETE)
+            and len(working_campaign.get("state_history") or []) <= history_len_before
+        ):
             return _failed_result(
                 campaign=working_campaign,
                 errors=[LINKEDIN_SCHEDULE_INVALID_CAMPAIGN_STATE],
