@@ -324,6 +324,32 @@ def schedule_article(
             campaign.setdefault("linkedin_distribution", {})["operator_scheduled_at_utc"] = linkedin
         campaign["updated_at"] = utc_now_iso()
         path.write_text(json.dumps(campaign, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # Never report success from an in-memory object alone.  A concurrent
+        # writer, a stale mount, or a partial filesystem write must surface as
+        # a failed mutation before the operator can trust the calendar.
+        try:
+            persisted_path, persisted_campaign = _load_campaign(base_path, campaign_id)
+        except (FileNotFoundError, ValueError):
+            return {"status": "failed", "errors": ["article_schedule_persistence_mismatch"]}
+        persisted_distribution = persisted_campaign.get("linkedin_distribution") if isinstance(persisted_campaign.get("linkedin_distribution"), dict) else {}
+        persisted_variants = persisted_campaign.get("variants") if isinstance(persisted_campaign.get("variants"), list) else []
+        persisted_times = {
+            item.get("scheduled_at_utc")
+            for item in persisted_variants
+            if isinstance(item, dict) and item.get("scheduled_at_utc")
+        }
+        expected_times = {
+            item.get("scheduled_at_utc")
+            for item in campaign.get("variants", [])
+            if isinstance(item, dict) and item.get("scheduled_at_utc")
+        }
+        if (
+            persisted_path != path
+            or persisted_distribution.get("operator_scheduled_at_utc") != linkedin
+            or expected_times != persisted_times
+            or (linkedin and len(persisted_times) == 0)
+        ):
+            return {"status": "failed", "errors": ["article_schedule_persistence_mismatch"]}
     distribution = campaign.get("linkedin_distribution") if isinstance(campaign.get("linkedin_distribution"), dict) else {}
     schedules = [
         {

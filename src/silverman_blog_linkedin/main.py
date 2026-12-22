@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import secrets
+from datetime import datetime
 from typing import Any, Literal
 from urllib.parse import urlparse
 
@@ -3792,6 +3793,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=(result.get("errors") or ["article_schedule_failed"])[0])
         if result.get("campaign_id") != campaign_id:
             raise HTTPException(status_code=409, detail="campaign_identity_mismatch")
+        linkedin_anchor = result.get("linkedin_at_utc")
+        if linkedin_anchor:
+            try:
+                anchor = datetime.fromisoformat(str(linkedin_anchor).replace("Z", "+00:00"))
+                visibility = get_flow_a_schedule_visibility(
+                    settings.base_path,
+                    year=anchor.year,
+                    month=anchor.month,
+                    environ=os.environ,
+                )
+                persisted = any(
+                    item.campaign_id == campaign_id
+                    and item.channel == "linkedin"
+                    and item.scheduled_at_utc == linkedin_anchor
+                    for item in visibility.items
+                )
+            except (TypeError, ValueError, AttributeError):
+                persisted = False
+            if not persisted:
+                raise HTTPException(status_code=409, detail="article_schedule_persistence_mismatch")
         return result
 
     @app.get("/flow-a/linkedin-variants/pending-supervision")
