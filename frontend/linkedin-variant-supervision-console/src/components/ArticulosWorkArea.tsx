@@ -273,15 +273,18 @@ export function ArticulosWorkArea() {
       return {
         ...article,
         createdAtUtc: article.createdAtUtc ?? campaign.created_at ?? campaign.updated_at ?? null,
-        channelStatus: article.channelStatus ?? {
-          blog: campaign.channel_status?.blog ?? "pending",
-          linkedin: campaign.channel_status?.linkedin ?? "pending",
-          x: campaign.channel_status?.x ?? "not_operational",
+        // The campaign index is the authoritative read-after-write projection.
+        // Schedule visibility can legitimately lag and must not overwrite a
+        // freshly generated package/status with a stale false/pending value.
+        channelStatus: {
+          blog: campaign.channel_status?.blog ?? article.channelStatus?.blog ?? "pending",
+          linkedin: campaign.channel_status?.linkedin ?? article.channelStatus?.linkedin ?? "pending",
+          x: campaign.channel_status?.x ?? article.channelStatus?.x ?? "not_operational",
         },
         sourceRelativePath: article.sourceRelativePath ?? campaign.source_relative_path ?? null,
-        linkedinPackageReady: article.linkedinPackageReady ?? campaign.linkedin_package_ready === true,
-        linkedinPublishedCount: article.linkedinPublishedCount ?? campaign.linkedin_published_count ?? 0,
-        linkedinTotalCount: article.linkedinTotalCount ?? campaign.linkedin_total_count ?? campaign.linkedin_variant_count ?? 0,
+        linkedinPackageReady: campaign.linkedin_package_ready === true || article.linkedinPackageReady === true,
+        linkedinPublishedCount: campaign.linkedin_published_count ?? article.linkedinPublishedCount ?? 0,
+        linkedinTotalCount: campaign.linkedin_total_count ?? campaign.linkedin_variant_count ?? article.linkedinTotalCount ?? 0,
         actionCapabilities: article.actionCapabilities ?? campaign.capabilities,
       };
     });
