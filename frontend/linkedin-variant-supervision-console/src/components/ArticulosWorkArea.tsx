@@ -68,7 +68,10 @@ function ChannelStatusCell({ data, context }: ICellRendererParams<ArticleRecord>
         : null;
       const description = value === "completed" ? "realizado" : value === "in_progress" ? "en progreso" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente";
       const DisplayIcon = value === "completed" ? Check : Icon;
-      return <button key={label} type="button" className={cn("relative inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><DisplayIcon className="size-5" aria-hidden="true" />{progress ? <span className="absolute -right-2 -top-2 rounded-full border border-warn bg-surface px-1 text-[0.55rem] leading-4 text-warn">{progress}</span> : null}</button>;
+      return <span key={label} className="relative inline-flex size-9 overflow-visible">
+        <button type="button" className={cn("inline-flex size-9 items-center justify-center rounded-full text-[0.7rem] font-black", statusClass(value))} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><DisplayIcon className="size-5" aria-hidden="true" /></button>
+        {progress ? <span className="pointer-events-none absolute -right-2 -top-2 z-10 min-w-8 rounded-full border-2 border-surface bg-warn px-1.5 text-center text-[0.65rem] font-black leading-5 text-surface shadow-panel">{progress}</span> : null}
+      </span>;
     })}
   </div>;
 }
