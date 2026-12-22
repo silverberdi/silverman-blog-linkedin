@@ -4,4 +4,4 @@
 - [x] Extend API and article models with the progress counts.
 - [x] Render the in-progress badge and preserve white/green semantics in the Articles grid.
 - [x] Add backend and frontend regression tests.
-- [ ] Run focused tests, validate OpenSpec, deploy with GitHub Actions, and verify production.
+- [x] Run focused tests, validate OpenSpec, deploy with GitHub Actions, and verify production.
