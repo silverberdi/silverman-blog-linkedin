@@ -356,7 +356,10 @@ export function ArticulosWorkArea() {
       return;
     }
     setImmediateVariantId(null);
-    setImmediatePackageReady(channel === "linkedin" && article.publications.some((item) => item.variantId));
+    setImmediatePackageReady(
+      channel === "linkedin" &&
+        (article.linkedinPackageReady === true || article.publications.some((item) => item.variantId)),
+    );
     setImmediateAction({ article, channel });
   }
 
