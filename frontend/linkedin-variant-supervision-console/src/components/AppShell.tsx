@@ -51,7 +51,6 @@ export function AppShell({
     refreshAll,
     canMutate,
     filters,
-    dryRunDefault,
     lastScheduleRefreshAt,
     hiddenCriticalCount,
     operationalCounts,
@@ -334,7 +333,7 @@ export function AppShell({
             <span className="mr-1 uppercase tracking-wide text-accent">Datos</span>{lastRefreshLabel}
           </span>
           <span className="min-w-0 truncate rounded-control border border-border bg-surface-raised px-2 py-1" data-testid="console-status-mode">
-            <span className="mr-1 uppercase tracking-wide text-accent">Modo</span>{dryRunDefault ? "Vista previa" : "Commit real"}
+            <span className="mr-1 uppercase tracking-wide text-accent">Operación</span>Acciones reales
           </span>
           <span className="min-w-0 truncate rounded-control border border-border bg-surface-raised px-2 py-1" data-testid="console-status-environment">
             <span className="mr-1 uppercase tracking-wide text-accent">Entorno</span>{deploymentEnvironment ? displayDeploymentEnvironment(deploymentEnvironment) : "Sin emparejar"}

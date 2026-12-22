@@ -6,7 +6,7 @@ import {
   OPERATOR_ATTENTION_LABEL,
 } from "./operatorLabels";
 import { publicationStateLabel, type ScheduleItem } from "./supervision";
-import type { PublicationDisplayState } from "../api/types";
+import type { ArticleActionCapabilities, PublicationDisplayState } from "../api/types";
 
 /** Minimal issue shape for attention / diagnostics (schedule + pending). */
 export type ArticleIssueInput = {
@@ -85,6 +85,7 @@ export interface ArticleRecord {
   linkedinPublishedCount?: number;
   linkedinTotalCount?: number;
   sourceRelativePath?: string | null;
+  actionCapabilities?: ArticleActionCapabilities;
 }
 
 export interface ArticleFilterState {

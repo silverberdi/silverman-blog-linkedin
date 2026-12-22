@@ -25,6 +25,16 @@ export const FLOW_A_OPERATIONAL_STATUS_PATH = "/flow-a/operational-status";
 export const FLOW_A_CAMPAIGN_INDEX_PATH = "/flow-a/campaign-index";
 export const ARTICLE_DETAIL_PATH = "/authority-manager/articles";
 
+export interface ArticleActionCapability {
+  allowed: boolean;
+  reason: string;
+}
+
+export type ArticleActionCapabilities = Record<
+  "generate_package" | "schedule" | "reschedule" | "edit" | "publish",
+  ArticleActionCapability
+>;
+
 export interface FlowAOperationalStatusResponse {
   campaigns: Array<{
     campaign_id: string;
@@ -61,6 +71,7 @@ export interface FlowACampaignIndexResponse {
     linkedin_published_count?: number;
     linkedin_total_count?: number;
     source_relative_path?: string | null;
+    capabilities?: ArticleActionCapabilities;
   }>;
 }
 
@@ -74,6 +85,7 @@ export interface ArticleDetailResponse {
   version: string;
   created_at: string | null;
   flow_type: string;
+  capabilities?: ArticleActionCapabilities;
 }
 
 export interface ArticleContentUpdateRequest {
@@ -102,6 +114,7 @@ export interface ArticleScheduleResponse {
   linkedin_at_utc: string | null;
   variant_schedules?: Array<{ variant?: string; scheduled_at_utc?: string; local_scheduled_at?: string }>;
   distribution?: Record<string, unknown>;
+  capabilities?: ArticleActionCapabilities;
 }
 
 export interface GenerateLinkedInPackageResponse {
@@ -116,6 +129,7 @@ export interface GenerateLinkedInPackageResponse {
   }>;
   errors?: string[];
   warnings?: string[];
+  capabilities?: ArticleActionCapabilities;
 }
 export const DEEPSEEK_SUGGESTION_PREVIEW_PATH = "/authority-manager/ai/suggestion-preview";
 

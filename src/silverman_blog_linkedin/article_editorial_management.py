@@ -86,6 +86,7 @@ def get_article_detail(base_path: Path, campaign_id: str) -> dict[str, Any]:
         "version": digest,
         "created_at": campaign.get("created_at") or campaign.get("updated_at"),
         "flow_type": "flow_b" if str(campaign.get("flow", "")).lower() == "flow_b" else "flow_a",
+        "capabilities": _campaign_capabilities(campaign),
     }
 
 
@@ -146,6 +147,48 @@ def _status(state: str, *, failed: bool = False, completed: bool = False) -> str
     return "pending"
 
 
+def _capability(allowed: bool, reason: str) -> dict[str, Any]:
+    return {"allowed": allowed, "reason": reason}
+
+
+def _campaign_capabilities(campaign: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Derive operator actions from durable campaign state without mutation."""
+    state = str(campaign.get("state") or "unknown")
+    variants = campaign.get("variants") if isinstance(campaign.get("variants"), list) else []
+    package = campaign.get("linkedin_package") if isinstance(campaign.get("linkedin_package"), dict) else {}
+    package_ids = package.get("variant_ids") if isinstance(package.get("variant_ids"), list) else []
+    package_ready = bool(package_ids)
+    eligible = [v for v in variants if isinstance(v, dict) and v.get("publish_state") in {"pending", "queued", "scheduled"}]
+    published = [v for v in variants if isinstance(v, dict) and v.get("publish_state") in {"published", "completed"}]
+    fully_published = bool(package_ids) and len(published) >= len(package_ids)
+    terminal = state in {"deleted", "error", "validation_failed"}
+    schedule_states = {"derivatives_generated", "distribution_scheduled", "flow_a_complete"}
+
+    def reason(default: str) -> str:
+        if terminal:
+            return "article_deleted_or_failed"
+        if not package_ready:
+            return "package_required"
+        if fully_published:
+            return "campaign_fully_published"
+        if not eligible:
+            return "no_schedulable_variants"
+        return default
+
+    return {
+        "generate_package": _capability(not terminal and not package_ready, "article_deleted_or_failed" if terminal else "package_already_generated" if package_ready else "ready"),
+        "schedule": _capability(not terminal and package_ready and bool(eligible) and not fully_published and state in schedule_states, reason("campaign_not_schedulable")),
+        "reschedule": _capability(not terminal and package_ready and bool(eligible) and not fully_published and state in {"distribution_scheduled", "flow_a_complete"}, reason("campaign_not_reschedulable")),
+        "edit": _capability(not terminal, "article_deleted_or_failed" if terminal else "ready"),
+        "publish": _capability(not terminal and package_ready and bool(eligible) and not fully_published, reason("ready")),
+    }
+
+
+def get_campaign_action_capabilities(base_path: Path, campaign_id: str) -> dict[str, dict[str, Any]]:
+    _, campaign = _load_campaign(base_path, campaign_id)
+    return _campaign_capabilities(campaign)
+
+
 def get_article_projection(base_path: Path) -> dict[str, Any]:
     index = []
     directory = base_path / "metadata" / "campaigns"
@@ -190,6 +233,7 @@ def get_article_projection(base_path: Path) -> dict[str, Any]:
                 "linkedin_published_count": linkedin_published_count,
                 "linkedin_total_count": linkedin_total_count,
                 "source_relative_path": _source_path(base_path, campaign),
+                "capabilities": _campaign_capabilities(campaign),
             })
         except (OSError, ValueError, json.JSONDecodeError):
             continue
@@ -254,6 +298,7 @@ def schedule_article(
             "linkedin_at_utc": linkedin,
             "variant_schedules": preview.variant_schedules,
             "distribution": preview.distribution,
+            "capabilities": _campaign_capabilities(campaign),
         }
     if not dry_run:
         campaign.setdefault("blog_publish", {})["scheduled_at_utc"] = blog
@@ -289,4 +334,4 @@ def schedule_article(
         for item in (campaign.get("variants") if isinstance(campaign.get("variants"), list) else [])
         if isinstance(item, dict) and item.get("scheduled_at_utc")
     ]
-    return {"status": "preview" if dry_run else "scheduled", "campaign_id": campaign_id, "blog_at_utc": blog, "linkedin_at_utc": linkedin, "variant_schedules": schedules, "distribution": distribution}
+    return {"status": "preview" if dry_run else "scheduled", "campaign_id": campaign_id, "blog_at_utc": blog, "linkedin_at_utc": linkedin, "variant_schedules": schedules, "distribution": distribution, "capabilities": _campaign_capabilities(campaign)}

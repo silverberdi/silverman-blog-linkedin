@@ -28,6 +28,7 @@ from silverman_blog_linkedin.authority_manager_article_upload import (
 )
 from silverman_blog_linkedin.article_editorial_management import (
     delete_article,
+    get_campaign_action_capabilities,
     get_article_detail,
     get_article_projection,
     schedule_article,
@@ -2176,7 +2177,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             result.ok,
             result.slug,
         )
-        return result.to_dict()
+        payload = result.to_dict()
+        if result.campaign_id:
+            try:
+                payload["capabilities"] = get_campaign_action_capabilities(settings.base_path, result.campaign_id)
+            except (FileNotFoundError, ValueError):
+                pass
+        return payload
 
     @app.post("/authority-manager/articles/upload/commit")
     async def authority_manager_article_upload_commit(

@@ -28,6 +28,7 @@ import type {
   DerivativeQueueActionResponse,
   DerivativeQueueItemDto,
   GenerateLinkedInPackageResponse,
+  ArticleActionCapabilities,
 } from "../api/types";
 import { CreateArticleModal } from "./CreateArticleModal";
 import { ArticleContentModal } from "./ArticleContentModal";
@@ -69,7 +70,8 @@ function ChannelStatusCell({ data, context }: ICellRendererParams<ArticleRecord>
       const description = value === "completed" ? "realizado" : value === "in_progress" ? "en progreso" : value === "failed" ? "fallido" : value === "not_operational" ? "no operativo" : "pendiente";
       const DisplayIcon = value === "completed" ? Check : Icon;
       const inProgress = value === "in_progress" && progress;
-      return <button key={label} type="button" className={cn("inline-flex h-9 items-center justify-center rounded-full text-[0.7rem] font-black", inProgress ? "min-w-[3.25rem] gap-1 px-1.5" : "size-9", statusClass(value))} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && context?.onChannelAction?.(data, channel)}><DisplayIcon className={cn("size-5", inProgress && "size-4")} aria-hidden="true" />{inProgress ? <span className="rounded-full border border-surface bg-warn px-1.5 py-0.5 text-[0.65rem] font-black leading-none text-surface">{progress}</span> : null}</button>;
+      const canPublish = channel === "linkedin" ? (data.actionCapabilities?.publish?.allowed ?? true) : true;
+      return <button key={label} type="button" disabled={value === "pending" && !canPublish} className={cn("inline-flex h-9 items-center justify-center rounded-full text-[0.7rem] font-black", inProgress ? "min-w-[3.25rem] gap-1 px-1.5" : "size-9", statusClass(value), value === "pending" && !canPublish && "cursor-not-allowed opacity-50")} title={`${label}: ${description}${progress ? ` (${progress})` : ""}`} aria-label={`${label}: ${description}${progress ? ` ${progress}` : ""}`} onClick={() => value === "pending" && canPublish && context?.onChannelAction?.(data, channel)}><DisplayIcon className={cn("size-5", inProgress && "size-4")} aria-hidden="true" />{inProgress ? <span className="rounded-full border border-surface bg-warn px-1.5 py-0.5 text-[0.65rem] font-black leading-none text-surface">{progress}</span> : null}</button>;
     })}
   </div>;
 }
@@ -135,17 +137,21 @@ function ArticleActionsCell({
     Icon: typeof CalendarDays,
     onClick: () => void,
     danger = false,
+    disabled = false,
   ) => (
     <button
       type="button"
       className={cn(
         "inline-flex size-8 items-center justify-center rounded-control border border-transparent text-muted transition hover:border-accent/60 hover:text-accent",
         danger && "hover:border-danger/60 hover:text-danger",
+        disabled && "cursor-not-allowed opacity-40 hover:border-transparent hover:text-muted",
       )}
       aria-label={label}
       title={label}
+      disabled={disabled}
       onClick={(event) => {
         event.stopPropagation();
+        if (disabled) return;
         onClick();
       }}
     >
@@ -154,9 +160,9 @@ function ArticleActionsCell({
   );
   return (
     <div className="flex h-full items-center justify-end gap-0.5" data-testid={`articulos-actions-${data.campaignId}`}>
-      {iconButton("Editar programación", CalendarDays, () => context.onSchedule(data))}
+      {iconButton("Editar programación", CalendarDays, () => context.onSchedule(data), false, !(data.actionCapabilities?.schedule?.allowed ?? true) && !(data.actionCapabilities?.reschedule?.allowed ?? true))}
       {iconButton("Ver preview", Eye, () => context.onPreview(data))}
-      {iconButton("Editar artículo", Pencil, () => context.onEdit(data))}
+      {iconButton("Editar artículo", Pencil, () => context.onEdit(data), false, !(data.actionCapabilities?.edit?.allowed ?? true))}
       {iconButton("Eliminar artículo", Trash2, () => context.onDelete(data), true)}
     </div>
   );
@@ -187,6 +193,7 @@ export function ArticulosWorkArea() {
     linkedin_published_count?: number;
     linkedin_total_count?: number;
     source_relative_path?: string | null;
+    capabilities?: ArticleActionCapabilities;
   }>>([]);
 
   const { client } = useSupervisionStore();
@@ -256,6 +263,7 @@ export function ArticulosWorkArea() {
           linkedinPublishedCount: campaign.linkedin_published_count ?? 0,
           linkedinTotalCount: campaign.linkedin_total_count ?? campaign.linkedin_variant_count ?? 0,
           sourceRelativePath: campaign.source_relative_path ?? null,
+          actionCapabilities: campaign.capabilities,
         };
       });
     const campaignById = new Map(operationalCampaigns.map((campaign) => [campaign.campaign_id, campaign]));
@@ -274,6 +282,7 @@ export function ArticulosWorkArea() {
         linkedinPackageReady: article.linkedinPackageReady ?? campaign.linkedin_package_ready === true,
         linkedinPublishedCount: article.linkedinPublishedCount ?? campaign.linkedin_published_count ?? 0,
         linkedinTotalCount: article.linkedinTotalCount ?? campaign.linkedin_total_count ?? campaign.linkedin_variant_count ?? 0,
+        actionCapabilities: article.actionCapabilities ?? campaign.capabilities,
       };
     });
   }, [scheduleSnapshot, snapshot, operationalCampaigns]);
@@ -353,6 +362,7 @@ export function ArticulosWorkArea() {
         ...article,
         linkedinPackageReady:
           campaign?.linkedin_package_ready ?? article.linkedinPackageReady,
+        actionCapabilities: campaign?.capabilities ?? article.actionCapabilities,
       });
     } catch {
       setScheduleModal(article);
@@ -374,7 +384,7 @@ export function ArticulosWorkArea() {
     >
       <CreateArticleModal open={uploadOpen} onClose={() => { setUploadOpen(false); void refreshAll(); }} />
       <ArticleContentModal open={contentModal !== null} mode={contentModal?.mode ?? "preview"} campaignId={contentModal?.campaignId ?? null} client={client} onClose={() => setContentModal(null)} onSaved={() => { setContentModal(null); void refreshAll(); }} />
-      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal?.campaignId ?? null} blogPublished={scheduleModal?.channelStatus?.blog === "completed"} linkedinPackageReady={scheduleModal?.linkedinPackageReady ?? Boolean(scheduleModal?.publications?.length)} xEnabled={false} client={client} onClose={() => setScheduleModal(null)} onGenerated={() => { void refreshAll(); }} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
+      <ArticleScheduleModal open={scheduleModal !== null} campaignId={scheduleModal?.campaignId ?? null} blogPublished={scheduleModal?.channelStatus?.blog === "completed"} linkedinPackageReady={scheduleModal?.linkedinPackageReady ?? Boolean(scheduleModal?.publications?.length)} capabilities={scheduleModal?.actionCapabilities} xEnabled={false} client={client} onClose={() => setScheduleModal(null)} onGenerated={() => { void refreshAll(); }} onSaved={() => { setScheduleModal(null); void refreshAll(); }} />
       <Panel className="articulos-grid-card grid min-w-0 gap-3" data-testid="articulos-grid-card">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-black text-ink">Artículos</h2>

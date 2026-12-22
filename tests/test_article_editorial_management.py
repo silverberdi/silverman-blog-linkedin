@@ -36,6 +36,8 @@ def test_projection_and_schedule_order(tmp_path):
     _fixture(tmp_path)
     projection = get_article_projection(tmp_path)
     assert projection["campaigns"][0]["channel_status"]["x"] == "not_operational"
+    assert projection["campaigns"][0]["capabilities"]["edit"]["allowed"] is True
+    assert projection["campaigns"][0]["capabilities"]["generate_package"]["allowed"] is True
     result = schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2026-12-22T10:00:00Z", linkedin_at_utc="2026-12-22T09:00:00Z")
     assert result["errors"] == ["linkedin_before_blog"]
     assert schedule_article(tmp_path, campaign_id="camp", blog_at_utc="2020-12-22T10:00:00Z")["errors"] == ["article_schedule_time_invalid"]
@@ -68,12 +70,14 @@ def test_projection_exposes_persisted_linkedin_package_readiness(tmp_path):
         "campaign_id": "packaged",
         "state": "derivatives_generated",
         "linkedin_package": {"variant_ids": ["technical-architect", "short-provocative"]},
-        "variants": [],
+        "variants": [{"variant": "technical-architect", "publish_state": "pending"}, {"variant": "short-provocative", "publish_state": "pending"}],
     }))
 
     row = get_article_projection(tmp_path)["articles"][0]
     assert row["linkedin_package_ready"] is True
     assert row["linkedin_variant_count"] == 2
+    assert row["capabilities"]["generate_package"]["allowed"] is False
+    assert row["capabilities"]["schedule"]["allowed"] is True
 
 
 def test_projection_marks_partial_linkedin_publication_in_progress(tmp_path):
