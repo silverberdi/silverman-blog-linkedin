@@ -778,6 +778,7 @@ Use this checklist to track business progress. Mark items only when the stated b
 
 - [x] **BL-025 — Formalize LinkedIn Token Management**
   - Business outcome: LinkedIn token management is secure, predictable, and recoverable.
+  - Runtime validation 2026-12-23: production OAuth reauthorized successfully; access token valid until 2027-02-21, member URN present, and no refresh token returned by LinkedIn, so reauthorization remains required at expiry.
   - Status: **Closed 2026-07-21** — US-060 + US-061 Story accepted (docs/contract SoT).
   - [x] **US-060**
     - [x] Story reviewed

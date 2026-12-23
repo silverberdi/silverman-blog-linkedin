@@ -118,6 +118,7 @@ else
       "${DEPLOY_SERVER_DIR}/deploy-worker.sh" \
       "${DEPLOY_SERVER_DIR}/smoke-worker.sh" \
       "${DEPLOY_SERVER_DIR}/verify-worker-deploy.sh" \
+      "${DEPLOY_SERVER_DIR}/verify-linkedin-oauth-runtime.sh" \
       "${DEPLOY_SERVER_DIR}/verify-worker-api-key-rotation.sh" \
       "${DEPLOY_SERVER_DIR}/run-linkedin-publication-smoke.sh" \
       "${DEPLOY_SERVER_DIR}/run-us001-git-publication-smoke.sh" \
@@ -145,6 +146,7 @@ else
       "${DEPLOY_SERVER_DIR}/deploy-worker.sh" \
       "${DEPLOY_SERVER_DIR}/smoke-worker.sh" \
       "${DEPLOY_SERVER_DIR}/verify-worker-deploy.sh" \
+      "${DEPLOY_SERVER_DIR}/verify-linkedin-oauth-runtime.sh" \
       "${DEPLOY_SERVER_DIR}/verify-worker-api-key-rotation.sh" \
       "${DEPLOY_SERVER_DIR}/run-linkedin-publication-smoke.sh" \
       "${DEPLOY_SERVER_DIR}/run-us001-git-publication-smoke.sh" \
@@ -158,6 +160,7 @@ else
   chmod +x "${TARGET_DIR}/deploy-worker.sh" \
     "${TARGET_DIR}/smoke-worker.sh" \
     "${TARGET_DIR}/verify-worker-deploy.sh" \
+    "${TARGET_DIR}/verify-linkedin-oauth-runtime.sh" \
     "${TARGET_DIR}/verify-worker-api-key-rotation.sh" \
     "${TARGET_DIR}/run-linkedin-publication-smoke.sh" \
     "${TARGET_DIR}/run-us001-git-publication-smoke.sh" \
