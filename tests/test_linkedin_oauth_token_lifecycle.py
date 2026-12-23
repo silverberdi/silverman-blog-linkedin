@@ -28,6 +28,7 @@ from silverman_blog_linkedin.linkedin_oauth_config import (
 )
 from silverman_blog_linkedin.linkedin_oauth_flow import (
     build_authorize_result,
+    build_oauth_status,
     handle_oauth_callback,
 )
 from silverman_blog_linkedin.linkedin_oauth_state_store import (
@@ -260,11 +261,49 @@ def test_status_endpoint_metadata_without_secrets(tmp_path: Path):
     body = response.json()
     serialized = json.dumps(body)
     assert body["token_present"] is True
+    assert body["token_store_exists"] is True
+    assert body["action_required"] is False
     assert body["member_urn"] == MEMBER_URN
     assert body["access_token_expires_at"] == "2026-07-08T19:00:00Z"
     assert ACCESS_TOKEN not in serialized
     assert REFRESH_TOKEN not in serialized
     assert CLIENT_SECRET not in serialized
+
+
+def test_oauth_status_requires_reauthorization_when_refresh_token_missing_and_expired(
+    tmp_path: Path,
+):
+    env = _oauth_env(tmp_path)
+    store_path = Path(env[ENV_TOKEN_STORE_PATH])
+    save_token_record(
+        store_path,
+        _token_record(
+            expires_at="2026-07-08T17:00:00Z",
+            refresh_token=None,
+        ),
+    )
+
+    status = build_oauth_status(
+        env,
+        now=datetime(2026, 7, 8, 18, 0, 0, tzinfo=timezone.utc),
+    )
+
+    assert status.token_store_exists is True
+    assert status.token_present is True
+    assert status.action_required is True
+    assert status.action_required_code == "linkedin_oauth_reauthorization_required"
+    assert ACCESS_TOKEN not in json.dumps(status.to_dict())
+    assert REFRESH_TOKEN not in json.dumps(status.to_dict())
+
+
+def test_oauth_status_reports_missing_store_without_secrets(tmp_path: Path):
+    env = _oauth_env(tmp_path)
+    status = build_oauth_status(env)
+
+    assert status.token_store_configured is True
+    assert status.token_store_exists is False
+    assert status.action_required_code == "linkedin_oauth_token_store_missing"
+    assert "linkedin_oauth_token_store_missing" in status.errors
 
 
 def test_status_endpoint_requires_api_key(tmp_path: Path):

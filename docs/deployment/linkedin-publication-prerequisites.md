@@ -36,7 +36,7 @@ Expose the worker API at `https://api.silverman.pro` via Cloudflare Tunnel mappi
 
 ### Token store and permissions
 
-- Path: `SILVERMAN_LINKEDIN_TOKEN_STORE_PATH` (production default `/secrets/linkedin-oauth-tokens.json` in container)
+- Path: `SILVERMAN_LINKEDIN_TOKEN_STORE_PATH` (production value `/secrets/linkedin-oauth/linkedin-oauth-tokens.json` in the container)
 - Store **outside** the editorial workspace mount (`/data/silverman-blog-linkedin`) and **outside** the git workspace
 - Worker writes atomically and sets file mode **`chmod 600`** where supported
 - OAuth state file: `linkedin-oauth-state.json` alongside the token store parent directory (`/secrets/`)
@@ -51,7 +51,7 @@ chmod 700 /home/silverman/silverman-blog-linkedin-worker/secrets
 `deploy/server/deploy-worker.sh` creates this directory automatically on deploy. Set in `.env`:
 
 ```
-SILVERMAN_LINKEDIN_TOKEN_STORE_PATH=/secrets/linkedin-oauth-tokens.json
+SILVERMAN_LINKEDIN_TOKEN_STORE_PATH=/secrets/linkedin-oauth/linkedin-oauth-tokens.json
 ```
 
 ## Initial authorization flow
@@ -74,6 +74,8 @@ When `POST /publish-linkedin-due-variants` runs with `dry_run: false`, the worke
 - Near expiry or expired with refresh token → refresh grant, store updated
 - Missing store / expired without refresh → `action_required` (variant stays `queued`, no LinkedIn API call)
 
+Before retrying production publications, run `deploy/server/verify-linkedin-oauth-runtime.sh` from the deployment directory. It checks the effective mounted path and the safe `/linkedin/oauth/status` response without printing token values. If it reports `linkedin_oauth_reauthorization_required`, complete the browser authorize/callback flow and rerun the preflight before invoking publish-due.
+
 Refresh skew default: `SILVERMAN_LINKEDIN_TOKEN_REFRESH_SKEW_SECONDS=300` (5 minutes before expiry).
 
 ## Reauthorization
@@ -91,7 +93,7 @@ When refresh fails or no refresh token exists, publish-due returns stable codes 
 | `SILVERMAN_LINKEDIN_CLIENT_ID` | OAuth | LinkedIn app client id |
 | `SILVERMAN_LINKEDIN_CLIENT_SECRET` | OAuth | Server-side only; never in HTTP responses or logs |
 | `SILVERMAN_LINKEDIN_REDIRECT_URI` | OAuth | `https://api.silverman.pro/linkedin/oauth/callback` |
-| `SILVERMAN_LINKEDIN_TOKEN_STORE_PATH` | OAuth | Container path `/secrets/linkedin-oauth-tokens.json` (host: `.../secrets/`, chmod 700 dir, 600 file) |
+| `SILVERMAN_LINKEDIN_TOKEN_STORE_PATH` | OAuth | Container path `/secrets/linkedin-oauth/linkedin-oauth-tokens.json` (host: `.../secrets/linkedin-oauth/`, chmod 700 dir, 600 file) |
 | `SILVERMAN_LINKEDIN_OAUTH_STATE_TTL_SECONDS` | No | OAuth state TTL; default `600` |
 | `SILVERMAN_LINKEDIN_TOKEN_REFRESH_SKEW_SECONDS` | No | Refresh before expiry; default `300` |
 | `SILVERMAN_LINKEDIN_PUBLICATION_ENABLED` | Real publish | Must be `true` for real LinkedIn API calls |
@@ -339,7 +341,7 @@ Defaults to dry-run for queue and publish-due (safe without LinkedIn credentials
 **Blocking prerequisites (tasks §0 — complete before validation window):**
 
 1. Host token store files exist with `chmod 600` (`deploy/server/deploy-worker.sh` creates placeholders on deploy):
-   - `/home/silverman/silverman-blog-linkedin-worker/secrets/linkedin-oauth-tokens.json`
+   - `/home/silverman/silverman-blog-linkedin-worker/secrets/linkedin-oauth/linkedin-oauth-tokens.json`
    - `/home/silverman/silverman-blog-linkedin-worker/secrets/linkedin-oauth-state.json`
 2. Cloudflare Tunnel routes `https://api.silverman.pro` → worker `localhost:8010` for OAuth callback.
 3. OAuth env vars in server `.env` (`SILVERMAN_LINKEDIN_CLIENT_ID`, `SILVERMAN_LINKEDIN_CLIENT_SECRET`, `SILVERMAN_LINKEDIN_REDIRECT_URI`, `SILVERMAN_LINKEDIN_TOKEN_STORE_PATH`) — no secrets in versioned files.

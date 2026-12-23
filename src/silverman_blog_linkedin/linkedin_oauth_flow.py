@@ -22,6 +22,7 @@ from silverman_blog_linkedin.linkedin_oauth_state_store import (
 )
 from silverman_blog_linkedin.linkedin_token_store import (
     load_token_record,
+    parse_expires_at,
     save_token_record,
     token_present,
 )
@@ -47,6 +48,7 @@ class CallbackResult:
 class OAuthStatusResult:
     status: str
     token_store_configured: bool = False
+    token_store_exists: bool = False
     token_present: bool = False
     access_token_expires_at: str | None = None
     refresh_token_present: bool = False
@@ -54,6 +56,8 @@ class OAuthStatusResult:
     scopes: str | None = None
     member_urn: str | None = None
     publication_enabled: bool = False
+    action_required: bool = False
+    action_required_code: str | None = None
     errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -183,6 +187,8 @@ def handle_oauth_callback(
 
 def build_oauth_status(
     environ: dict[str, str] | None = None,
+    *,
+    now: datetime | None = None,
 ) -> OAuthStatusResult:
     """Build safe OAuth diagnostics without token values."""
     oauth_load = load_linkedin_oauth_settings(environ)
@@ -191,15 +197,20 @@ def build_oauth_status(
 
     store_path_str = oauth_settings.token_store_path
     store_configured = bool(store_path_str.strip())
+    store_exists = False
     present = False
     expires_at = None
     refresh_present = False
     refresh_expires_at = None
     scopes = None
     member_urn = None
+    action_required = False
+    action_required_code = None
+    errors: list[str] = []
 
     if store_configured:
         store_path = Path(store_path_str)
+        store_exists = store_path.is_file()
         present = token_present(store_path)
         record = load_token_record(store_path)
         if record is not None:
@@ -208,10 +219,35 @@ def build_oauth_status(
             refresh_expires_at = record.refresh_expires_at
             scopes = record.scope or None
             member_urn = record.member_urn or None
+            current = now or datetime.now(timezone.utc)
+            expires_at_value = parse_expires_at(record.expires_at)
+            refresh_expires_value = parse_expires_at(record.refresh_expires_at or "")
+            if not record.refresh_token and expires_at_value is not None and current >= expires_at_value:
+                action_required = True
+                action_required_code = "linkedin_oauth_reauthorization_required"
+            elif refresh_expires_value is not None and current >= refresh_expires_value:
+                action_required = True
+                action_required_code = "linkedin_oauth_reauthorization_required"
+        elif not store_exists:
+            action_required = True
+            action_required_code = "linkedin_oauth_token_store_missing"
+            errors.append(action_required_code)
+        else:
+            action_required = True
+            action_required_code = "linkedin_oauth_token_missing"
+            errors.append(action_required_code)
+    else:
+        action_required = True
+        action_required_code = "linkedin_oauth_token_store_not_configured"
+        errors.append(action_required_code)
+
+    if action_required_code and action_required_code not in errors:
+        errors.append(action_required_code)
 
     return OAuthStatusResult(
         status="completed",
         token_store_configured=store_configured,
+        token_store_exists=store_exists,
         token_present=present,
         access_token_expires_at=expires_at,
         refresh_token_present=refresh_present,
@@ -219,4 +255,7 @@ def build_oauth_status(
         scopes=scopes,
         member_urn=member_urn,
         publication_enabled=publication_settings.publication_enabled,
+        action_required=action_required,
+        action_required_code=action_required_code,
+        errors=errors,
     )
