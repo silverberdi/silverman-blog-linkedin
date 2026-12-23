@@ -322,7 +322,13 @@ for oauth_file in "${LINKEDIN_OAUTH_TOKEN_FILE}" "${LINKEDIN_OAUTH_STATE_FILE}";
     echo "    creating placeholder: ${oauth_file}"
     : > "${oauth_file}"
   fi
-  chmod 600 "${oauth_file}"
+  oauth_mode="$(stat -c '%a' "${oauth_file}" 2>/dev/null || stat -f '%Lp' "${oauth_file}")"
+  if [[ "${oauth_mode}" != "600" ]]; then
+    chmod 600 "${oauth_file}" || {
+      echo "ERROR: OAuth file ${oauth_file} must be mode 600 (current ${oauth_mode}) and cannot be changed by this deploy user" >&2
+      exit 1
+    }
+  fi
 done
 
 # Migrate legacy flat secrets/linkedin-oauth-*.json if directory files are empty
