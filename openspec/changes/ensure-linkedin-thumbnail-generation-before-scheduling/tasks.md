@@ -14,6 +14,6 @@
 ## 3. Operational validation and documentation
 
 - [x] 3.1 Run focused pytest, full relevant worker tests, OpenSpec validation, and the frontend/API build checks; record results (319 focused worker/deployment tests passed; OpenSpec strict validation passed; frontend production build passed).
-- [ ] 3.2 Deploy through the existing GitHub Actions production path and verify health, package generation, schedule gating, and repair endpoint on production without activating n8n or cron.
-- [ ] 3.3 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` with only the demonstrated image-recovery and scheduling outcomes; verify no already-published post was mutated.
-- [ ] 3.4 Perform operator business validation: inspect both repaired pending variants, confirm their images are present in package metadata, and confirm their existing schedule slots remain unchanged.
+- [x] 3.2 Deploy through the existing GitHub Actions production path and verify health, package generation, schedule gating, and repair endpoint on production without activating n8n or cron. GitHub Actions runs `51343455167` and `51343968027` completed successfully; production repair returned `status=completed` with no n8n/cron activation.
+- [x] 3.3 Update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` with only the demonstrated image-recovery and scheduling outcomes; verify no already-published post was mutated.
+- [x] 3.4 Perform operator business validation: both repaired pending variants have `article_preview.status=available`, reference `https://silverman.pro/assets/images/search-is-not-one-model.png`, and retain their existing schedule slots (`technical-architect`: `2027-01-01T13:17:00Z`; `short-provocative`: `2026-12-26T14:23:00Z`).

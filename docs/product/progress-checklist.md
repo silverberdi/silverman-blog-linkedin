@@ -259,6 +259,7 @@ Use this checklist to track business progress. Mark items only when the stated b
   - [x] All user stories completed
   - [x] Backlog item business outcome validated — published posts carry correct scraped inputs; rendering behavior observed and reacted to per policy (v1 text post rendered no card). Corrective implementation added after acceptance: available preview metadata now publishes through explicit REST Posts API `content.article` with a LinkedIn Images API thumbnail upload, and fails closed if the image cannot be read or uploaded instead of silently publishing text-only.
   - [x] Backlog item closed — 2026-07-17
+  - [x] Follow-up safeguard deployed 2026-12-23 via GitHub Actions (`203a237`): package generation and scheduling now require available article preview metadata, and the authenticated repair endpoint restored the missing image metadata for the two pending `Search Is Not One Model` LinkedIn variants without changing their existing schedule slots or published evidence.
 
 - [x] **BL-032 — Turn the LinkedIn Console Into an Operator Control Center**
   - Business outcome: After create/schedule, the operator controls LinkedIn variants from the console — honest status, postpone/reschedule, cancel (including waiting-to-send), and publish now — without spectator-only UX or routine SSH/scripts.
