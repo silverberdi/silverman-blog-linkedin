@@ -36,6 +36,18 @@ The worker SHALL resolve a valid access token and member URN before real LinkedI
 
 ## ADDED Requirements
 
+### Requirement: Same-origin OAuth proxy
+
+The production operator origin SHALL proxy `/linkedin/oauth/authorize`, `/linkedin/oauth/status`, and `/linkedin/oauth/callback` to the private worker while preserving the authenticated session and callback forwarding. The public UI MUST NOT fall back to its SPA for these paths.
+
+#### Scenario: Authorize route reaches the worker
+- **WHEN** an authenticated operator requests LinkedIn authorization from the production console
+- **THEN** the request reaches the worker OAuth endpoint and returns an authorization URL or a safe configuration error
+
+#### Scenario: OAuth callback reaches the worker
+- **WHEN** LinkedIn redirects to the configured production callback
+- **THEN** the callback is handled by the worker and the browser receives the worker's success or failure page without exposing secrets
+
 ### Requirement: OAuth operational preflight
 
 Before a production recovery or controlled retry, the worker or its documented operational script MUST validate token-store path, token presence, refresh-token presence, member URN, expiry/action-required state, and publication enablement without printing secret values. A failed preflight MUST block retry and identify the corrective action.

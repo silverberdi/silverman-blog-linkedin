@@ -5,6 +5,7 @@
 - [x] 1.1 Add a safe OAuth preflight/diagnostic assertion for the effective token-store path, refresh-token presence, member URN, expiry, and publication guard; verify unit tests cover missing refresh token and missing path without exposing secrets.
 - [x] 1.2 Add deployment validation that the configured token-store path exists inside the worker container and is mounted from the protected OAuth directory; verify the deployment smoke command fails closed on mismatch.
 - [x] 1.3 Preserve queued-state and idempotency behavior for action-required OAuth outcomes; verify publication-flow tests prove no LinkedIn API call occurs without resolved credentials.
+- [x] 1.4 Proxy the LinkedIn OAuth routes through the same-origin operator UI nginx hop; verify the production console no longer serves the SPA for `/linkedin/oauth/authorize` and `/linkedin/oauth/callback`.
 
 ## 2. Production recovery
 
