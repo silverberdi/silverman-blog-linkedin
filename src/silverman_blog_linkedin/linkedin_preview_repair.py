@@ -52,7 +52,18 @@ def _read_preview(
         return None
     source_path = base_path / source_relative
     if not source_path.is_file():
-        return None
+        # Published Flow A sources may already have moved out of the editorial
+        # mount. The public blog checkout remains the canonical read-only source
+        # for preview metadata and its image asset.
+        repo_raw = (environ or {}).get("SILVERMAN_GITHUB_PAGES_REPO_PATH", "").strip()
+        public_slug = campaign.get("public_slug")
+        if not repo_raw or not isinstance(public_slug, str) or not public_slug:
+            return None
+        posts_dir = Path(repo_raw).expanduser() / "_posts"
+        candidates = sorted(posts_dir.glob(f"*-{public_slug}.md"))
+        if not candidates:
+            return None
+        source_path = candidates[-1]
     markdown = source_path.read_text(encoding="utf-8")
     preview = resolve_linkedin_article_preview(
         markdown_content=markdown,
