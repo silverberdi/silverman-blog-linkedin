@@ -74,6 +74,7 @@ LINKEDIN_SCHEDULE_METADATA_WRITE_FAILED = "linkedin_schedule_metadata_write_fail
 LINKEDIN_SCHEDULE_SPILL_DENSITY_EXHAUSTED = "linkedin_schedule_spill_density_exhausted"
 LINKEDIN_SCHEDULE_SPILL_CONTEXT_INVALID = "linkedin_schedule_spill_context_invalid"
 LINKEDIN_SCHEDULE_NO_FEASIBLE_SLOT = "linkedin_schedule_no_feasible_slot"
+LINKEDIN_SCHEDULE_PREVIEW_IMAGE_REQUIRED = "linkedin_schedule_preview_image_required"
 
 # Bounded CAS retries for first-time schedule apply (US-034); mirrors claim CAS.
 SCHEDULE_CAS_MAX_ATTEMPTS = 3
@@ -627,6 +628,15 @@ def schedule_linkedin_distribution(
         return _failed_result(
             campaign=campaign,
             errors=[verify_error],
+            strategy=resolved_strategy,
+            anchor_utc=anchor_utc,
+        )
+
+    article_preview = package.get("article_preview")
+    if not isinstance(article_preview, dict) or article_preview.get("status") != "available":
+        return _failed_result(
+            campaign=campaign,
+            errors=[LINKEDIN_SCHEDULE_PREVIEW_IMAGE_REQUIRED],
             strategy=resolved_strategy,
             anchor_utc=anchor_utc,
         )

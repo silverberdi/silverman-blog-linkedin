@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -174,7 +175,7 @@ def _connector_package(*args, **kwargs) -> LinkedInPackageResult:
         "generate_content",
         _mock_generator_factory(url=f"{SITE_URL}/2026/07/06/{PUBLIC_SLUG}/"),
     )
-    kwargs.setdefault("environ", {"DEEPSEEK_API_KEY": "test-key"})
+    kwargs.setdefault("environ", dict(os.environ) | {"DEEPSEEK_API_KEY": "test-key"})
     return generate_linkedin_package(*args, **kwargs)
 
 

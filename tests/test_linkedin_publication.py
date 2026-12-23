@@ -92,6 +92,7 @@ SOURCE_RELATIVE = f"blog-posts/ready/{SOURCE_SLUG}.md"
 IMAGE_RELATIVE = f"blog-posts/ready/{SOURCE_SLUG}.png"
 CANONICAL_CAMPAIGN_ID = f"flow-a-{PUBLICATION_DATE}-{PUBLIC_SLUG}"
 PUBLIC_URL = "https://silverman.pro/2026/07/06/why-i-did-not-start-with-the-database/"
+SITE_URL = "https://silverman.pro"
 ANCHOR_UTC = "2026-07-07T14:00:00Z"
 TITLE = "Why I Did Not Start With the Database"
 TARGET_VARIANT = "executive-recruiter"
@@ -239,6 +240,14 @@ def _derivatives_generated_campaign(
         "source_relative_path": SOURCE_RELATIVE,
         "source_content_sha256": source_hash,
         "variant_ids": resolved_variant_ids,
+        "article_preview": {
+            "status": "available",
+            "public_image_url": f"{SITE_URL}/assets/images/{PUBLIC_SLUG}.png",
+            "public_image_path": f"/assets/images/{PUBLIC_SLUG}.png",
+            "public_url": PUBLIC_URL,
+            "article_title": TITLE,
+            "article_description": "A senior practitioner's take on starting with the domain.",
+        },
     }
     transition_state(
         campaign, STATE_DERIVATIVES_PENDING, reason="derivatives pending", actor=ACTOR_WORKER

@@ -43,6 +43,7 @@ from silverman_blog_linkedin.linkedin_distribution_schedule import (
     LINKEDIN_SCHEDULE_METADATA_MISMATCH,
     LINKEDIN_SCHEDULE_NO_FEASIBLE_SLOT,
     LINKEDIN_SCHEDULE_PACKAGE_MISSING,
+    LINKEDIN_SCHEDULE_PREVIEW_IMAGE_REQUIRED,
     LINKEDIN_SCHEDULE_SPILL_DENSITY_EXHAUSTED,
     LINKEDIN_SCHEDULE_VARIANT_METADATA_MISSING,
     VARIANT_DAY_OFFSETS,
@@ -63,6 +64,7 @@ SOURCE_RELATIVE = f"blog-posts/ready/{SOURCE_SLUG}.md"
 IMAGE_RELATIVE = f"blog-posts/ready/{SOURCE_SLUG}.png"
 CANONICAL_CAMPAIGN_ID = f"flow-a-{PUBLICATION_DATE}-{PUBLIC_SLUG}"
 PUBLIC_URL = "https://silverman.pro/2026/07/06/why-i-did-not-start-with-the-database/"
+SITE_URL = "https://silverman.pro"
 ANCHOR_UTC = "2026-07-07T14:00:00Z"
 TITLE = "Why I Did Not Start With the Database"
 
@@ -227,6 +229,14 @@ def _derivatives_generated_campaign(
             "source_relative_path": SOURCE_RELATIVE,
             "source_content_sha256": source_hash,
             "variant_ids": resolved_variant_ids,
+            "article_preview": {
+                "status": "available",
+                "public_image_url": f"{SITE_URL}/assets/images/{PUBLIC_SLUG}.png",
+                "public_image_path": f"/assets/images/{PUBLIC_SLUG}.png",
+                "public_url": PUBLIC_URL,
+                "article_title": TITLE,
+                "article_description": "A senior practitioner's take on starting with the domain.",
+            },
         }
 
     transition_state(
@@ -334,6 +344,20 @@ def test_missing_linkedin_package_rejected(editorial_base: Path):
 
     assert result.status == "failed"
     assert LINKEDIN_SCHEDULE_PACKAGE_MISSING in result.errors
+
+
+def test_schedule_rejects_package_without_available_preview(editorial_base: Path):
+    campaign = _derivatives_generated_campaign(editorial_base)
+    campaign["linkedin_package"].pop("article_preview", None)
+    write_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID, campaign)
+
+    result = _schedule(editorial_base)
+
+    assert result.status == "failed"
+    assert LINKEDIN_SCHEDULE_PREVIEW_IMAGE_REQUIRED in result.errors
+    persisted = read_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID)
+    assert persisted is not None
+    assert "linkedin_distribution" not in persisted
 
 
 def test_missing_variant_metadata_rejected(editorial_base: Path):

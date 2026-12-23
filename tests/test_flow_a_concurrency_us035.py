@@ -268,6 +268,12 @@ def _derivatives_generated_campaign(base: Path) -> dict:
         "source_relative_path": SOURCE_RELATIVE,
         "source_content_sha256": source_hash,
         "variant_ids": variant_ids,
+        "article_preview": {
+            "status": "available",
+            "public_image_url": f"https://silverman.pro/assets/images/{PUBLIC_SLUG}.png",
+            "public_image_path": f"/assets/images/{PUBLIC_SLUG}.png",
+            "public_url": PUBLIC_URL,
+        },
     }
     transition_state(
         campaign, STATE_DERIVATIVES_PENDING, reason="derivatives pending", actor=ACTOR_WORKER

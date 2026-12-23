@@ -224,6 +224,7 @@ from silverman_blog_linkedin.linkedin_publication_flow import (
 from silverman_blog_linkedin.linkedin_campaign_schedule_repair import (
     repair_linkedin_campaign_schedule,
 )
+from silverman_blog_linkedin.linkedin_preview_repair import repair_linkedin_preview
 from silverman_blog_linkedin.linkedin_cadence_replan import (
     replan_linkedin_cadence_conflicts,
 )
@@ -1083,6 +1084,23 @@ class RepairLinkedInCampaignScheduleRequest(BaseModel):
             return None
         stripped = value.strip()
         return stripped or None
+
+
+class RepairLinkedInPreviewRequest(BaseModel):
+    """Repair preview metadata for not-yet-published LinkedIn variants."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    campaign_id: str
+    dry_run: bool = False
+
+    @field_validator("campaign_id")
+    @classmethod
+    def validate_campaign_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("campaign_id must not be empty")
+        return stripped
 
 
 class ReopenLinkedInVariantRequest(BaseModel):
@@ -3488,6 +3506,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             result.campaign_id,
             result.dry_run,
             len(result.targets),
+            result.metadata_written,
+        )
+        return result.to_dict()
+
+    @app.post("/repair-linkedin-preview")
+    def repair_linkedin_preview_endpoint(
+        body: RepairLinkedInPreviewRequest,
+        _auth: None = Depends(require_api_key),
+    ) -> dict:
+        result = repair_linkedin_preview(
+            settings.base_path,
+            campaign_id=body.campaign_id,
+            environ=os.environ,
+            dry_run=body.dry_run,
+        )
+        logger.info(
+            "repair-linkedin-preview status=%s campaign_id=%s dry_run=%s metadata_written=%s",
+            result.status,
+            result.campaign_id,
+            result.dry_run,
             result.metadata_written,
         )
         return result.to_dict()

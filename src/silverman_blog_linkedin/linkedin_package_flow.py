@@ -51,6 +51,7 @@ from silverman_blog_linkedin.linkedin_article_preview import (
     resolve_linkedin_article_preview,
 )
 from silverman_blog_linkedin.linkedin_prompt import build_chat_messages
+from silverman_blog_linkedin.linkedin_preview_repair import ensure_campaign_preview_available
 from silverman_blog_linkedin.run_metadata import PROVIDER_DEEPSEEK, utc_now_iso
 
 GENERATED_RELATIVE = "linkedin-posts/generated"
@@ -681,6 +682,7 @@ def generate_linkedin_package(
     generate_content: GenerateContentFn | None = None,
 ) -> LinkedInPackageResult:
     """Generate Flow A multi-variant LinkedIn package for one campaign."""
+    environ = dict(os.environ) if environ is None else environ
     campaign = _resolve_campaign(
         base_path,
         campaign_id=campaign_id,
@@ -766,13 +768,30 @@ def generate_linkedin_package(
         flow=FLOW_A,
     )
 
-    article_preview = resolve_linkedin_article_preview(
-        markdown_content=markdown_content,
-        campaign=campaign,
-        source_public_url=source_public_url,
-        site_url=site_url,
-        environ=environ,
+    # Recover the canonical blog image before creating a package whenever the
+    # public preview is missing. This runs before scheduling, never at publish
+    # time, and reuses an existing valid asset when available.
+    recovered_campaign, recovered_preview, recovery_error = ensure_campaign_preview_available(
+        base_path, campaign, environ=environ
     )
+    if recovery_error and recovered_preview.status != ARTICLE_PREVIEW_AVAILABLE:
+        article_preview = resolve_linkedin_article_preview(
+            markdown_content=markdown_content,
+            campaign=campaign,
+            source_public_url=source_public_url,
+            site_url=site_url,
+            environ=environ,
+        )
+    else:
+        campaign = recovered_campaign
+        markdown_content = source_path.read_text(encoding="utf-8")
+        article_preview = resolve_linkedin_article_preview(
+            markdown_content=markdown_content,
+            campaign=campaign,
+            source_public_url=source_public_url,
+            site_url=site_url,
+            environ=environ,
+        )
     preview_warnings = _article_preview_warnings(article_preview)
 
     if _check_idempotent_completed(

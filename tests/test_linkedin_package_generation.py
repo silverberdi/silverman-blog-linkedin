@@ -60,6 +60,7 @@ from silverman_blog_linkedin.linkedin_package_flow import (
     build_package_idempotency_key,
     generate_linkedin_package,
 )
+from silverman_blog_linkedin.linkedin_preview_repair import repair_linkedin_preview
 from silverman_blog_linkedin.main import create_app
 from tests.conftest import auth_header, create_full_layout, make_settings
 
@@ -918,3 +919,36 @@ def test_no_linkedin_media_upload_on_package_generation(
     assert result.status == "completed"
     mock_post.assert_not_called()
     mock_put.assert_not_called()
+
+
+def test_repair_pending_preview_metadata_preserves_schedule_fields(
+    editorial_base: Path,
+    public_repo: Path,
+):
+    _blog_published_campaign(editorial_base)
+    package_result = _generate_with_repo(editorial_base, public_repo, with_image=True)
+    assert package_result.status == "completed"
+    campaign = read_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID)
+    assert campaign is not None
+    for entry in campaign["variants"]:
+        entry.pop("article_preview_status", None)
+        entry.pop("public_image_url", None)
+        entry.pop("public_image_path", None)
+    campaign["linkedin_package"].pop("article_preview", None)
+    write_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID, campaign)
+
+    result = repair_linkedin_preview(
+        editorial_base,
+        campaign_id=CANONICAL_CAMPAIGN_ID,
+        environ={"SILVERMAN_GITHUB_PAGES_REPO_PATH": str(public_repo)},
+    )
+
+    assert result.status == "completed"
+    assert result.repaired_variants
+    repaired = read_campaign_metadata(editorial_base, CANONICAL_CAMPAIGN_ID)
+    assert repaired is not None
+    assert repaired["linkedin_package"]["article_preview"]["status"] == "available"
+    assert all(
+        entry.get("article_preview_status") == "available"
+        for entry in repaired["variants"]
+    )
