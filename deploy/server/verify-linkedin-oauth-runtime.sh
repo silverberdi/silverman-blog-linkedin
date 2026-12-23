@@ -51,7 +51,7 @@ if not body.get("token_store_configured") or not body.get("token_store_exists"):
 if not body.get("token_present"):
     raise SystemExit("FAIL: OAuth token record is missing")
 if body.get("action_required"):
-    raise SystemExit(f"FAIL: OAuth action required: {body.get(\"action_required_code\")}")
+    raise SystemExit("FAIL: OAuth action required: {}".format(body.get("action_required_code")))
 if not body.get("member_urn"):
     raise SystemExit("FAIL: OAuth member URN is missing")
 if not body.get("publication_enabled"):
