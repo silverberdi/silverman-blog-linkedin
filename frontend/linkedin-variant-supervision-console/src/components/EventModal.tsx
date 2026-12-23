@@ -502,7 +502,7 @@ export function EventModal() {
           continue;
         }
         const dayKey = localDayKey(candidate.toISOString());
-        if (dayKey && isLocalDayFull(othersOnLocalDay(densityItems, dayKey, exclude))) {
+        if (dayKey && isLocalDayFull(othersOnLocalDay(densityItems, dayKey, exclude, "linkedin"))) {
           continue;
         }
         return candidate.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -898,8 +898,8 @@ export function EventModal() {
     const densityItems = scheduleSnapshot?.items ?? [];
     if (targetDay) {
       const exclude = excludeForScheduleItem(item);
-      const others = othersOnLocalDay(densityItems, targetDay, exclude);
-      if (isLocalDayFull(others)) {
+      const others = othersOnLocalDay(densityItems, targetDay, exclude, "linkedin");
+      if (isLocalDayFull(others, 2)) {
         setModalError(LOCAL_DAY_FULL_MESSAGE);
         pushToast({ kind: "error", text: LOCAL_DAY_FULL_MESSAGE });
         return;
@@ -977,8 +977,8 @@ export function EventModal() {
     const densityItems = scheduleSnapshot?.items ?? [];
     if (targetDay) {
       const exclude = excludeForScheduleItem(item);
-      const others = othersOnLocalDay(densityItems, targetDay, exclude);
-      if (isLocalDayFull(others)) {
+      const others = othersOnLocalDay(densityItems, targetDay, exclude, "linkedin");
+      if (isLocalDayFull(others, 2)) {
         setModalError(LOCAL_DAY_FULL_MESSAGE);
         pushToast({ kind: "error", text: LOCAL_DAY_FULL_MESSAGE });
         return;

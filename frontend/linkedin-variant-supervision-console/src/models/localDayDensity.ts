@@ -2,7 +2,8 @@
  * US-040K client-side local-day density helpers (aligned with worker D1).
  *
  * Max 2 density members per operator-local day. Uses localDayKey (US-040I).
- * Inclusion: LinkedIn pending|queued|published; blog items shown on schedule.
+ * Inclusion: LinkedIn pending|queued|published or Blog items, selected by
+ * channel. X is intentionally excluded from this density model.
  * Cancelled and failed are excluded. Self-move excludes the item being edited.
  */
 
@@ -10,7 +11,7 @@ import { localDayKey } from "./dateHelpers";
 import type { ScheduleItem } from "./supervision";
 
 export const LOCAL_DAY_FULL_MESSAGE =
-  "This day already has 2 publications. Choose another local day with capacity.";
+  "LinkedIn already has 2 publications on this day. Choose another LinkedIn day; Blog capacity is independent.";
 
 export const MAX_DENSITY_MEMBERS_PER_LOCAL_DAY = 2;
 
@@ -21,6 +22,7 @@ const LINKEDIN_DENSITY_SOURCE_STATES = new Set([
 ]);
 
 export type DensityCueLevel = "none" | "full" | "over";
+export type DensityChannel = "blog" | "linkedin";
 
 export type DensityExclude =
   | { itemId: string }
@@ -37,7 +39,13 @@ export function operatorTimezone(): string {
 }
 
 /** True when the item occupies a density slot (D1). */
-export function isDensityMember(item: ScheduleItem): boolean {
+export function isDensityMember(
+  item: ScheduleItem,
+  channel?: DensityChannel,
+): boolean {
+  if (channel && item.channel !== channel) {
+    return false;
+  }
   if (item.channel === "blog") {
     return true;
   }
@@ -72,10 +80,11 @@ export function countDensityOnLocalDay(
   items: readonly ScheduleItem[],
   dayKey: string,
   exclude?: DensityExclude,
+  channel?: DensityChannel,
 ): number {
   let count = 0;
   for (const item of items) {
-    if (!isDensityMember(item)) {
+    if (!isDensityMember(item, channel)) {
       continue;
     }
     if (matchesExclude(item, exclude)) {
@@ -97,13 +106,23 @@ export function othersOnLocalDay(
   items: readonly ScheduleItem[],
   dayKey: string,
   exclude?: DensityExclude,
+  channel?: DensityChannel,
 ): number {
-  return countDensityOnLocalDay(items, dayKey, exclude);
+  return countDensityOnLocalDay(items, dayKey, exclude, channel);
 }
 
 /** True when placing another item would exceed the max-2 cap. */
-export function isLocalDayFull(others: number): boolean {
-  return others >= MAX_DENSITY_MEMBERS_PER_LOCAL_DAY;
+export function isLocalDayFull(
+  others: number,
+  ceiling: number = MAX_DENSITY_MEMBERS_PER_LOCAL_DAY,
+): boolean {
+  return others >= ceiling;
+}
+
+export function localDayFullMessage(channel: DensityChannel): string {
+  return channel === "blog"
+    ? "Blog ya tiene una publicación en este día. El cupo de LinkedIn es independiente; elige otro día para Blog."
+    : LOCAL_DAY_FULL_MESSAGE;
 }
 
 /** True when the day already shows over-capacity (3+). */

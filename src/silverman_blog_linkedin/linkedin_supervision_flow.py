@@ -93,6 +93,7 @@ class LinkedInSupervisionResult:
     metadata_written: bool = False
     artifact_written: bool = False
     recovery_classification: str | None = None
+    capacity_channel: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -655,6 +656,7 @@ def defer_linkedin_variant(
     # US-040K: max-2 operator-local-day density (additive to interim cadence).
     density = evaluate_local_day_density(
         base_path,
+        channel="linkedin",
         target_utc=new_dt,
         operator_timezone=operator_timezone,
         exclude_campaign_id=campaign_id,
@@ -670,6 +672,7 @@ def defer_linkedin_variant(
             state=campaign.get("state"),
             publish_state=publish_state,
             dry_run=dry_run,
+            capacity_channel=density.channel,
             errors=list(density.errors),
         )
 
@@ -1041,6 +1044,7 @@ def reopen_linkedin_variant(
     # US-040K: max-2 operator-local-day density (additive to interim cadence).
     density = evaluate_local_day_density(
         base_path,
+        channel="linkedin",
         target_utc=new_dt,
         operator_timezone=operator_timezone,
         exclude_campaign_id=campaign_id,
@@ -1056,6 +1060,7 @@ def reopen_linkedin_variant(
             state=campaign.get("state"),
             publish_state=PUBLISH_STATE_CANCELLED,
             dry_run=dry_run,
+            capacity_channel=density.channel,
             errors=list(density.errors),
         )
 

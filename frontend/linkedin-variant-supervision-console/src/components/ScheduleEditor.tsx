@@ -15,9 +15,9 @@ import type {
 } from "../api/types";
 import { localDayKey, operatorTimezoneCue } from "../models/dateHelpers";
 import {
-  LOCAL_DAY_FULL_MESSAGE,
   excludeForScheduleItem,
   isLocalDayFull,
+  localDayFullMessage,
   operatorTimezone,
   othersOnLocalDay,
 } from "../models/localDayDensity";
@@ -327,9 +327,15 @@ export function ScheduleEditorPanel({
         variantId: active.variantId,
         calendarItemId: active.calendarItemId,
       });
-      const others = othersOnLocalDay(densityItems, targetDay, exclude);
-      if (isLocalDayFull(others)) {
-        feedbackError(LOCAL_DAY_FULL_MESSAGE);
+      const densityChannel = active.channel === "blog" || active.channel === "linkedin"
+        ? active.channel
+        : null;
+      const others = densityChannel
+        ? othersOnLocalDay(densityItems, targetDay, exclude, densityChannel)
+        : 0;
+      const ceiling = densityChannel === "blog" ? 1 : 2;
+      if (densityChannel && isLocalDayFull(others, ceiling)) {
+        feedbackError(localDayFullMessage(densityChannel));
         return;
       }
     }

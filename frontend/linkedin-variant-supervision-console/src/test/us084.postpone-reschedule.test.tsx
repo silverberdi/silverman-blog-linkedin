@@ -105,9 +105,9 @@ describe("US-084 action matrix and refusal copy", () => {
   });
 
   it("density refusal includes usable next step", () => {
-    expect(LOCAL_DAY_FULL_MESSAGE).toMatch(/Choose another local day/i);
+    expect(LOCAL_DAY_FULL_MESSAGE).toMatch(/Choose another LinkedIn day/i);
     expect(explainErrorCodes(["linkedin_supervision_local_day_density"])).toMatch(
-      /Choose another local day with capacity/i,
+      /Choose another LinkedIn day/i,
     );
     expect(explainErrorCodes(["linkedin_supervision_defer_time_invalid"])).toMatch(
       /future time/i,

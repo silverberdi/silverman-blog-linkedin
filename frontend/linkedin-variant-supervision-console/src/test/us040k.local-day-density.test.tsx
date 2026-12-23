@@ -242,13 +242,13 @@ describe("US-040K local-day density helpers", () => {
 
   it("maps density and timezone codes to plain language", () => {
     expect(explainErrorCodes(["linkedin_supervision_local_day_density"])).toBe(
-      "This day already has 2 publications. Choose another local day with capacity.",
+      "LinkedIn already has 2 publications on this day. Choose another LinkedIn day; Blog capacity is independent.",
     );
     expect(explainErrorCodes(["calendar_schedule_local_day_density"])).toBe(
-      "This day already has 2 publications. Choose another local day with capacity.",
+      "Blog capacity is full for this day. LinkedIn capacity is independent; choose another Blog day.",
     );
     expect(explainErrorCodesPlain(["linkedin_supervision_local_day_density"])).toBe(
-      "This day already has 2 publications. Choose another local day with capacity.",
+      "LinkedIn already has 2 publications on this day. Choose another LinkedIn day; Blog capacity is independent.",
     );
     expect(explainErrorCodes(["operator_timezone_required"])).toContain(
       SUPERVISION_ERROR_MESSAGES.operator_timezone_required,
@@ -509,7 +509,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("toast-host").textContent).toMatch(
-        /This day already has 2 publications/i,
+        /LinkedIn already has 2 publications/i,
       );
     });
     expect(deferCalled).toBe(false);
@@ -562,7 +562,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
     await waitFor(() => {
       expect(seenBody?.operator_timezone).toBeTruthy();
       expect(screen.getByTestId("toast-host").textContent).toMatch(
-        /This day already has 2 publications/i,
+        /LinkedIn already has 2 publications/i,
       );
     });
   });
@@ -634,7 +634,7 @@ describe("US-040K ScheduleEditor / EventModal density block", () => {
     await user.click(screen.getByTestId("reopen-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("event-modal-error").textContent).toMatch(
-        /This day already has 2 publications/i,
+        /LinkedIn already has 2 publications/i,
       );
     });
     expect(reopenCalled).toBe(false);

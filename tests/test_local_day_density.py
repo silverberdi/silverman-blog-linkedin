@@ -18,6 +18,9 @@ from silverman_blog_linkedin.editorial_calendar_schedule_update import (
     update_editorial_calendar_item_schedule,
 )
 from silverman_blog_linkedin.local_day_density import (
+    CHANNEL_BLOG,
+    CHANNEL_LINKEDIN,
+    DENSITY_CHANNEL_INVALID,
     ENV_OPERATOR_TIMEZONE,
     LINKEDIN_SUPERVISION_LOCAL_DAY_DENSITY,
     OPERATOR_TIMEZONE_INVALID,
@@ -469,7 +472,7 @@ def test_local_midnight_boundary_chicago(density_base: Path):
     assert allowed.status == "completed"
 
 
-def test_blog_schedule_refuses_day_with_two_linkedin(density_base: Path):
+def test_blog_schedule_ignores_two_linkedin_on_same_day(density_base: Path):
     _seed_two_occupants_day_a(density_base)
     item_id = "blog-density-1"
     write_and_seed_calendar(
@@ -487,9 +490,6 @@ def test_blog_schedule_refuses_day_with_two_linkedin(density_base: Path):
 
     from silverman_blog_linkedin.editorial_calendar_plan import load_calendar
 
-    before_cal, _ = load_calendar(density_base)
-    before = json.dumps(before_cal, sort_keys=True)
-
     result = update_editorial_calendar_item_schedule(
         density_base,
         item_id=item_id,
@@ -500,10 +500,12 @@ def test_blog_schedule_refuses_day_with_two_linkedin(density_base: Path):
         environ={},
     )
 
-    assert result.status == "failed"
-    assert CALENDAR_SCHEDULE_LOCAL_DAY_DENSITY in result.errors
+    assert result.status == "completed"
+    assert result.new_due_at_utc == DAY_A_T3
+    assert CALENDAR_SCHEDULE_LOCAL_DAY_DENSITY not in result.errors
     after_cal, _ = load_calendar(density_base)
-    assert json.dumps(after_cal, sort_keys=True) == before
+    updated = next(item for item in after_cal["items"] if item["item_id"] == item_id)
+    assert updated["due_at_utc"] == DAY_A_T3
 
 
 def test_blog_interim_one_per_utc_day_still_additive(density_base: Path):
@@ -576,12 +578,93 @@ def test_grandfather_reduce_from_overfull_day(density_base: Path):
 def test_evaluate_env_fallback_timezone(density_base: Path):
     density = evaluate_local_day_density(
         density_base,
+        channel=CHANNEL_LINKEDIN,
         target_utc=datetime(2026, 8, 20, 15, 0, 0, tzinfo=timezone.utc),
         operator_timezone=None,
         environ={ENV_OPERATOR_TIMEZONE: TZ},
     )
     assert density.ok is True
     assert density.resolved_timezone == TZ
+
+
+def test_blog_and_linkedin_density_are_independent(density_base: Path):
+    """A Blog item does not consume LinkedIn capacity, and vice versa."""
+    write_and_seed_calendar(
+        density_base,
+        {
+            "schema_version": "1",
+            "updated_at_utc": "2026-08-14T12:00:00Z",
+            "items": [
+                {
+                    "item_id": "blog-on-density-day",
+                    "title": "Blog item",
+                    "status": "scheduled",
+                    "due_at_utc": DAY_A_T1,
+                    "source_folder": "blog-posts/ready",
+                    "source_relative_path": "blog-posts/ready/blog.md",
+                    "flow_type": "flow_a_ready_blog_post",
+                    "content_mode": "user_provided_approved_blog",
+                    "target_audience": "engineering-leadership",
+                    "topic_theme": "architecture",
+                }
+            ],
+        },
+    )
+    _seed_two_occupants_day_a(density_base)
+
+    linkedin = evaluate_local_day_density(
+        density_base,
+        channel=CHANNEL_LINKEDIN,
+        target_utc=datetime(2026, 8, 15, 12, 0, tzinfo=timezone.utc),
+        operator_timezone=TZ,
+        environ={},
+    )
+    blog = evaluate_local_day_density(
+        density_base,
+        channel=CHANNEL_BLOG,
+        target_utc=datetime(2026, 8, 15, 12, 0, tzinfo=timezone.utc),
+        operator_timezone=TZ,
+        density_ceiling=1,
+        environ={},
+    )
+
+    assert linkedin.others_on_day == 2
+    assert linkedin.channel == CHANNEL_LINKEDIN
+    assert blog.others_on_day == 1
+    assert blog.channel == CHANNEL_BLOG
+
+
+def test_x_is_not_a_density_channel(density_base: Path):
+    x_campaign = density_base / "metadata" / "campaigns" / "flow-a-x-only.json"
+    x_campaign.write_text(
+        json.dumps(
+            {
+                "campaign_id": "flow-a-x-only",
+                "flow": "flow_a",
+                "state": "distribution_scheduled",
+                "variants": [],
+                "x_distribution": {
+                    "posts": [
+                        {
+                            "x_post_id": "x-1",
+                            "publish_state": "scheduled",
+                            "scheduled_at_utc": DAY_A_T1,
+                        }
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    result = evaluate_local_day_density(
+        density_base,
+        channel="x",
+        target_utc=datetime(2026, 8, 15, 12, 0, tzinfo=timezone.utc),
+        operator_timezone=TZ,
+        environ={},
+    )
+    assert result.ok is False
+    assert result.errors == [DENSITY_CHANNEL_INVALID]
 
 
 def test_queued_counts_toward_density(density_base: Path):

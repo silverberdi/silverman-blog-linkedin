@@ -136,6 +136,7 @@ def slot_has_density_capacity(
     day_key = local_day_key_for_utc(candidate_utc, tz)
     result = evaluate_local_day_density(
         base_path,
+        channel="linkedin",
         target_utc=candidate_utc,
         operator_timezone=operator_timezone,
         exclude_campaign_id=campaign_id,

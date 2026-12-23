@@ -100,6 +100,7 @@ class EditorialCalendarScheduleUpdateResult:
     what_happened: str | None = None
     why_it_matters: str | None = None
     what_to_do_now: str | None = None
+    capacity_channel: str | None = None
 
     def __post_init__(self) -> None:
         code = self.reason_code or (self.errors[0] if self.errors else None)
@@ -328,13 +329,16 @@ def update_editorial_calendar_item_schedule(
             errors=[code],
         )
 
-    # US-040K: shared max-2 operator-local-day density (additive to interim 1/UTC-day).
+    # Keep the shared evaluator scoped to Blog and UTC. LinkedIn occupancy must
+    # never consume the Blog schedule's independent one-per-UTC-day capacity.
     density = evaluate_local_day_density(
         base_path,
+        channel="blog",
         target_utc=new_dt,
-        operator_timezone=operator_timezone,
+        operator_timezone="UTC",
         exclude_calendar_item_id=item_id,
         density_error_code=CALENDAR_SCHEDULE_LOCAL_DAY_DENSITY,
+        density_ceiling=INTERIM_MAX_BLOG_ITEMS_PER_UTC_DAY,
         environ=environ,
     )
     if not density.ok:
@@ -345,6 +349,7 @@ def update_editorial_calendar_item_schedule(
             calendar_path=calendar_path,
             previous_due_at_utc=previous_due,
             new_due_at_utc=normalized_new,
+            capacity_channel=density.channel,
             errors=list(density.errors),
         )
 

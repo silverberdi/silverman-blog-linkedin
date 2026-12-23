@@ -1,4 +1,4 @@
-"""US-040K: max-2 density members per operator-local calendar day.
+"""US-040K: channel-scoped density members per operator-local calendar day.
 
 Shared evaluator for defer / reopen / blog schedule-update. Additive to interim
 duplicate-slot and UTC-day/72h (LinkedIn) and blog max-1/UTC-day checks.
@@ -26,6 +26,7 @@ LINKEDIN_SUPERVISION_LOCAL_DAY_DENSITY = "linkedin_supervision_local_day_density
 CALENDAR_SCHEDULE_LOCAL_DAY_DENSITY = "calendar_schedule_local_day_density"
 OPERATOR_TIMEZONE_REQUIRED = "operator_timezone_required"
 OPERATOR_TIMEZONE_INVALID = "operator_timezone_invalid"
+DENSITY_CHANNEL_INVALID = "density_channel_invalid"
 
 ENV_OPERATOR_TIMEZONE = "SILVERMAN_OPERATOR_TIMEZONE"
 
@@ -38,11 +39,13 @@ _LINKEDIN_DENSITY_PUBLISH_STATES = frozenset(
 
 CHANNEL_BLOG = "blog"
 CHANNEL_LINKEDIN = "linkedin"
+SUPPORTED_DENSITY_CHANNELS = frozenset({CHANNEL_BLOG, CHANNEL_LINKEDIN})
 
 
 @dataclass(frozen=True)
 class LocalDayDensityResult:
     ok: bool
+    channel: str | None = None
     others_on_day: int = 0
     target_local_day: str | None = None
     resolved_timezone: str | None = None
@@ -51,6 +54,7 @@ class LocalDayDensityResult:
     def to_dict(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
+            "channel": self.channel,
             "others_on_day": self.others_on_day,
             "target_local_day": self.target_local_day,
             "resolved_timezone": self.resolved_timezone,
@@ -97,14 +101,15 @@ def local_day_key_for_utc(dt_utc: datetime, tz: ZoneInfo) -> str:
     return local.strftime("%Y-%m-%d")
 
 
-def _is_density_member(item: Any) -> bool:
-    channel = getattr(item, "channel", None)
+def _is_density_member(item: Any, *, channel: str) -> bool:
+    item_channel = getattr(item, "channel", None)
     source = getattr(item, "source_state", None)
-    if channel == CHANNEL_LINKEDIN:
-        return isinstance(source, str) and source in _LINKEDIN_DENSITY_PUBLISH_STATES
     if channel == CHANNEL_BLOG:
-        # Blog items returned by schedule-visibility count (D1).
-        return True
+        return item_channel == CHANNEL_BLOG
+    if channel == CHANNEL_LINKEDIN:
+        if item_channel != CHANNEL_LINKEDIN:
+            return False
+        return isinstance(source, str) and source in _LINKEDIN_DENSITY_PUBLISH_STATES
     return False
 
 
@@ -136,19 +141,28 @@ def _is_excluded(
 def evaluate_local_day_density(
     base_path: Path,
     *,
+    channel: str,
     target_utc: datetime,
     operator_timezone: str | None = None,
     exclude_campaign_id: str | None = None,
     exclude_variant: str | None = None,
     exclude_calendar_item_id: str | None = None,
     density_error_code: str = LINKEDIN_SUPERVISION_LOCAL_DAY_DENSITY,
+    density_ceiling: int = MAX_DENSITY_MEMBERS_PER_LOCAL_DAY,
     environ: dict[str, str] | None = None,
 ) -> LocalDayDensityResult:
-    """Count density members on the target operator-local day; refuse when ≥ 2 others.
+    """Count members for one channel on the target operator-local day.
 
-    Placing would yield ``others_on_day + 1``. Refuse when that would be > 2
-    (i.e. ``others_on_day >= MAX_DENSITY_MEMBERS_PER_LOCAL_DAY``).
+    Blog and LinkedIn are intentionally evaluated independently. X is not a
+    member of this evaluator because its provider/control policy is separate.
+    Placing would yield ``others_on_day + 1``; refuse at the caller's ceiling.
     """
+    if channel not in SUPPORTED_DENSITY_CHANNELS or density_ceiling < 1:
+        return LocalDayDensityResult(
+            ok=False,
+            channel=channel,
+            errors=[DENSITY_CHANNEL_INVALID],
+        )
     # Lazy import avoids circular dependency with schedule-visibility / supervision.
     from silverman_blog_linkedin.flow_a_schedule_visibility import (
         _load_blog_items,
@@ -162,6 +176,7 @@ def evaluate_local_day_density(
     if tz_errors or not resolved_name:
         return LocalDayDensityResult(
             ok=False,
+            channel=channel,
             errors=tz_errors or [OPERATOR_TIMEZONE_REQUIRED],
         )
 
@@ -170,6 +185,7 @@ def evaluate_local_day_density(
     except (ZoneInfoNotFoundError, ValueError, TypeError, KeyError):
         return LocalDayDensityResult(
             ok=False,
+            channel=channel,
             errors=[OPERATOR_TIMEZONE_INVALID],
         )
 
@@ -205,9 +221,10 @@ def evaluate_local_day_density(
         issues=issues,
     )
 
+    scoped_items = blog_items if channel == CHANNEL_BLOG else linkedin_items
     others = 0
-    for item in (*blog_items, *linkedin_items):
-        if not _is_density_member(item):
+    for item in scoped_items:
+        if not _is_density_member(item, channel=channel):
             continue
         if _is_excluded(
             item,
@@ -223,9 +240,10 @@ def evaluate_local_day_density(
             continue
         others += 1
 
-    if others >= MAX_DENSITY_MEMBERS_PER_LOCAL_DAY:
+    if others >= density_ceiling:
         return LocalDayDensityResult(
             ok=False,
+            channel=channel,
             others_on_day=others,
             target_local_day=target_day,
             resolved_timezone=resolved_name,
@@ -234,6 +252,7 @@ def evaluate_local_day_density(
 
     return LocalDayDensityResult(
         ok=True,
+        channel=channel,
         others_on_day=others,
         target_local_day=target_day,
         resolved_timezone=resolved_name,

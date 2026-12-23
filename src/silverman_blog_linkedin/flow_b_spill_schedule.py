@@ -188,6 +188,7 @@ def _occupancy_for_day(
     target_utc = local_noon.astimezone(timezone.utc)
     result = evaluate_local_day_density(
         base_path,
+        channel="linkedin",
         target_utc=target_utc,
         operator_timezone=operator_timezone,
         exclude_campaign_id=campaign_id,

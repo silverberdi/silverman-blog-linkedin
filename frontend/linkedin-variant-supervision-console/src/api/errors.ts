@@ -74,9 +74,9 @@ export const SUPERVISION_ERROR_MESSAGES: Record<string, string> = {
   calendar_completion_concurrent_update:
     "Calendar changed concurrently. Reload and retry the schedule update.",
   linkedin_supervision_local_day_density:
-    "This day already has 2 publications. Choose another local day with capacity.",
+    "LinkedIn already has 2 publications on this day. Choose another LinkedIn day; Blog capacity is independent.",
   calendar_schedule_local_day_density:
-    "This day already has 2 publications. Choose another local day with capacity.",
+    "Blog capacity is full for this day. LinkedIn capacity is independent; choose another Blog day.",
   x_publication_not_enabled:
     "La publicación en X está apagada. Activa SILVERMAN_X_PUBLICATION_ENABLED solo cuando Buffer esté configurado.",
   x_buffer_api_key_missing:
@@ -139,7 +139,16 @@ const DENSITY_CODES = new Set([
 ]);
 
 const LOCAL_DAY_FULL_PRIMARY =
-  "This day already has 2 publications. Choose another local day with capacity.";
+  "LinkedIn already has 2 publications on this day. Choose another LinkedIn day; Blog capacity is independent.";
+
+const BLOG_DAY_FULL_PRIMARY =
+  "Blog capacity is full for this day. LinkedIn capacity is independent; choose another Blog day.";
+
+function densityMessage(code: string): string {
+  return code === "calendar_schedule_local_day_density"
+    ? BLOG_DAY_FULL_PRIMARY
+    : LOCAL_DAY_FULL_PRIMARY;
+}
 
 export type ApiErrorKind =
   | "unauthorized"
@@ -168,9 +177,11 @@ export function explainErrorCodes(codes: string[]): string {
     return "Request failed without a structured error code.";
   }
   if (codes.some((code) => DENSITY_CODES.has(code))) {
+    const densityCode = codes.find((code) => DENSITY_CODES.has(code))!;
+    const primary = densityMessage(densityCode);
     const others = codes.filter((code) => !DENSITY_CODES.has(code));
     if (!others.length) {
-      return LOCAL_DAY_FULL_PRIMARY;
+      return primary;
     }
     const rest = others
       .map((code) => {
@@ -178,7 +189,7 @@ export function explainErrorCodes(codes: string[]): string {
         return known ? `${code} — ${known}` : code;
       })
       .join("; ");
-    return `${LOCAL_DAY_FULL_PRIMARY} (${rest})`;
+    return `${primary} (${rest})`;
   }
   return codes
     .map((code) => {
@@ -194,7 +205,8 @@ export function explainErrorCodesPlain(codes: string[]): string {
     return "Request failed without a structured error code.";
   }
   if (codes.some((code) => DENSITY_CODES.has(code))) {
-    return LOCAL_DAY_FULL_PRIMARY;
+    const densityCode = codes.find((code) => DENSITY_CODES.has(code))!;
+    return densityMessage(densityCode);
   }
   return explainErrorCodes(codes);
 }
