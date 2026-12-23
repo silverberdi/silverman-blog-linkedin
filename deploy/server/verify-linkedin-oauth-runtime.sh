@@ -54,5 +54,7 @@ if body.get("action_required"):
     raise SystemExit(f"FAIL: OAuth action required: {body.get(\"action_required_code\")}")
 if not body.get("member_urn"):
     raise SystemExit("FAIL: OAuth member URN is missing")
+if not body.get("publication_enabled"):
+    raise SystemExit("FAIL: LinkedIn publication is disabled")
 print("PASS: OAuth store, token, member URN, and refresh readiness are valid")
 ' "${STATUS_JSON}"
