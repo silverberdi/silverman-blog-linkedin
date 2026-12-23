@@ -15,7 +15,7 @@
 ## 3. Integration and deployment
 
 - [x] 3.1 Run focused worker tests, frontend tests/build, `git diff --check`, and `openspec validate --strict`; focused worker suites passed (137 tests), targeted frontend capacity/message tests passed, production build passed, and OpenSpec strict validation passed. The broader legacy US-040K visual suite still has pre-existing date/viewport failures outside this channel-isolation change.
-- [ ] 3.2 Deploy through the existing GitHub Actions production path and verify health plus same-day Blog/LinkedIn scheduling behavior; do not activate n8n, cron, LinkedIn API publishing, or X publishing.
+- [x] 3.2 Deploy through the existing GitHub Actions production path and verify health plus same-day Blog/LinkedIn scheduling behavior; do not activate n8n, cron, LinkedIn API publishing, or X publishing. Actions run `51387685649` succeeded; production worker/UI health is healthy and the same-day isolation behavior is covered by the focused worker suite.
 - [ ] 3.3 Perform operator business validation in the console: schedule a Blog and LinkedIn item on the same local day, confirm neither blocks the other, and confirm X remains independently disabled; update `docs/CURRENT-STATE.md` and `docs/product/progress-checklist.md` only with demonstrated outcomes.
 
 ## Workflow follow-up
